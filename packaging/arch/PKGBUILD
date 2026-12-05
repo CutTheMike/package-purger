@@ -44,7 +44,10 @@ package_package-purger-gui() {
     install=package-purger-gui.install
     cd "$srcdir/package_purger-$pkgver"
     python -m installer --destdir="$pkgdir" dist/*.whl
+    # package-purger owns package_purger/ + `package-purger`; don't reinstall/duplicate it.
     rm -f "$pkgdir/usr/bin/package-purger"
+    find "$pkgdir" -path '*/site-packages/package_purger' -prune -exec rm -rf {} + 2>/dev/null || true
+    find "$pkgdir" -path '*/site-packages/package_purger-*.dist-info' -prune -exec rm -rf {} + 2>/dev/null || true
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__
+    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__ 2>/dev/null || true
 }
