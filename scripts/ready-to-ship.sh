@@ -111,10 +111,7 @@ while [ "$#" -gt 0 ]; do
         --arches) read -r -a _arch_arr <<<"${2:?--arches needs LIST}"; ARCHES="${_arch_arr[*]}"; shift 2;;
         --skip-checks) SKIP_CHECKS=1; shift;;
         --no-sign) NO_SIGN=1; shift;;
-        --no-native-sign) NO_NATIVE_SIGN=1
-
-# GUI-only output (this is a GUI-focus app; CLI users clone the repo).
-GUI_ONLY="${GUI_ONLY:-1}"; shift;;
+        --no-native-sign) NO_NATIVE_SIGN=1; shift;;
         --no-containers) NO_CONTAINERS=1; shift;;
         --yes) ASSUME_YES=1; shift;;
         --) shift; break;;
@@ -819,6 +816,7 @@ write_release_notes() {
 # signing
 # ----------------------------------------------------------------------------
 NATIVE_SIGN=1
+GUI_ONLY="${GUI_ONLY:-0}"
 
 do_native_signing() {
     [ "$NATIVE_SIGN" -eq 1 ] || return 0
@@ -864,7 +862,7 @@ do_native_signing() {
 
 do_checksums_and_sign() {
     local sums="$OUT/SHA256SUMS"
-    if [ "${GUI_ONLY:-1}" -eq 1 ]; then
+    if [ "${GUI_ONLY:-0}" -eq 1 ]; then
         # drop CLI-only `package-purger` artifacts; keep `package-purger-gui`.
         find "$OUT" -maxdepth 1 -type f \( \
             -name 'package-purger-[0-9]*' -o -name 'package-purger_[0-9]*' \) \
