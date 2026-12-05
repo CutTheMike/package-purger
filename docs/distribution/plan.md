@@ -1,73 +1,77 @@
-# Distribution Plan: Package Purger (v1.0.0) — GUI-only, native, no sandbox, no AppImage
+# Distribution Plan: Package Purger (v1.0.0) — GUI-only, self-contained, native, no sandbox, no AppImage, no Flatpak
 
-Native packages. **Not Flatpak.** App is **not** sandboxed.
+**Decision (agreed): GUI-only self-contained rework + drop AppImage.** No "working split" CLI+GUI; no AppImage.
+
+Native packages. **Not sandboxed.** **Not Flatpak-packaged.** **No AppImage.** App is **not** sandboxed.
 
 ## App intent (non-negotiable)
 
-- **GUI-focus app.** `package-purger-gui` = `package_purger.gui:main`, `Adw.Application`, `Adw.ApplicationWindow`, `Adw.StyleManager`, built-in light/dark + custom CSS themes, `com.packagepurger.Gui`. 
+- **GUI-only `package-purger-gui`.** `package-purger-gui` = `package_purger.gui:main`, `Adw.Application`, `Adw.ApplicationWindow`, `Adw.StyleManager`, built-in light/dark + custom CSS themes, `com.packagepurger.Gui`. **Single self-contained package; no separate `package-purger` CLI-only package.** Full pure-Python `package_purger` module shipped inside.
 - **No AppImage.** Native packages only.
-- **Not sandboxed.** Removes **distro packages + leftovers + orphaned deps + AppImages + snapshots + recovery + trash**. Needs **target host package manager + database + hooks + privileges (`sudo`/`pkexec`/polkit) + writable root** + `/usr`/`/etc`/`/var` + `xdg-open` + optional `flatpak`/`btrfs`/`snapper`/`timeshift`. 
-- **NOT Flatpak-packaged** (sandbox blocks purge). `package_purger/flatpak.py` = app *purges* Flatpak apps; not packaging. 
-- **CLI included** in module (`package-purger`, `python -m package_purger`) but **no CLI-only artifact**; **CLI users clone repo.** 
-- **Pure Python 3.10+.** System GUI runtime required (**not bundled for native**): `python3>=3.10`, `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`. 
-- **v1.0.0.** `scripts/set-version.sh`; pyproject + `__version__` + packaging; native `1.0.0`. **Not** Debian-native `1.0.0-1`; **not** `python(abi)`. 
+- **Not sandboxed.** Removes **distro packages + leftovers + orphaned deps + AppImages + snapshots + recovery + trash**. Needs **target host package manager + database + hooks + privileges (`sudo`/`pkexec`/polkit) + writable root** + `/usr`/`/etc`/`/var` + `xdg-open` + optional `flatpak`/`btrfs`/`snapper`/`timeshift`. (`package_purger/flatpak.py` = app *purges* Flatpak apps; **not** packaging; no Flatpak packaging emitted; no Flatpak runtime dependency.)
+- **CLI in module** (`python3 -m package_purger`; repo-root `package-purger` source-checkout wrapper; only `[project.scripts] package-purger-gui` in pyproject) but **no CLI-only artifact**; no standalone `package-purger` console script; native GUI-only packages ship no `package-purger` binary; **CLI users clone repo / use pipx-from-source.**
+- **Pure Python 3.10+.** System GUI runtime required (**not bundled for native**, **not self-contained GTK**): `python3>=3.10`, `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`. Per-distro names below.
+- **v1.0.0.** `scripts/set-version.sh`; pyproject + `__version__` + packaging + AppStream `<release>`. native upstream `1.0.0`. **not** `python(abi)`. RPM `Release: 1`, noarch, `package-purger-gui-1.0.0-1.noarch.rpm`. Debian `1.0.0-1` Debian revision separate from upstream `1.0.0`. Alpine `-r0`, Arch `-1`.
+- **"Self-contained"** = full app inside one package; **no** separate `package-purger` package dependency; **no** PyPI fetch at runtime; **no** bundled GTK/AppImage; `AutoReqProv no`; `Requires`/`Depends` only on **system runtime** (`python3>=3.10` + GTK4 + libadwaita + PyGObject + gobject-introspection); **no** `postinst` self-`dnf`. System GTK **is** required (not bundled).
 
 ## ready-to-ship policy
 
-`scripts/ready-to-ship.sh` builds **GUI-only** `package-purger-gui`. 
+`scripts/ready-to-ship.sh` builds **GUI-only self-contained `package-purger-gui`.**
 
-- **No split** `package-purger` CLI-only package. **No Flatpak.** 
-- **No redundant versions:** RPM **`.noarch.rpm` only**, no `.x86_64`/`.aarch64` renames; Debian `_all`; noarch pure-Python. `AutoReqProv no`. 
-- **No false claims:** `SKIPPED` nonzero; **not tested on real arm unless tested**; **not signed unless signed**; **not self-contained for native**. 
-- **Order:** `bash -n`, tests, stamp `v1.0.0`, build per-distro in **clean target container**, verify `SKIPPED=0`, install + smoke **on intended distro**, `SHA256SUMS`. 
+- **No split** `package-purger` CLI-only package. **No Flatpak. No AppImage.** `ALL_KINDS="arch debian fedora suse alpine source"`. `GUI_ONLY` removed (always GUI-only).
+- **CLI in module.** not sandboxed.
+- **No redundant versions:** RPM **`.noarch.rpm` only**, no `.x86_64`/`.aarch64` renames; Debian `_all`; `arch=('any')`; Alpine `noarch`; pure-Python noarch. `AutoReqProv no`. no `python(abi)`. Fedora `Release: 1` (no `.fcXX`).
+- **No false claims:** `SKIPPED` nonzero; **not arm-tested unless arm-tested**; **not signed unless signed**; **not self-contained GTK** (system GTK required); **not AppImage/Flatpak**.
+- **Order:** `bash -n`, tests, stamp `v1.0.0`, build per-distro in **clean target container**, verify `SKIPPED=0`, install + smoke **on intended distro**, AppStream `appstreamcli validate`, `SHA256SUMS`. CLI-in-module smoke. `appstreamcli` + `desktop-file-validate`.
+- **Artifact self-check:** package name `package-purger-gui`; `package-purger-gui` entry; full `package_purger` module + `gui.py`; `com.packagepurger.Gui.desktop`; `com.packagepurger.Gui.metainfo.xml`; **no** standalone `package-purger`; **no compiled `.so`**; no junk; no tests in binary.
 
-## Formats (x86_64 + aarch64 where real)
+## Formats (GUI-only self-contained; noarch pure-Python; 5 native + source `.zip`)
 
-- **Arch** `package-purger-gui-1.0.0-1-{x86_64,aarch64}.pkg.tar.zst` (pacman; `python-gobject`,`gtk4`,`libadwaita`,`python>=3.10`; AUR; **not** noarch-renamed-arm-tested). 
-- **Debian/Ubuntu** `package-purger-gui_1.0.0_all.deb` `Architecture:all` (`python3-gi`,`gir1.2-gtk-4.0`,`gir1.2-adw-1`,`libgtk-4-1`,`libadwaita-1-0`,`python3>=3.10`; apt repo for GNOME Software). 
-- **Fedora/RHEL** `package-purger-gui-1.0.0-1.noarch.rpm` (noarch; `python3`,`python3-gobject`,`gtk4`,`libadwaita`,`gobject-introspection`; `AutoReqProv no`; **no `python(abi)`**; `rpm -i --nosignature` **or** signed; **COPR**; **AppStream `com.packagepurger.Gui.metainfo.xml`** for GNOME Software). 
-- **openSUSE** separate `packaging/suse` RPM (`zypper`,`opensuse/tumbleweed`, openSUSE names `libadwaita-1-0`,`typelib-1_0-*`,`python3*-gobject`); **not Fedora `.fcXX`.** 
-- **Alpine** `package-purger-gui-1.0.0-r0-{x86_64,aarch64}.apk` (musl; `python3`,`py3-gobject3`,`gtk4`,`libadwaita`; abuild key `*.rsa.pub`; `apk add` + key or `--allow-untrusted`). 
+- **Arch** `package-purger-gui-1.0.0-1-any.pkg.tar.zst` (pacman; `arch=('any')` noarch; `python-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`python>=3.10`,`gobject-introspection`; AUR; **no arm rebuild + tested on aarch64**; not noarch-renamed).
+- **Debian/Ubuntu** `package-purger-gui_1.0.0-1_all.deb` `Architecture:all` (`python3-gi`,`gir1.2-gtk-4.0>=4.10`,`gir1.2-adw-1>=1.5`,`libgtk-4-1>=4.10`,`libadwaita-1-0>=1.5`,`gobject-introspection`,`python3>=3.10`; apt repo for GNOME Software; **no arm rebuild + tested on arm64**; Debian source package `package-purger-gui`; no `package-purger` CLI).
+- **Fedora/RHEL** `package-purger-gui-1.0.0-1.noarch.rpm` (noarch; `python3>=3.10`,`python3-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`gobject-introspection`; `AutoReqProv no`; **no `python(abi)`**; `rpm -i --nosignature` **or** signed; **COPR**; **AppStream `com.packagepurger.Gui.metainfo.xml`**; **signed repo** for GNOME Software; `Release: 1` no `.fcXX`; **no arm rebuild + tested on aarch64**).
+- **openSUSE** `package-purger-gui-1.0.0-1.noarch.rpm` (separate `packaging/suse`, `zypper`,`opensuse/tumbleweed`, openSUSE names `libadwaita-1-0>=1.5`,`typelib-1_0-Gtk-4_0`,`typelib-1_0-Adw-1`,`python3-gobject`,`gobject-introspection`,`python3>=3.10`; **not Fedora `.fcXX`**; OBS; noarch).
+- **Alpine** `package-purger-gui-1.0.0-r0-noarch.apk` (musl; `python3>=3.10`,`py3-gobject3`,`gtk4>=4.10`,`libadwaita>=1.5`,`gobject-introspection`; `arch="noarch"`; abuild key `*.rsa.pub`; `apk add` + key or `--allow-untrusted`; **no `package-purger` CLI base**; **self-contained**; `--prefix=/usr`).
+- **Source code on `.zip`** `package-purger-gui-1.0.0-source.zip` (reproducible; full pure-Python source + packaging + docs + tests + AppStream; pipx/venv; NOT sandboxed; NOT AppImage; NOT Flatpak).
 
+## Install methods
 
-- 
-- **Runtime env fixes (applied):** `unset LD_LIBRARY_PATH`, `unset GTK_EXE_PREFIX`, `unset GTK_THEME`; `XDG_DATA_DIRS`,`GI_TYPELIB_PATH`,`GTK_*`,`GSETTINGS_SCHEMA_DIR`,`GDK_BACKEND=wayland,x11`,`PACKAGE_PURGER_GDK_BACKEND`, source `apprun-hooks`; bundled `ld-linux`+`--library-path` for `pythonX.Y.elf` (not global `LD_LIBRARY_PATH`); `PYTHONHOME`,`PYTHONPATH`,`PYTHONDONTWRITEBYTECODE`,`PYTHONNOUSERSITE`,`PATH`. 
-- **`gio-launch-desktop`:** app `_open_uri` **`xdg-open` first** (Gtk.show_uri/Gio warn not raise; `gio-launch-desktop` may be absent); then GTK/GIO/`Gtk.UriLauncher`. 
+- **pipx:** `pipx install --system-site-packages ./package-purger-gui-X.Y.Z-source.zip` (or `pipx install --system-site-packages package-purger-gui`); needs system `python3-gobject`+gtk4+libadwaita; command `package-purger-gui`; **CLI in module** (`python3 -m package_purger`); **not sandboxed**.
+- **venv:** `python3 -m venv --system-site-packages venv && venv/bin/pip install ./package-purger-gui-X.Y.Z-source.zip && venv/bin/package-purger-gui`; needs system `python3-gobject`+gtk4+libadwaita; Python ≥3.10; CLI in module; NOT a sandbox for the app's system-package purging.
+- **dnf** (Fedora/RHEL + **COPR**): `dnf install ./package-purger-gui-*.noarch.rpm` or `dnf copr enable … && dnf install package-purger-gui`; `dnf install --nogpgcheck`/`rpm -i --nosignature` if unsigned.
+- **zypper** (openSUSE + OBS): `zypper install <opensuse>.noarch.rpm`.
+- **apt** (Debian/Ubuntu + apt repo): `apt install ./package-purger-gui_*_all.deb`.
+- **pacman** (Arch + AUR): `pacman -U package-purger-gui-*-any.pkg.tar.zst`.
+- **apk** (Alpine): `apk add --repository … package-purger-gui` + key, or `apk add --allow-untrusted ./package-purger-gui-*-noarch.apk`.
+- **CLI users clone repo** (`python -m package_purger`, `./package-purger`).
 
 ## Signing + repo (for GNOME Software / dnf etc.)
 
-Native `Requires` auto-pulls package deps **only if repo+names+network+root+trust**; **not** root, display, or target package manager. 
+Native `Requires` auto-pulls package deps **only if repo+names+network+root+trust**; **not** root, display, or target package manager. **Not auto-install everything. No `postinst` self-`dnf`.**
 
-- **Not auto-install everything.** No `postinst` self-`dnf`. 
-- **RPM:** `rpmsign`+GPG; **noarch**; **AppStream metainfo**; **COPR**/`createrepo_c`; `dnf copr enable`. Unsigned→`rpm -i --nosignature`. 
-- **Debian:** `dpkg-sig`, `apt` repo. **Alpine:** abuild key. **Arch:** AUR. **openSUSE:** OBS + `zypper`. 
-- `SHA256SUMS`; `SHA256SUMS.sig` **only if signed**. 
+- **Not auto-install everything.**
+- **RPM:** `rpmsign`+GPG; **noarch**; **AppStream metainfo** (`com.packagepurger.Gui.metainfo.xml`); **COPR**/`createrepo_c` **signed repo**; `dnf copr enable`. Unsigned→`rpm -i --nosignature`. **Fedora COPR `.noarch.rpm`.**
+- **Debian:** `dpkg-sig`, **apt repo** + signed `Release`. **Alpine:** abuild key. **Arch:** AUR + signed db. **openSUSE:** OBS + `zypper`.
+- **SHA256SUMS**; **SHA256SUMS.sig only if signed**. GPG key owner project maintainer; never commit secret.
 
 ## Architectures
 
-- **noarch** pure-Python native = no rebuild on arm64; **NOT arm-tested** unless tested; `python(abi)` removed. 
-- We currently ship **x86_64**; `--arches x86_64 aarch64`. 
+- **noarch** pure-Python native = **no rebuild on arm64**; **tested on aarch64/arm64** when arm test runs; **not arm-tested unless tested** (`SKIPPED` honest; `ARM_TEST`). `python(abi)` removed.
+- **non-noarch needs aarch64**: nothing non-noarch shipped. **arm64 noarch no rebuild + test.**
+- **We ship `package-purger-gui` noarch.** `--arches x86_64 aarch64` retained for arm test selection.
 
-## Native install (CLI uses cloned repo, not shipped CLI pkg)
+## Not sandboxed / no AppImage / no Flatpak
 
-- Arch `pacman -U package-purger-gui-*.pkg.tar.zst`
-- Debian `apt install ./package-purger-gui_*.deb`
-- Fedora `dnf install ./package-purger-gui-*.noarch.rpm` or `sudo rpm -i --nosignature` or **COPR**
-- openSUSE `zypper install` openSUSE RPM
-- Alpine `apk add` key / `--allow-untrusted`
-
-## Not Flatpak
-
-`packaging/flatpak` removed; Flatpak not emitted; not sandbox. 
+**Not sandboxed.** no AppImage. **NOT Flatpak-packaged**; `packaging/flatpak` removed; no `patchelf`/`libfribidi`/`gio-launch-desktop`/`fuse`/AppImage bundling; `package_purger/flatpak.py` kept (purges Flatpak apps; not packaging). `_open_uri` **`xdg-open` first** (`Gtk.show_uri`/Gio warn not raise; `gio-launch-desktop` may be absent); then GTK/GIO/`Gtk.UriLauncher`. `package_purger/appimage.py` kept (purges AppImages; not packaging).
 
 ## Status vs ready-to-ship (honest)
 
-Already applied: **AppImage dropped**; `xdg-open`-first; RPM noarch-only + `AutoReqProv no`; `bash -n`; 575 tests; Flatpak removed. 
+Applied: **GUI-only self-contained rework**; **AppImage dropped**; **no AppImage**; `xdg-open`-first; RPM noarch-only + `AutoReqProv no`; no `Recommends flatpak`; `bash -n`; tests; Flatpak packaging removed; **source `.zip`**; **AppStream metainfo**; per-format GUI-only self-contained audit; `ARM_TEST`.
 
-**Not fully implemented in ready-to-ship yet:** hard GUI-only removal of `package-purger` core output **for ALL formats** + self-contained GUI pkg on **Debian/Alpine** (RPM + Arch GUI-only self-contained done); signed repo + **AppStream metainfo** + COPR/apt/OBS; `aarch64`; CI. `docs/distribution/plan.md` = target, not all wired. 
+Not automated here (documented; user/CI): actual GNOME Software repo hosting + signing infra; **Fedora COPR** upload; `createrepo_c` repo generation; OBS/AUR submission; apt repo signing; apk key generation (`abuild-keygen`); **real arm64 hardware test** (arm test runs only when native aarch64 or podman+qemu binfmt is available; otherwise `SKIPPED`); CI. `docs/distribution/plan.md` = target.
 
-`.github/workflows` removed. `scripts/build-rpm.sh`+`nfpm` kept. `packaging/suse` kept. `package_purger/flatpak.py` kept. 
+`.github/workflows` removed. `scripts/build-rpm.sh`+`nfpm` kept (auxiliary, GUI-only noarch; canonical = rpmbuild). `packaging/suse` kept. `package_purger/flatpak.py` kept. `package_purger/appimage.py` kept.
 
 ## History
 
-See `/tmp` backup not needed; prior plan replaced per replan. v1.0.0.
+GUI-only self-contained rework + drop AppImage. v1.0.0. Prior AppImage packaging removed. Prior CLI/CLI-split removed. `python3-gobject`↔`python3-gi`↔`python-gobject`↔`py3-gobject3` per-distro names honest.

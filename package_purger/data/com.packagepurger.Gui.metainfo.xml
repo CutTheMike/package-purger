@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metainfo for GNOME Software / appstreamcli. GUI-only package-purger-gui. -->
+<component type="desktop-application">
+  <id>com.packagepurger.Gui</id>
+  <name>Package Purger</name>
+  <summary>Remove packages and everything they leave behind</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+  <developer id="com.packagepurger">
+    <name>cutthemike</name>
+  </developer>
+
+  <description>
+    <p>
+      Package Purger is a GTK4 / libadwaita desktop app for Linux that removes a
+      package and everything it leaves behind: config, data, cache, leftovers of
+      packages already removed, orphaned dependencies, and AppImages.
+    </p>
+    <p>
+      Safe by default: dry-run, confirmation, trash, snapshots, protected paths,
+      and full recovery. Not sandboxed; needs the host package manager and
+      privileges to purge system packages.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">com.packagepurger.Gui.desktop</launchable>
+  <icon type="stock">com.packagepurger.Gui</icon>
+
+  <categories>
+    <category>System</category>
+    <category>Utility</category>
+  </categories>
+
+  <keywords>
+    <keyword>package</keyword>
+    <keyword>cleanup</keyword>
+    <keyword>leftovers</keyword>
+    <keyword>uninstall</keyword>
+    <keyword>orphans</keyword>
+  </keywords>
+
+  <provides>
+    <binary>package-purger-gui</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/CutTheMike/package-purger</url>
+  <url type="bugtracker">https://github.com/CutTheMike/package-purger/issues</url>
+  <url type="vcs-browser">https://github.com/CutTheMike/package-purger</url>
+
+  <content_rating type="oars-1.1"/>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/CutTheMike/package-purger/main/assets/screenshots/purge.png</image>
+      <caption>Purge tab</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/CutTheMike/package-purger/main/assets/screenshots/leftovers.png</image>
+      <caption>Leftovers tab</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/CutTheMike/package-purger/main/assets/screenshots/recovery.png</image>
+      <caption>Recovery tab</caption>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="1.0.0" date="2026-12-05"/>
+  </releases>
+</component>

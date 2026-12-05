@@ -39,10 +39,11 @@ dev = ["pytest", "pyflakes", "ruff", "PyGObject>=3.42", "build", "wheel", "setup
 packages = ["package_purger"]
 
 [tool.setuptools.package-data]
-package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg"]
+package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/*.metainfo.xml", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg"]
 
 [tool.setuptools.data-files]
 "share/applications" = ["package_purger/data/com.packagepurger.Gui.desktop"]
+"share/metainfo" = ["package_purger/data/com.packagepurger.Gui.metainfo.xml"]
 "share/icons/hicolor/16x16/apps" = ["package_purger/data/icons/hicolor/16x16/apps/package-purger.png", "package_purger/data/icons/hicolor/16x16/apps/com.packagepurger.Gui.png"]
 "share/icons/hicolor/24x24/apps" = ["package_purger/data/icons/hicolor/24x24/apps/package-purger.png", "package_purger/data/icons/hicolor/24x24/apps/com.packagepurger.Gui.png"]
 "share/icons/hicolor/32x32/apps" = ["package_purger/data/icons/hicolor/32x32/apps/package-purger.png", "package_purger/data/icons/hicolor/32x32/apps/com.packagepurger.Gui.png"]
@@ -55,7 +56,8 @@ package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/
 "share/icons/hicolor/scalable/apps" = ["package_purger/data/icons/hicolor/scalable/apps/package-purger.svg", "package_purger/data/icons/hicolor/scalable/apps/com.packagepurger.Gui.svg"]
 
 [project.scripts]
-package-purger = "package_purger.cli:main"
+# GUI-only `package-purger-gui`; no separate `package-purger` CLI-only artifact.
+# CLI included in module: `python3 -m package_purger` (and repo-root `./package-purger`).
 package-purger-gui = "package_purger.gui:main"
 
 [build-system]

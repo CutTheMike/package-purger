@@ -6,7 +6,7 @@ clean removal. Linux only.
 
 ## Requirements
 
-- **GUI**: GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject ≥ 3.42, Python ≥ 3.10.
+- **GUI**: GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject (`python3-gobject`/`python3-gi`/`python-gobject`/`py3-gobject3`), gobject-introspection, Python ≥ 3.10. System GTK runtime; not sandboxed.
 - **Package manager**: pacman (Arch), apt (Debian/Ubuntu), dnf (Fedora/RHEL),
   zypper (openSUSE), or apk (Alpine). Flatpak apps need `flatpak`.
 - **Root**: system package changes need `sudo` / root. The GUI asks for a
@@ -15,11 +15,13 @@ clean removal. Linux only.
 
 ## Install
 
-The simplest path is a native package for your distro. Download
-`package-purger` + `package-purger-gui` from
-[GitHub Releases](https://github.com/CutTheMike/package-purger/releases) and
-install both. See [README → Installation](../README.md#installation) for
-commands per distro, pip, and running from a source checkout.
+The simplest path is a native package for your distro. Download the single
+GUI-only `package-purger-gui` artifact from
+[GitHub Releases](https://github.com/CutTheMike/package-purger/releases).
+**No separate `package-purger` CLI-only package**; CLI in module
+(`python3 -m package_purger`). Also **pipx/venv** (`--system-site-packages`, system `python3-gobject`) from `package-purger-gui-X.Y.Z-source.zip`.
+See [README → Installation](../README.md#installation) for commands per distro
+(dnf/zypper/apt/pacman/apk + pipx/venv), and running from a source checkout.
 
 ## Launch
 

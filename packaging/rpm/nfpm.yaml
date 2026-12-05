@@ -1,18 +1,17 @@
-# nfpm config -> builds a version-agnostic, pure-Python .rpm WITHOUT rpmbuild.
+# nfpm config -> pure-Python, noarch GUI-only `package-purger-gui`. NOT sandboxed; no AppImage; no Flatpak.
 #   nfpm package -f packaging/rpm/nfpm.yaml -p rpm -t dist/
-# (paths in `contents.src` are resolved relative to this file's dir; we use a staging tree.)
-name: package-purger
-arch: ${NFPM_ARCH}
+# NOTE: canonical ready-to-ship Fedora/openSUSE artifacts use rpmbuild + packaging/{rpm,suse}/package-purger.spec.
+# This nfpm path is an auxiliary; ready-to-ship uses rpmbuild. Keep GUI-only + noarch here.
+name: package-purger-gui
+arch: noarch
 version: ${VERSION}
 release: 1
 maintainer: CutTheMike <cutthemike@users.noreply.github.com>
 description: |
-  Remove packages and their leftover files.
-  Package Purger scans for and removes leftovers of uninstalled packages.
-  Single nfpm package shipping both the `package-purger` CLI and the
-  `package-purger-gui` GTK4/libadwaita GUI wrapper (GTK deps required).
-  For a CLI-only, no-GTK `package-purger` + separate `package-purger-gui`
-  split, use `packaging/rpm/package-purger.spec` (rpmbuild) instead.
+  GTK4/libadwaita GUI for Package Purger (GUI-only, self-contained pure-Python).
+  Remove packages and their leftover files; scans for leftovers of uninstalled packages.
+  CLI included in module (`python3 -m package_purger`); no CLI-only artifact.
+  Not sandboxed; no AppImage; no Flatpak. System GTK runtime.
 license: GPL-2.0-only
 section: utils
 vendor: Package Purger
@@ -20,11 +19,9 @@ vendor: Package Purger
 depends:
   - python3 >= 3.10
   - python3-gobject
-  - gtk4
-  - libadwaita
+  - gtk4 >= 4.10
+  - libadwaita >= 1.5
   - gobject-introspection
-recommends:
-  - flatpak
 
 scripts:
   postinstall: scripts/postinstall.sh
@@ -33,21 +30,17 @@ scripts:
 contents:
   - src: staging/usr/share/package-purger/package_purger
     dst: /usr/share/package-purger/package_purger
-  - src: bin/package-purger
-    dst: /usr/bin/package-purger
-    file_info:
-      mode: 0755
   - src: bin/package-purger-gui
     dst: /usr/bin/package-purger-gui
     file_info:
       mode: 0755
   - src: staging/usr/share/applications/com.packagepurger.Gui.desktop
     dst: /usr/share/applications/com.packagepurger.Gui.desktop
+  - src: staging/usr/share/metainfo/com.packagepurger.Gui.metainfo.xml
+    dst: /usr/share/metainfo/com.packagepurger.Gui.metainfo.xml
   - src: staging/usr/share/icons/hicolor
     dst: /usr/share/icons/hicolor
   - src: staging/LICENSE
-    dst: /usr/share/doc/package-purger/LICENSE
+    dst: /usr/share/doc/package-purger-gui/LICENSE
   - src: staging/README.md
-    dst: /usr/share/doc/package-purger/README.md
-  - src: staging/docs-gui-settings-draft.md
-    dst: /usr/share/doc/package-purger/gui-settings-draft.md
+    dst: /usr/share/doc/package-purger-gui/README.md

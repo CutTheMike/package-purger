@@ -1,7 +1,7 @@
 """Self-uninstall: remove Package Purger itself, plus optional leftovers.
 
 GTK-free core shared by the GUI (Settings -> About) and the CLI
-(``package-purger self-uninstall``). Reuses the app's own safety stack:
+(``python3 -m package_purger self-uninstall``). Reuses the app's own safety stack:
 
 * package removal through :func:`pkgman.remove_package`
   (per-distro pacman/apt/dnf/yum/zypper/apk commands, ``_sudo``, and the
@@ -907,7 +907,7 @@ def run_self_uninstall(
             # 1. optional system snapshot BEFORE anything destructive
             if snapshot and not dry_run:
                 snap_result = snapshots.create_snapshot(
-                    "package-purger self-uninstall", manager=snapshot_manager, log=log
+                    "python3 -m package_purger self-uninstall", manager=snapshot_manager, log=log
                 )
                 if not snap_result:
                     result.errors.append(f"snapshot failed: {snap_result.message}; aborted")
@@ -917,7 +917,7 @@ def run_self_uninstall(
                 result.snapshot = snap_journal
             elif snapshot and dry_run:
                 snap_result = snapshots.create_snapshot(
-                    "package-purger self-uninstall", dry_run=True, manager=snapshot_manager, log=log
+                    "python3 -m package_purger self-uninstall", dry_run=True, manager=snapshot_manager, log=log
                 )
 
             # 2. capture package-owned files BEFORE uninstall

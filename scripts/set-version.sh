@@ -56,7 +56,7 @@ if [ -f packaging/debian/debian/changelog ]; then
         ts="$(date -u '+%a, %d %b %Y %H:%M:%S +0000')"
         tmp="$(mktemp)"
         {
-            echo "package-purger ($VERSION) unstable; urgency=medium"
+            echo "package-purger-gui ($VERSION-1) unstable; urgency=medium"
             echo
             echo "  * v$VERSION."
             echo
@@ -70,8 +70,8 @@ if [ -f packaging/debian/debian/changelog ]; then
 fi
 
 
-# Flatpak AppStream metainfo <releases> (not stamped previously)
-META="packaging/flatpak/com.packagepurger.Gui.metainfo.xml"
+# AppStream metainfo <releases> (GNOME Software); shipped in native packages
+META="package_purger/data/com.packagepurger.Gui.metainfo.xml"
 if [ -f "$META" ]; then
     ts="$(date -u '+%Y-%m-%d')"
     VER="$VERSION" TS="$ts" python3 - "$META" <<'PYEOF'

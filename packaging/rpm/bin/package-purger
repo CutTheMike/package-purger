@@ -1,3 +1,0 @@
-#!/bin/sh
-# Package Purger CLI
-PYTHONPATH="/usr/share/package-purger${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m package_purger "$@"
