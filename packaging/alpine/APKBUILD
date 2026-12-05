@@ -1,24 +1,18 @@
-# Alpine APKBUILD. Phase 4. musl. sh. abuild.
-pkgname=package-purger
+# Alpine APKBUILD. GUI-only single self-contained `package-purger-gui`. musl. sh. abuild.
+pkgname=package-purger-gui
 pkgver=1.0.0
 pkgrel=0
-pkgdesc="Remove packages and their leftover files"
+pkgdesc="Package Purger GTK4/libadwaita GUI"
 url="https://github.com/CutTheMike/package-purger"
 arch="x86_64 aarch64"
 license="GPL-2.0-only"
-# Alpine native names; musl; sh
 makedepends="python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build"
-subpackages="$pkgname-gui"
-source="$pkgname-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz"
-# generate the checksum for the release tarball with `abuild checksum` before building
+# GUI runtime; no separate `package-purger` CLI package.
+depends="python3 py3-gobject3 gtk4 libadwaita"
+source="package-purger-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz"
 sha512sums=
 options="!check"
-
-# CLI core
-depends="python3"
-# GUI subpackage adds GTK4/libadwaita/PyGObject
-_gui_depends="$pkgname=$pkgver-r$pkgrel python3 py3-gobject3 gtk4 libadwaita"
-
+install="$pkgname.post-install"
 # sdist extracts to package_purger-$pkgver
 builddir="$srcdir/package_purger-$pkgver"
 
@@ -29,27 +23,10 @@ build() {
 
 package() {
     cd "$builddir"
-    python3 -m pip install --no-deps --no-cache-dir --root="$pkgdir" dist/*.whl
+    python3 -m pip install --no-deps --no-cache-dir --ignore-installed --root="$pkgdir" dist/*.whl
+    # GUI-only; drop standalone CLI; keep module. self-contained.
+    rm -f "$pkgdir/usr/bin/package-purger"
     rm -rf "$pkgdir"/usr/lib/python3*/site-packages/package_purger/__pycache__
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
-}
-
-gui() {
-    pkgdesc="Package Purger GTK4/libadwaita GUI"
-    depends="$_gui_depends"
-    install="$subpkgname.post-install"
-    cd "$builddir"
-    # move GUI-only artifacts out of the CLI base package into the subpackage
-    mkdir -p "$subpkgdir/usr/bin" "$subpkgdir/usr/share" "$subpkgdir/usr/share/licenses/$subpkgname"
-    if [ -e "$pkgdir/usr/bin/package-purger-gui" ]; then
-        mv "$pkgdir/usr/bin/package-purger-gui" "$subpkgdir/usr/bin/package-purger-gui"
-    fi
-    if [ -d "$pkgdir/usr/share/applications" ]; then
-        mv "$pkgdir/usr/share/applications" "$subpkgdir/usr/share/applications"
-    fi
-    if [ -d "$pkgdir/usr/share/icons" ]; then
-        mv "$pkgdir/usr/share/icons" "$subpkgdir/usr/share/icons"
-    fi
-    install -Dm644 LICENSE "$subpkgdir/usr/share/licenses/$subpkgname/LICENSE"
 }
