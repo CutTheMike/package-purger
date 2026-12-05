@@ -53,7 +53,7 @@ GTK4/libadwaita GUI (package-purger-gui), desktop entry, and icons.
 python3 -m pip wheel --no-deps --no-build-isolation --no-cache-dir -w dist .
 
 %install
-python3 -m pip install --no-deps --no-cache-dir --ignore-installed --prefix="%{buildroot}%{_prefix}" dist/*.whl
+python3 -m pip install --no-deps --no-cache-dir --no-compile --ignore-installed --prefix="%{buildroot}%{_prefix}" dist/*.whl
 # drop bytecode caches
 find "%{buildroot}" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
@@ -65,6 +65,8 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %{_bindir}/package-purger
 %{_prefix}/lib*/python3*/site-packages/package_purger/
 %{_prefix}/lib*/python3*/site-packages/package_purger-*.dist-info
+%exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__
+%exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__/*
 
 %files gui
 %license LICENSE
