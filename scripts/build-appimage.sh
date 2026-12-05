@@ -164,7 +164,10 @@ export GI_TYPELIB_PATH="\$APP_LIB/girepository-1.0\${GI_TYPELIB_PATH:+:\$GI_TYPE
 # linuxdeploy-plugin-gtk forces GTK_THEME=Adwaita; libadwaita apps must NOT inherit
 # it or app theming + AdwStyleManager break. Let libadwaita pick the theme.
 unset GTK_THEME
-export GTK_EXE_PREFIX="\$APPDIR/usr"
+# Do NOT force GTK_EXE_PREFIX=$APPDIR/usr: it makes GLib look for
+# `gio-launch-desktop` in the appimage, which is not bundled, breaking
+# Gio.AppInfo.launch_default_for_uri (About support links). Use system.
+unset GTK_EXE_PREFIX
 export GTK_PATH="\$APPDIR/usr/lib/gtk-4.0\${GTK_PATH:+:\$GTK_PATH}"
 export GSETTINGS_SCHEMA_DIR="\$APPDIR/usr/share/glib-2.0/schemas\${GSETTINGS_SCHEMA_DIR:+:\$GSETTINGS_SCHEMA_DIR}"
 # Source hooks first (they set GDK_BACKEND=x11); prefer Wayland, fall back to
