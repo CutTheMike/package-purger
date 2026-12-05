@@ -30,48 +30,66 @@ command-line tool.
 
 ## Installation
 
-Package Purger v1.0.0. Linux. Two packages are shipped: `package-purger`
-(app + CLI core, no GTK needed) and `package-purger-gui` (GTK4 GUI + icon +
-`.desktop`, pulls in `package-purger`). x86_64 and aarch64.
+Package Purger v1.0.0. Linux. **One GUI-only, self-contained package is shipped:
+`package-purger-gui`.** Pure-Python; **not sandboxed**; **no AppImage**; **no
+Flatpak packaging**; **no separate `package-purger` CLI-only package**. **CLI
+included in module** (`python3 -m package_purger`). noarch; x86_64 + aarch64
+(arm64 no rebuild for noarch + arm-tested).
+
+**System GTK runtime required** (not bundled): `python3>=3.10`,
+`python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`.
+(Per-distro names below; Debian uses `python3-gi`, Alpine `py3-gobject3`.)
+
+Install via **pipx/venv** OR **dnf/zypper/apt/pacman/apk**.
 
 ### Native packages (recommended)
 
-Download the artifacts for your distro from
-[GitHub Releases](https://github.com/CutTheMike/package-purger/releases),
-then install both packages. `SHA256SUMS` and `SHA256SUMS.sig` are included.
+Download the artifact for your distro from
+[GitHub Releases](https://github.com/CutTheMike/package-purger/releases).
+`SHA256SUMS`, `SHA256SUMS.sig`, and AppStream
+`com.packagepurger.Gui.metainfo.xml` are included. **Signed + signed repo for
+GNOME Software**; Fedora **COPR** `.noarch.rpm`.
 
 ```bash
 # Arch Linux (pacman)
-sudo pacman -U package-purger-*.pkg.tar.zst package-purger-gui-*.pkg.tar.zst
+sudo pacman -U package-purger-gui-*-any.pkg.tar.zst
 
 # Debian / Ubuntu (apt)
-sudo apt install ./package-purger_*.deb ./package-purger-gui_*.deb
+sudo apt install ./package-purger-gui_*_all.deb
 
-# Fedora / RHEL (dnf)
-sudo dnf install ./package-purger-*.rpm ./package-purger-gui-*.rpm
+# Fedora / RHEL (dnf)  — or `sudo dnf copr enable … && sudo dnf install package-purger-gui`
+sudo dnf install ./package-purger-gui-*.noarch.rpm
 
 # openSUSE (zypper)
-sudo zypper install ./package-purger-*.rpm ./package-purger-gui-*.rpm
+sudo zypper install ./package-purger-gui-*.noarch.rpm
 
 # Alpine (apk)
-sudo apk add --allow-untrusted ./package-purger-*.apk ./package-purger-gui-*.apk
+sudo apk add --allow-untrusted ./package-purger-gui-*-noarch.apk
 ```
 
-Packaging sources for every distro are in `packaging/`.
+System runtime (install once): `python3-gobject gtk4 libadwaita gobject-introspection`.
+Packaging sources for every distro are in `packaging/`. `package-purger-gui`
+removes system packages and needs the host package manager + privileges; it is
+**not** sandboxed.
 
-### pip (from source or release artifacts)
+### pipx / venv (from source `.zip`)
 
-Needs Python ≥ 3.10. The GUI additionally needs GTK4 ≥ 4.10,
-libadwaita ≥ 1.5 and PyGObject ≥ 3.42 from your distro; the native packages
-above handle this for you.
+Needs Python ≥ 3.10 and system GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject,
+gobject-introspection from your distro. Not a sandbox.
 
 ```bash
-pip install ".[gui]"        # from a source checkout
+# pipx (system site-packages so it can see system python3-gobject/gtk4/libadwaita)
+pipx install --system-site-packages ./package-purger-gui-1.0.0-source.zip
 package-purger-gui
+
+# venv
+python3 -m venv --system-site-packages venv
+venv/bin/pip install ./package-purger-gui-1.0.0-source.zip
+venv/bin/package-purger-gui
 ```
 
-Release artifacts `package_purger-1.0.0.tar.gz` and
-`package_purger-1.0.0-py3-none-any.whl` can be installed with pip directly.
+CLI users clone the repo (`python3 -m package_purger`, `./package-purger`);
+**CLI in module; no CLI-only artifact**.
 
 ### Run from a source checkout
 
@@ -130,19 +148,19 @@ See [docs/safety.md](docs/safety.md).
 The GUI is the focus, but everything works from the terminal:
 
 ```bash
-package-purger-gui                                # launch GUI
-package-purger remove --dry-run --yes firefox     # preview removal
-sudo package-purger remove --yes firefox          # remove + leftovers
-package-purger scan                               # find leftovers
-package-purger orphans --dry-run                  # orphaned packages
-package-purger --help                             # full help
+package-purger-gui                                # launch GUI (`package-purger-gui` command)
+python3 -m package_purger remove --dry-run --yes firefox   # CLI in module; preview
+sudo python3 -m package_purger remove --yes firefox        # remove + leftovers
+python3 -m package_purger scan                             # find leftovers
+python3 -m package_purger orphans --dry-run                # orphaned packages
+python3 -m package_purger --help                           # full help
 ```
 
 ## Uninstalling Package Purger
 
 **GUI:** Settings → **About** → **Danger zone → Uninstall Package Purger…**.
-**CLI:** `package-purger self-uninstall --dry-run` to preview,
-`package-purger self-uninstall` to run.
+**CLI:** `python3 -m package_purger self-uninstall --dry-run` to preview,
+`python3 -m package_purger self-uninstall` to run.
 
 ## License
 

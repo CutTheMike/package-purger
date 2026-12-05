@@ -6,7 +6,7 @@
 # No separate `package-purger` CLI package; CLI users can clone the repo.
 Name:           package-purger-gui
 Version:        1.0.0
-Release:        1%{?dist}
+Release:        1
 Summary:        GTK4/libadwaita GUI for Package Purger
 License:        GPL-2.0-only
 URL:            https://github.com/CutTheMike/package-purger
@@ -29,7 +29,6 @@ Requires:       python3-gobject
 Requires:       gtk4 >= 4.10
 Requires:       libadwaita >= 1.5
 Requires:       gobject-introspection
-Recommends:     flatpak
 Requires(post): gtk4
 Requires(postun): gtk4
 
@@ -61,6 +60,7 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %{_prefix}/lib*/python3*/site-packages/package_purger-*.dist-info
 %{_datadir}/applications/com.packagepurger.Gui.desktop
 %{_datadir}/icons/hicolor/
+%{_datadir}/metainfo/com.packagepurger.Gui.metainfo.xml
 %exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__
 %exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__/*
 
@@ -72,6 +72,7 @@ if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q %{_datadir}/applications || :
 fi
 command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 || command -v kbuildsycoca5 >/dev/null 2>&1 && kbuildsycoca5 || :
+command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || :
 
 %postun
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
@@ -81,6 +82,7 @@ if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q %{_datadir}/applications || :
 fi
 command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 || command -v kbuildsycoca5 >/dev/null 2>&1 && kbuildsycoca5 || :
+command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || :
 
 %changelog
 * Thu Dec 03 2026 Package Purger - 1.0.0-1

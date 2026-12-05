@@ -2,8 +2,8 @@
 # Build a pure-Python, version-agnostic .rpm for Package Purger WITHOUT rpmbuild.
 #
 # Two RPM paths are provided:
-#   1. This script -> nfpm -> dist/package-purger-<ver>-1.x86_64.rpm   (single pkg; works anywhere; no rpmbuild)
-#   2. Canonical Fedora spec -> packaging/rpm/package-purger.spec      (rpmbuild; split package-purger + package-purger-gui)
+#   1. This script -> nfpm -> dist/package-purger-gui-<ver>-1.noarch.rpm   (single pkg; works anywhere; no rpmbuild)
+#   2. Canonical Fedora spec -> packaging/rpm/package-purger.spec      (rpmbuild; GUI-only package-purger-gui)
 #
 # Pure-Python app + wheel + standard pip install; CLI + GUI entry points.
 # Runtime needs host python3 + GTK4 + libadwaita + python3-gobject on the target.
@@ -16,7 +16,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="package-purger"
+APP_NAME="package-purger-gui"
 VERSION="$(python3 - "$ROOT" <<'PY'
 import sys, pathlib
 root = pathlib.Path(sys.argv[1])
@@ -64,11 +64,11 @@ fi
 RPM_DIR="$ROOT/packaging/rpm"
 STAGE="$RPM_DIR/staging"
 OUT_DIR="$ROOT/dist"
-OUTPUT="${OUTPUT:-$OUT_DIR/$APP_NAME-$VERSION-1.$ARCH.rpm}"
+OUTPUT="${OUTPUT:-$OUT_DIR/$APP_NAME-$VERSION-1.noarch.rpm}"
 
 mkdir -p "$OUT_DIR"
 rm -rf "$STAGE"
-mkdir -p "$STAGE/usr/share/package-purger" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons"
+mkdir -p "$STAGE/usr/share/package-purger" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons" "$STAGE/usr/share/metainfo"
 
 echo "==> Staging pure-Python package_purger (version $VERSION)"
 # copy app source; exclude caches
@@ -76,6 +76,7 @@ tar -C "$ROOT" --exclude='__pycache__' --exclude='*.pyc' -cf - package_purger | 
 
 # system data-files
 cp "$ROOT/package_purger/data/com.packagepurger.Gui.desktop" "$STAGE/usr/share/applications/com.packagepurger.Gui.desktop"
+cp "$ROOT/package_purger/data/com.packagepurger.Gui.metainfo.xml" "$STAGE/usr/share/metainfo/com.packagepurger.Gui.metainfo.xml"
 if [ -d "$ROOT/package_purger/data/icons/hicolor" ]; then
     cp -r "$ROOT/package_purger/data/icons/hicolor/." "$STAGE/usr/share/icons/hicolor/"
 fi
@@ -84,7 +85,7 @@ cp "$ROOT/README.md" "$STAGE/README.md"
 cp "$ROOT/docs/gui-settings-draft.md" "$STAGE/docs-gui-settings-draft.md"
 
 echo "==> Building RPM with nfpm -> $OUTPUT"
-( cd "$RPM_DIR" && NFPM_ARCH="${NFPM_ARCH:-$ARCH}" VERSION="$VERSION" "$NFPM" package -f nfpm.yaml -p rpm -t "$OUTPUT" --packager rpm )
+( cd "$RPM_DIR" && NFPM_ARCH="${NFPM_ARCH:-noarch}" VERSION="$VERSION" "$NFPM" package -f nfpm.yaml -p rpm -t "$OUTPUT" --packager rpm )
 
 # stamp version + arch into a generated copy is not needed; nfpm reads nfpm.yaml.
 echo

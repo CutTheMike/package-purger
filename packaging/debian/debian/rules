@@ -1,3 +1,12 @@
 #!/usr/bin/make -f
+# GUI-only self-contained `package-purger-gui`; dh-python pybuild. No CLI-only package.
 %:
 	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_install:
+	dh_auto_install
+	# GUI-only: no standalone `package-purger` CLI artifact; CLI in module
+	# (`python3 -m package_purger`). Remove console script; keep `package_purger`.
+	rm -f debian/package-purger-gui/usr/bin/package-purger
+	find debian/package-purger-gui -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
+	find debian/package-purger-gui -name '*.py[co]' -delete 2>/dev/null || true

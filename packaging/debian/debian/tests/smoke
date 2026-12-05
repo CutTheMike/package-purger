@@ -1,4 +1,5 @@
-Test-Command: package-purger --help
-Depends: package-purger
-Test-Command: package-purger detect-os
-Depends: package-purger
+# GUI-only self-contained package-purger-gui; CLI in module.
+Test-Command: python3 -m package_purger --help
+Depends: package-purger-gui
+Test-Command: python3 -c "import package_purger; import package_purger.gui"
+Depends: package-purger-gui

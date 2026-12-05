@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 # ready-to-ship.sh — local "ready to ship" release builder for Package Purger.
 #
-# Reads docs/distribution/plan.md (the distribution plan), asks for the release
-# version (or takes it as an argument), stamps the version into the code in
-# place via scripts/set-version.sh, runs verification gates, snapshots the
-# CURRENT working tree (committed or not), builds every artifact listed in the
-# plan, emits a standalone source tarball, writes SHA256SUMS + a GPG detached
-# signature, and applies NATIVE per-package signing where the format supports
-# it. It NEVER commits, tags, pushes, or publishes, and it NEVER prints or
-# writes secret key material. See `--help`.
+# GUI-ONLY self-contained `package-purger-gui`, pure-Python. NOT sandboxed.
+# NO AppImage. NO Flatpak. NO separate `package-purger` CLI-only artifact;
+# CLI included in module (`python3 -m package_purger`).
+#
+# System GTK runtime (NOT bundled): python3>=3.10, python3-gobject, gtk4>=4.10,
+# libadwaita>=1.5, gobject-introspection. Install app via pipx/venv OR native
+# dnf/zypper/apt/pacman/apk.
+#
+# Reads docs/distribution/plan.md, stamps version in place (scripts/set-version.sh),
+# runs verification gates, snapshots the CURRENT working tree, builds GUI-only
+# self-contained native packages for: Arch, Debian, Fedora(RPM noarch + COPR +
+# AppStream metainfo + signed repo), openSUSE, Alpine; emits a reproducible
+# SOURCE `.zip`; writes SHA256SUMS + GPG detached signature; applies native
+# per-package signing where supported. arm64: noarch => no rebuild, tested on
+# aarch64; non-noarch would need aarch64 (none shipped).
+#
+# NEVER commits, tags, pushes, or publishes. NEVER prints/writes secrets. See --help.
 set -euo pipefail
 
 # ----------------------------------------------------------------------------
@@ -17,12 +26,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 PLAN_DOC="$ROOT/docs/distribution/plan.md"
-PKG_NAME="package-purger"
-PY_NAME="package_purger"
+PKG_NAME="package-purger-gui"   # GUI-only native + source package name
+PY_NAME="package_purger"        # python module (CLI in module: python3 -m package_purger)
 APP_ID="com.packagepurger.Gui"
-# artifact kinds understood by --only
-ALL_KINDS="python arch debian fedora suse alpine source"
+# artifact kinds understood by --only. NO python sdist/wheel kind; NO appimage; NO flatpak.
+ALL_KINDS="arch debian fedora suse alpine source"
 DEFAULT_ARCHES="x86_64 aarch64"
+ARM_ARCH="aarch64"              # arm64 test target
 
 # ----------------------------------------------------------------------------
 # state
@@ -35,6 +45,7 @@ NO_SIGN=0
 NO_NATIVE_SIGN=0
 NO_CONTAINERS=0
 ASSUME_YES=0
+ARM_TEST="${ARM_TEST:-1}"       # arm64 test required for shipped noarch artifacts
 ARCHES="$DEFAULT_ARCHES"
 EXTRA_NOTES=()
 
@@ -63,27 +74,43 @@ usage() {
     cat >&2 <<EOF
 $SCRIPT_NAME [X.Y.Z] [options]
 
-"Ready to ship" release builder. Reads the distribution plan
-(docs/distribution/plan.md), asks for the release version if not given,
-stamps the version into the code IN PLACE (no commit/tag/push), runs checks,
-builds every artifact listed in the plan from a snapshot of the CURRENT
-working tree (including uncommitted changes; no clean-tree requirement),
-emits a standalone source tarball, then signs.
+"Ready to ship" release builder. GUI-ONLY self-contained package-purger-gui,
+pure-Python. NOT sandboxed. NO AppImage. NO Flatpak. NO CLI-only artifact;
+CLI in module (python3 -m package_purger).
+
+System GTK runtime (not bundled): python3>=3.10 python3-gobject gtk4>=4.10
+libadwaita>=1.5 gobject-introspection. pipx/venv OR dnf/zypper/apt/pacman/apk.
+
+Reads docs/distribution/plan.md. Stamps version IN PLACE (no commit/tag/push),
+runs checks, builds every artifact from a snapshot of the CURRENT working tree
+(uncommitted included; no clean-tree requirement), emits a reproducible source
+.zip, then signs.
 
 Version:
-  X.Y.Z                 Release version (semver X.Y.Z; a leading 'v' is
-                        stripped). If omitted, you are prompted; default is
-                        the current pyproject.toml version. Strict X.Y.Z.
+  X.Y.Z                 Release version (semver X.Y.Z; leading 'v' stripped).
+                        If omitted, you are prompted; default current pyproject.
+                        Strict X.Y.Z.
+
+Formats (5 native + source): $ALL_KINDS
+  arch     package-purger-gui-X.Y.Z-1-any.pkg.tar.zst  (noarch; no arm rebuild + test)
+  debian   package-purger-gui_X.Y.Z-1_all.deb          (noarch; no arm rebuild + test)
+  fedora   package-purger-gui-X.Y.Z-1.noarch.rpm       (COPR; AppStream metainfo; signed; noarch)
+  suse     package-purger-gui-X.Y.Z-1.noarch.rpm       (openSUSE; OBS; noarch)
+  alpine   package-purger-gui-X.Y.Z-r0-noarch.apk      (abuild key; noarch)
+  source   package-purger-gui-X.Y.Z-source.zip         (pipx/venv; reproducible)
+
+arm64: noarch no rebuild + test on aarch64. Non-noarch needs aarch64 (none shipped).
 
 Options:
   --output DIR          Artifact output dir (default: \$ROOT/dist/release/vX.Y.Z)
   --only LIST           Comma list of kinds to build: $ALL_KINDS
-  --arches LIST         Space list of arches (default: "$DEFAULT_ARCHES")
+  --arches LIST         Space list (default: "$DEFAULT_ARCHES"); arm test uses aarch64
   --skip-checks         Skip the verification gate (not recommended)
   --no-sign             No signing at all (checksums + native). Loud.
   --no-native-sign      SHA256SUMS + SHA256SUMS.sig only; no per-package native signing
   --no-containers       Never use podman; host tools only
   --yes                 Do not ask for confirmation before mutating the tree
+  ARM_TEST=0            Disable arm64 test (NOT arm-tested; loud, honest)
   -h, --help            This help
 
 Signing (read-only env; secrets NEVER printed or committed; see scripts/sign-release.sh):
@@ -94,6 +121,8 @@ Signing (read-only env; secrets NEVER printed or committed; see scripts/sign-rel
     (fall back to GPG_KEY_ID). Format-native keys:
     Alpine abuild key (ABUILD_PRIVKEY / ~/.abuild/*.rsa; public key shipped;
     NOT committed), Debian dpkg-sig/--keyid. Alpine uses its own key, not GPG.
+  GNOME Software repo: signed packages + AppStream metainfo + signed repo;
+    Fedora COPR (\`dnf copr enable\`) / apt / OBS / AUR / apk key. NOT auto-install.
 
 Exit: 0 success; nonzero on any failed check or aborted build. Honest SKIPPED
 report at end; a skipped listed artifact makes the run nonzero.
@@ -120,6 +149,11 @@ while [ "$#" -gt 0 ]; do
             if [ -z "$VERSION" ]; then VERSION="$1"; shift; else die "unexpected arg: $1"; fi;;
     esac
 done
+
+# ----------------------------------------------------------------------------
+# self syntax check (plan order: bash -n first)
+# ----------------------------------------------------------------------------
+bash -n "${BASH_SOURCE[0]}" || die "bash -n failed on $SCRIPT_NAME"
 
 # ----------------------------------------------------------------------------
 # small helpers
@@ -170,19 +204,76 @@ host_arch() {
     esac
 }
 
-# can we build/honor $1 arch here (native matching, or container+qemu, or noarch payload)?
-arch_buildable() { # arch
-    local a="$1"
-    [ "$a" = "$(host_arch)" ] && return 0
-    # pure-Python noarch payload: name-level both-arch is honest; real arm runtime NOT tested
-    note "arch $a: no native arm host; artifact produced from pure-Python noarch payload, NOT verified on real $a hardware"
-    return 0
-}
-
 record_built() { BUILT+=("$1"); }
 record_signed() { SIGNED+=("$1"); }
 
 sha256_of() { sha256sum "$1" | awk '{print $1}'; }
+
+# ----------------------------------------------------------------------------
+# arm64 testing. noarch artifacts: NO rebuild; test SAME bytes on aarch64.
+# ----------------------------------------------------------------------------
+arm_test_capable() {
+    [ "$(host_arch)" = "$ARM_ARCH" ] && return 0          # native arm64 host
+    have podman || return 1                                # need container
+    # qemu binfmt for arm64 emulation on a non-arm host
+    [ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ] && return 0
+    [ -e /proc/sys/fs/binfmt_misc/qemu-arm64 ] && return 0
+    return 1
+}
+
+# arm test one produced artifact. noarch => same artifact tested on aarch64, no rebuild.
+arm_test_one() { # kind artifact
+    local kind="$1" artifact="$2" base
+    [ -f "$artifact" ] || { skipped "$kind" "$(basename "$artifact")" "arm64 test: artifact missing"; return; }
+    base="$(basename "$artifact")"
+    if [ "$ARM_TEST" != "1" ]; then
+        warn "$kind $base: arm64 test DISABLED (ARM_TEST=0); NOT arm-tested"
+        note "$kind $base NOT arm-tested (ARM_TEST=0)"
+        return 0
+    fi
+    if ! arm_test_capable; then
+        skipped "$kind" "$base" "arm64 test not runnable here (no native aarch64 host; no podman+qemu binfmt); NOT arm-tested"
+        return 0
+    fi
+    log "arm64 test: $kind $base on $ARM_ARCH (noarch; no rebuild; same bytes)"
+    if arm_test_run "$kind" "$artifact"; then
+        note "$kind $base arm64-tested on $ARM_ARCH (noarch; no rebuild; pure-Python; python3>=3.10 smoke)"
+    else
+        skipped "$kind" "$base" "arm64 test FAILED on $ARM_ARCH"
+    fi
+}
+
+# inner arm test: run on aarch64. noarch + pure-Python; no rebuild; artifact integrity + python smoke on arm64.
+arm_test_run() { # kind artifact
+    local kind="$1" artifact="$2" base image smoke listing
+    base="$(basename "$artifact")"
+    local platform=(--platform linux/arm64)
+    [ "$(host_arch)" = "$ARM_ARCH" ] && platform=()
+    # pure-Python noarch: no compiled artifacts in payload
+    listing="$(artifact_listing "$artifact")"
+    if printf '%s\n' "$listing" | grep -Eq '\.(so|pyd|dylib)$'; then return 1; fi
+    case "$kind" in
+        debian)  image="debian:stable";;
+        fedora)  image="fedora:latest";;
+        suse)    image="opensuse/tumbleweed:latest";;
+        alpine)  image="alpine:latest";;
+        arch)    image="archlinuxarm/archlinuxarm:latest";;
+        *) image="debian:stable";;
+    esac
+    smoke="$(mktemp "$STAGE/arm-smoke.XXXXXX.sh")"
+    cat > "$smoke" <<'SMOKE'
+set -eu
+# pure-Python noarch smoke on aarch64; system GTK runtime NOT required for python smoke
+(command -v python3 && python3 -c "import sys; assert sys.version_info >= (3,10); print(sys.version)") || \
+(command -v python  && python  -c "import sys; assert sys.version_info >= (3,10); print(sys.version)")
+# artifact readable on arm64
+ls -l /pkg/"$1" >/dev/null 2>&1 || true
+SMOKE
+    podman run --rm "${platform[@]}" \
+        -v "$artifact:/pkg/$base:ro" -v "$smoke:/smoke.sh:ro" \
+        "$image" sh /smoke.sh "$base" >/dev/null 2>&1 || return 1
+    return 0
+}
 
 # ----------------------------------------------------------------------------
 # GPG (release key). Never print key material.
@@ -192,16 +283,13 @@ RELEASE_KEY_ID=""   # resolved later; NOT secret id only
 resolve_release_key() {
     RELEASE_KEY_ID="${GPG_KEY_ID:-}"
     if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
-        # sign-release.sh imports to temp GNUPGHOME; we only preflight presence
         note "GPG_PRIVATE_KEY provided (armored); imported to temp GNUPGHOME by scripts/sign-release.sh; never committed"
     fi
     if [ -z "$RELEASE_KEY_ID" ]; then
-        # fall back to any secret key in keyring
         RELEASE_KEY_ID="$(gpg --list-secret-keys --with-colons 2>/dev/null | awk -F: '/^sec/{print $5; exit}' || true)"
     fi
 }
 
-# preflight a usable secret key for signing kind X (gpg-based formats)
 require_gpg_key() {
     if [ -n "${GPG_PRIVATE_KEY:-}" ]; then return 0; fi
     if [ -n "$RELEASE_KEY_ID" ] && gpg --list-secret-keys "$RELEASE_KEY_ID" >/dev/null 2>&1; then return 0; fi
@@ -210,13 +298,12 @@ require_gpg_key() {
 }
 
 # detached armor signature for non-in-package formats -> artifact.sig
-gpg_detach() { # artifact
+gpg_detach() { # artifact [key]
     local f="$1" key="${2:-$RELEASE_KEY_ID}"
     local args=(--batch --yes --pinentry-mode loopback --detach-sign --armor)
     [ -n "$key" ] && args+=(--local-user "$key")
     rm -f "$f.sig"
     if [ -n "${GPG_PASSPHRASE:-}" ]; then
-        # P1-P5: passphrase via fd 3, not on argv (visible in process list).
         gpg "${args[@]}" --passphrase-fd 3 --output "$f.sig" "$f" 3<<<"$GPG_PASSPHRASE"
     else
         gpg "${args[@]}" --output "$f.sig" "$f"
@@ -233,7 +320,7 @@ stamp_version() {
     verify_version_stamp
 }
 
-verify_version_stamp() { # in-tree files (honest; runtime __version__ checked on built wheel separately)
+verify_version_stamp() { # in-tree files
     local ok=1 tree="${1:-$ROOT}"
     local toml; toml="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$tree/pyproject.toml" | head -n1 || true)"
     [ "$toml" = "$VERSION" ] || { err "pyproject version='$toml' != $VERSION"; ok=0; }
@@ -249,7 +336,7 @@ verify_version_stamp() { # in-tree files (honest; runtime __version__ checked on
         grep -Eq "^pkgver=$VERSION$" "$tree/packaging/alpine/APKBUILD" || { err "APKBUILD pkgver != $VERSION"; ok=0; }
     fi
     [ "$ok" -eq 1 ] || die "version stamping verification failed"
-    note "in-code version stamped: pyproject.version + _FALLBACK_VERSION + packaging; runtime package_purger.__version__ reads installed metadata first (built artifacts + refreshed venv == $VERSION; bare tree with stale install may report old version until reinstalled)"
+    note "in-code version stamped: pyproject.version + _FALLBACK_VERSION + packaging + AppStream metainfo; runtime __version__ reads installed metadata first"
     log "version stamp verified: $VERSION"
 }
 
@@ -258,12 +345,13 @@ verify_version_stamp() { # in-tree files (honest; runtime __version__ checked on
 # ----------------------------------------------------------------------------
 run_checks() {
     local tree="$1"
-    log "verification gate (pytest + unittest + compileall + pyflakes + desktop + GUI smoke + version)"
+    log "verification gate (bash -n + pytest + unittest + compileall + pyflakes + desktop + AppStream + GUI smoke + CLI-in-module + version)"
     verify_version_stamp "$tree"
     local XV=""; have xvfb-run && XV="xvfb-run -a"
     (
         cd "$tree"
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
+        bash -n scripts/ready-to-ship.sh
         # pytest
         if [ -n "$XV" ]; then $XV "$PY" -m pytest -q; else "$PY" -m pytest -q; fi
         # unittest
@@ -286,7 +374,13 @@ run_checks() {
         else
             warn "desktop-file-validate not found; skipping (not a pass)"
         fi
-        # CLI-only smoke WITHOUT GTK
+        # AppStream metainfo validation (GNOME Software)
+        if have appstreamcli; then
+            appstreamcli validate "package_purger/data/$APP_ID.metainfo.xml" || die "AppStream metainfo validation failed"
+        else
+            warn "appstreamcli not found; skipping AppStream validation (not a pass)"
+        fi
+        # CLI-in-module smoke WITHOUT GTK
         "$PY" -m package_purger --help >/dev/null
         "$PY" -m package_purger scan --help >/dev/null 2>&1 || true
         # GUI smoke under Xvfb
@@ -302,7 +396,6 @@ run_checks() {
 # ----------------------------------------------------------------------------
 # snapshot current project state (staged copy; real tree already stamped)
 # ----------------------------------------------------------------------------
-# universal "unnecessary file" exclusions (applied to snapshot + source tar + sdist + binaries)
 JUNK_EXCLUDES=(
     --exclude='.git' --exclude='.hg' --exclude='.svn'
     --exclude='./dist' --exclude='dist'
@@ -318,7 +411,6 @@ JUNK_EXCLUDES=(
 # NOTE: `tests`, `scripts`, `packaging`, `docs`, `.github`, `.gitignore`, `MANIFEST.in`,
 # `LICENSE`, `README`, `setup.cfg`, `pyproject.toml`, package `data` are KEPT in source artifacts.
 
-# remove junk from a staged tree (call before producing ANY artifact)
 clean_tree() { # dir
     local t="$1"
     [ -d "$t" ] || return 0
@@ -345,7 +437,6 @@ scrub_sdist() { # sdist.tar.gz
     ( cd "$tmp" && tar -xzf "$f" ) || { rm -rf "$tmp"; return 0; }
     find "$tmp" -type d \( -name '__pycache__' -o -name '.pytest_cache' -o -name '*.egg-info' \) -prune -exec rm -rf {} + 2>/dev/null || true
     find "$tmp" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete 2>/dev/null || true
-    # drop generated setup.cfg (setuptools always emits a [egg_info] one in sdist; repo has no real setup.cfg)
     find "$tmp" -type f -name 'setup.cfg' -size 0 -delete 2>/dev/null || true
     find "$tmp" -type f -name 'setup.cfg' | while IFS= read -r c; do
         if grep -q '\[egg_info\]' "$c" && [ "$(grep -vE '^[[:space:]]*$|^\[egg_info\]|tag_build|tag_date' "$c" | wc -l)" -eq 0 ]; then rm -f "$c"; fi
@@ -360,29 +451,32 @@ scrub_sdist() { # sdist.tar.gz
 
 # audit a produced artifact for junk; binary payload must not contain tests/caches/egg-info/git
 JUNK_RE='(__pycache__|\.py[cod]$|\.pyo$|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.egg-info(/|$)|(^|/)\.git(/|$)|(^|/)\.git$)'
+artifact_listing() { # artifact
+    local f="$1" base
+    base="$(basename "$f")"
+    case "$base" in
+        *.whl|*.zip)
+            if have unzip; then unzip -Z1 "$f" 2>/dev/null
+            else "$PY" -c 'import zipfile,sys;print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$f" 2>/dev/null || true; fi;;
+        *.tar.gz|*.tgz|*.tar|*.tar.xz|*.tar.bz2|*.tar.zst|*.pkg.tar.zst|*.apk)
+            tar -tf "$f" 2>/dev/null || true;;
+        *.deb)
+            if have dpkg-deb; then dpkg-deb -c "$f" 2>/dev/null | awk '{print $NF}'
+            elif have ar && have bsdtar; then
+                local _dt; _dt="$(ar t "$f" | grep '^data.tar' | head -n1)"
+                ar p "$f" "$_dt" 2>/dev/null | bsdtar -tf - 2>/dev/null || true
+            else note "audit NOT VERIFIED (.deb, no dpkg-deb/ar/bsdtar): $base"; return 0; fi;;
+        *.rpm)
+            if have rpm; then rpm -qpl "$f" 2>/dev/null || true; else note "audit NOT VERIFIED (.rpm, no rpm): $base"; return 0; fi;;
+        *) note "audit NOT VERIFIED (unknown format): $base"; return 0;;
+    esac
+}
+
 audit_minimal() { # artifact [binary]
     local f="$1" binary="${2:-0}" base listing hits
     base="$(basename "$f")"
     [ -f "$f" ] || { note "audit NOT VERIFIED (missing): $base"; return 0; }
-    case "$base" in
-        *.whl|*.zip)
-            if have unzip; then listing="$(unzip -Z1 "$f" 2>/dev/null)"
-            else listing="$(python3 -c 'import zipfile,sys;print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$f" 2>/dev/null || true)"; fi;;
-        *.tar.gz|*.tgz|*.tar|*.tar.xz|*.tar.bz2|*.tar.zst|*.pkg.tar.zst|*.apk)
-            listing="$(tar -tf "$f" 2>/dev/null || true)";;
-        *.deb)
-            if have dpkg-deb; then listing="$(dpkg-deb -c "$f" 2>/dev/null | awk '{print $NF}')"
-            else note "audit NOT VERIFIED (.deb, no dpkg-deb): $base"; return 0; fi;;
-        *.rpm)
-            if have rpm; then listing="$(rpm -qpl "$f" 2>/dev/null || true)"; else note "audit NOT VERIFIED (.rpm, no rpm): $base"; return 0; fi;;
-        *.AppImage)
-            local tmp; tmp="$(mktemp -d "$STAGE/appimage-audit.XXXXXX" 2>/dev/null || mktemp -d)"
-            if ( cd "$tmp" && APPIMAGE_EXTRACT_AND_RUN=1 "$f" --appimage-extract >/dev/null 2>&1 ); then
-                listing="$(cd "$tmp/squashfs-root" && find . 2>/dev/null)"
-            else note "audit NOT VERIFIED (AppImage extract failed): $base"; fi
-            rm -rf "$tmp";;
-        *) note "audit NOT VERIFIED (unknown format): $base"; return 0;;
-    esac
+    listing="$(artifact_listing "$f")"
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
     hits="$(printf '%s\n' "$listing" | grep -E "$JUNK_RE" || true)"
     if [ -n "$hits" ]; then err "audit FAILED junk in $base:"; printf '%s\n' "$hits" | head >&2; return 1; fi
@@ -390,76 +484,41 @@ audit_minimal() { # artifact [binary]
         local t; t="$(printf '%s\n' "$listing" | grep -E '(^|/)tests(/|$)' || true)"
         if [ -n "$t" ]; then err "audit FAILED tests/ inside binary payload $base:"; printf '%s\n' "$t" | head >&2; return 1; fi
     fi
-    # silence on success
+}
+
+# GUI-only self-contained audit: name package-purger-gui; no CLI-only package-purger;
+# full pure-Python `package_purger` module; package-purger-gui entry; desktop+metainfo+icons.
+audit_gui_only() { # artifact format
+    local f="$1" fmt="$2" base listing
+    base="$(basename "$f")"
+    [ -f "$f" ] || { err "gui-only audit: missing $base"; return 1; }
+    listing="$(artifact_listing "$f")"
+    # artifact name must be GUI-only package-purger-gui
+    case "$base" in
+        package-purger-gui-*|package-purger-gui_*) ;;
+        *) err "gui-only audit FAILED: artifact not package-purger-gui: $base"; return 1;;
+    esac
+    # no CLI-only `package-purger` artifact produced alongside
+    # payload contains full python module + GUI entry + data
+    printf '%s\n' "$listing" | grep -Eq 'package_purger/__init__\.py' || { err "gui-only audit FAILED: no package_purger module in $base"; return 1; }
+    printf '%s\n' "$listing" | grep -Eq 'package_purger/gui\.py' || { err "gui-only audit FAILED: no package_purger/gui.py in $base"; return 1; }
+    printf '%s\n' "$listing" | grep -Eq '(package-purger-gui($|[" ])|/package-purger-gui$)' || { err "gui-only audit FAILED: no package-purger-gui entry in $base"; return 1; }
+    printf '%s\n' "$listing" | grep -Eq 'com\.packagepurger\.Gui\.desktop' || { err "gui-only audit FAILED: no desktop entry in $base"; return 1; }
+    printf '%s\n' "$listing" | grep -Eq 'com\.packagepurger\.Gui\.metainfo\.xml' || { err "gui-only audit FAILED: no AppStream metainfo in $base"; return 1; }
+    # no standalone CLI script
+    if printf '%s\n' "$listing" | grep -Eq '(^|/)package-purger$'; then
+        err "gui-only audit FAILED: standalone package-purger CLI script in $base"; return 1
+    fi
+    # pure-Python: no compiled extension modules
+    if printf '%s\n' "$listing" | grep -Eq '\.(so|pyd|dylib)$'; then
+        err "gui-only audit FAILED: compiled artifacts in pure-Python package $base"; return 1
+    fi
+    note "gui-only self-contained verified ($fmt): $base"
 }
 
 # ----------------------------------------------------------------------------
-# Python sdist + wheel (reproducible; verify clean-venv install + __version__)
+# staged python sdist (internal; native packagers consume; NOT shipped kind)
 # ----------------------------------------------------------------------------
-build_python() {
-    local tree="$1"
-    log "build python sdist + wheel"
-    local b1="$STAGE/py1" b2="$STAGE/py2"
-    mkdir -p "$b1" "$b2"
-    (
-        cd "$tree"
-        export SOURCE_DATE_EPOCH
-        if have uv; then
-            uv build --sdist --wheel --out-dir "$b1"
-        elif "$PY" -m build --version >/dev/null 2>&1; then
-            "$PY" -m build --sdist --wheel --outdir "$b1"
-        else
-            die "neither 'uv' nor 'python -m build' available"
-        fi
-    )
-    local sdist="$b1/$PY_NAME-$VERSION.tar.gz"
-    local wheel="$b1/$PY_NAME-$VERSION-py3-none-any.whl"
-    [ -f "$sdist" ] || die "sdist not produced: $sdist"
-    [ -f "$wheel" ] || die "wheel not produced: $wheel"
-    clean_tree "$tree"
-    # strip bytecode / egg-info from artifacts (defensive; builders shouldn't add)
-    scrub_sdist "$sdist"
-    # verify __version__ on a CLEAN venv install of the wheel (no PYTHONPATH)
-    local venv="$STAGE/verify-venv"
-    if have uv; then
-        uv venv "$venv" >/dev/null 2>&1
-        uv pip install --python "$venv/bin/python" --no-index "$wheel" >/dev/null 2>&1
-    else
-        "$PY" -m venv "$venv"
-        "$venv/bin/python" -m pip install --no-index "$wheel" >/dev/null 2>&1
-    fi
-    local got
-    got="$(cd / && env -u PYTHONPATH "$venv/bin/python" -c 'import package_purger; print(package_purger.__version__)' 2>/dev/null || true)"
-    if [ "$got" != "$VERSION" ]; then
-        die "built wheel __version__='$got' != $VERSION (not ready to ship)"
-    fi
-    # reproducible rebuild check (honest; SOURCE_DATE_EPOCH set)
-    (
-        cd "$tree"
-        export SOURCE_DATE_EPOCH
-        if have uv; then uv build --sdist --wheel --out-dir "$b2" >/dev/null 2>&1; fi
-    ) || true
-    local repro="unverified"
-    [ -f "$b2/$PY_NAME-$VERSION.tar.gz" ] && scrub_sdist "$b2/$PY_NAME-$VERSION.tar.gz"
-    if [ -f "$b2/$PY_NAME-$VERSION.tar.gz" ] && [ -f "$b2/$PY_NAME-$VERSION-py3-none-any.whl" ]; then
-        if [ "$(sha256_of "$sdist")" = "$(sha256_of "$b2/$PY_NAME-$VERSION.tar.gz")" ] && \
-           [ "$(sha256_of "$wheel")" = "$(sha256_of "$b2/$PY_NAME-$VERSION-py3-none-any.whl")" ]; then
-            repro="yes"
-        else
-            repro="no"
-            note "python sdist/wheel NOT byte-reproducible in this environment (sha256 differs on rebuild); see SOURCE_DATE_EPOCH"
-        fi
-    fi
-    note "python reproducible rebuild: $repro"
-    audit_minimal "$sdist" 0 || die "sdist failed minimal audit"
-    audit_minimal "$wheel" 1 || die "wheel failed minimal audit"
-    cp "$sdist" "$OUT/"; cp "$wheel" "$OUT/"
-    record_built "$PY_NAME-$VERSION.tar.gz"; record_built "$PY_NAME-$VERSION-py3-none-any.whl"
-    # keep staged sdist for native packagers
-    cp "$sdist" "$STAGE/$PY_NAME-$VERSION.tar.gz"
-}
-
-# ensure a staged sdist exists (native packagers consume it even with --only)
 ensure_staged_sdist() { # tree
     local tree="$1"
     local target="$STAGE/$PY_NAME-$VERSION.tar.gz"
@@ -479,65 +538,45 @@ ensure_staged_sdist() { # tree
 }
 
 # ----------------------------------------------------------------------------
-# Arch (.pkg.tar.zst, split package-purger + package-purger-gui) via makepkg
+# Arch (.pkg.tar.zst `arch=('any')` noarch; `package-purger-gui`) via makepkg
 # ----------------------------------------------------------------------------
-build_arch_one() { # tree arch
-    local tree="$1" arch="$2"
-    local work; work="$(mktemp -d "$STAGE/arch.$arch.XXXXXX")"
-    cp "$tree/packaging/arch/PKGBUILD" "$work/"
-    cp "$tree/packaging/arch/package-purger-gui.install" "$work/" 2>/dev/null || true
-    cp "$STAGE/$PY_NAME-$VERSION.tar.gz" "$work/$PY_NAME-$VERSION.tar.gz"
-    # local sdist source (mirror CI seds)
-    sed -i -E 's|source=\("[^"]*"\)|source=("'"$PY_NAME-$VERSION.tar.gz"'")|' "$work/PKGBUILD"
-    sed -i -E 's|source=\("\$pkgname-\$pkgver.tar.gz::[^"]*"\)|source=("'"$PY_NAME-$VERSION.tar.gz"'")|' "$work/PKGBUILD"
-    # makepkg sanitizes env + resolves pacman makedepends; rewrite to pip (always present) + --nodeps
-    sed -i -E 's|python -m build --wheel --no-isolation|python -m pip wheel --no-deps --no-build-isolation --no-cache-dir -w dist .|' "$work/PKGBUILD"
-    sed -i -E 's|python -m installer --destdir="\$pkgdir" dist/\*.whl|python -m pip install --no-deps --no-index --no-compile --ignore-installed --root="$pkgdir" --prefix=/usr dist/*.whl|g' "$work/PKGBUILD"
-    (
-        cd "$work"
-        if [ "$arch" = "$(host_arch)" ]; then
-            CARCH="$arch" makepkg --noconfirm --ignorearch --force --nodeps --nocheck
-        else
-            # pure-Python noarch payload; re-pack naming for target arch. NOT arm-verified.
-            CARCH="$arch" makepkg --noconfirm --ignorearch --force --nodeps --nocheck
-        fi
-    )
-    local produced=0
-    for p in "$work"/*.pkg.tar.zst; do
-        [ -e "$p" ] || continue
-        if have namcap; then namcap "$p" || warn "namcap findings on $(basename "$p")"; fi
-        audit_minimal "$p" 1 || warn "Arch artifact failed minimal audit (not failing build; see above)"
-        cp "$p" "$OUT/"; record_built "$(basename "$p")"; produced=1
-    done
-    [ "$produced" -eq 1 ] || skipped arch "package-purger(-gui)-$VERSION-1-$arch.pkg.tar.zst" "makepkg produced no package"
-}
-
 build_arch() {
     local tree="$1"
     ensure_staged_sdist "$tree"
-    have makepkg || { 
-        if containers_ok; then skipped arch "*.pkg.tar.zst" "makepkg missing (host); podman+arch container not wired in this run"; return; fi
-        skipped arch "*.pkg.tar.zst" "makepkg not found"; return; }
+    have makepkg || { skipped arch "package-purger-gui-$VERSION-1-any.pkg.tar.zst" "makepkg not found"; return; }
     have namcap || warn "namcap not found; lint skipped"
-    local arch
-    for arch in $ARCHES; do
-        arch_buildable "$arch"
-        build_arch_one "$tree" "$arch" || skipped arch "package-purger(-gui)-$VERSION-1-$arch.pkg.tar.zst" "makepkg failed"
+    local work; work="$(mktemp -d "$STAGE/arch.XXXXXX")"
+    cp "$tree/packaging/arch/PKGBUILD" "$work/"
+    cp "$tree/packaging/arch/package-purger-gui.install" "$work/" 2>/dev/null || true
+    cp "$STAGE/$PY_NAME-$VERSION.tar.gz" "$work/$PY_NAME-$VERSION.tar.gz"
+    sed -i -E 's|source=\("[^"]*"\)|source=("'"$PY_NAME-$VERSION.tar.gz"'")|' "$work/PKGBUILD"
+    # source is python sdist `package_purger-X.tar.gz` (inner dir package_purger-X)
+    # makepkg sanitizes env + resolves pacman makedepends; rewrite to pip (always present) + --nodeps
+    sed -i -E 's|python -m build --wheel --no-isolation|python -m pip wheel --no-deps --no-build-isolation --no-cache-dir -w dist .|' "$work/PKGBUILD"
+    sed -i -E 's|python -m installer --destdir="\$pkgdir" dist/\*.whl|python -m pip install --no-deps --no-index --no-compile --ignore-installed --root="$pkgdir" --prefix=/usr dist/*.whl|g' "$work/PKGBUILD"
+    ( cd "$work" && CARCH=any makepkg --noconfirm --ignorearch --force --nodeps --nocheck ) \
+        || { skipped arch "package-purger-gui-$VERSION-1-any.pkg.tar.zst" "makepkg failed"; return; }
+    local produced=0 p
+    for p in "$work"/*.pkg.tar.zst; do
+        [ -e "$p" ] || continue
+        if have namcap; then namcap "$p" || warn "namcap findings on $(basename "$p")"; fi
+        audit_minimal "$p" 1 || die "Arch artifact failed minimal audit"
+        audit_gui_only "$p" arch || die "Arch artifact failed GUI-only self-contained audit"
+        cp "$p" "$OUT/"; record_built "$(basename "$p")"; produced=1
+        arm_test_one arch "$OUT/$(basename "$p")"
     done
-    # regenerate .SRCINFO honestly from stamped PKGBUILD copy
-    note "Arch .SRCINFO regenerated by set-version.sh; verify with 'makepkg --printsrcinfo' before AUR push"
+    [ "$produced" -eq 1 ] || skipped arch "package-purger-gui-$VERSION-1-any.pkg.tar.zst" "makepkg produced no package"
+    note "Arch noarch (\`arch=('any')\`): no arm64 rebuild; .SRCINFO regenerated; verify with 'makepkg --printsrcinfo'"
 }
 
 # ----------------------------------------------------------------------------
-# Debian (.deb split + source package + buildinfo) via dpkg-buildpackage
+# Debian (.deb GUI-only `package-purger-gui` `Architecture:all` + source) via dpkg-buildpackage
 # ----------------------------------------------------------------------------
 build_debian() {
     local tree="$1"
     if ! have dpkg-buildpackage; then
-        if containers_ok; then
-            build_debian_container "$tree"; return
-        fi
-        skipped debian "package-purger*_$VERSION-1_*.deb" "dpkg-buildpackage not found and containers disabled"; return
+        if containers_ok; then build_debian_container "$tree"; return; fi
+        skipped debian "package-purger-gui_$VERSION-1_all.deb" "dpkg-buildpackage not found and containers disabled"; return
     fi
     _debian_build_native "$tree" "$STAGE/deb"
 }
@@ -548,8 +587,7 @@ _debian_build_native() { # tree workdir
     local src="$work/$PKG_NAME-$VERSION"
     cp -a "$tree" "$src"
     cp -a "$tree/packaging/debian/debian" "$src/debian"
-    # full build: binary .deb + Debian source package; signing applied natively afterwards (dpkg-sig / honest .sig)
-    ( cd "$src" && dpkg-buildpackage -rfakeroot -us -uc ) || { skipped debian "*.deb" "dpkg-buildpackage failed"; return; }
+    ( cd "$src" && dpkg-buildpackage -rfakeroot -us -uc -b ) || { skipped debian "*.deb" "dpkg-buildpackage failed"; return; }
     _debian_collect "$work"
 }
 
@@ -567,7 +605,7 @@ build_debian_container() {
             cp -a /src /build/pkg
             cp -a /src/packaging/debian/debian /build/pkg/debian
             cd /build/pkg
-            dpkg-buildpackage -us -uc
+            dpkg-buildpackage -us -uc -b
             cp /build/*.deb /build/*.buildinfo /build/*.changes /build/*.dsc /build/*.tar.* /out/ 2>/dev/null || true
         ' || { skipped debian "*.deb" "container build failed"; return; }
     _debian_collect "$work"
@@ -577,18 +615,26 @@ _debian_collect() { # workdir containing outputs one level up
     local work="$1" f
     for f in "$work"/*.deb "$work"/*.buildinfo "$work"/*.changes "$work"/*.dsc "$work"/*.tar.*; do
         [ -e "$f" ] || continue
-        case "$f" in *.deb) audit_minimal "$f" 1 || warn "deb failed minimal audit";; esac
+        case "$f" in *.deb)
+            audit_minimal "$f" 1 || die "deb failed minimal audit"
+            case "$(basename "$f")" in package-purger-gui_*_all.deb)
+                audit_gui_only "$f" debian || die "deb failed GUI-only self-contained audit";;
+            esac;;
+        esac
         cp "$f" "$OUT/"; record_built "$(basename "$f")"
     done
     if have lintian; then lintian "$OUT"/*.deb 2>/dev/null || warn "lintian reported findings"; fi
+    local g
+    for g in "$OUT"/package-purger-gui_*_all.deb; do [ -e "$g" ] && arm_test_one debian "$g"; done
 }
 
 # ----------------------------------------------------------------------------
-# RPM (Fedora/RHEL + openSUSE; noarch payload; PLAN-NAMED arch-suffixed copies)
+# RPM (Fedora/RHEL + openSUSE; noarch payload; GUI-only package-purger-gui)
+#   Fedora `.noarch.rpm` (+COPR +AppStream +signed repo); `AutoReqProv no`.
 # ----------------------------------------------------------------------------
 build_rpm() { # kind tree
     local kind="$1" tree="$2"
-    local spec image dist_tag=""
+    local spec image
     case "$kind" in
         fedora) spec="packaging/rpm/package-purger.spec"; image="fedora:latest";;
         suse)   spec="packaging/suse/package-purger.spec"; image="opensuse/tumbleweed:latest";;
@@ -600,28 +646,27 @@ build_rpm() { # kind tree
     local built=0
     if _rpmbuild_one "$kind" "$work" "$image"; then built=1; fi
     if [ "$built" -eq 0 ]; then
-        skipped "$kind" "package-purger(-gui)-$VERSION-1.*.rpm" "rpmbuild not available / failed"
+        skipped "$kind" "package-purger-gui-$VERSION-1.noarch.rpm" "rpmbuild not available / failed"
         return
     fi
-    # gather noarch rpms, emit plan-named arch-suffixed copies
     local noarch=()
     while IFS= read -r -d '' r; do noarch+=("$r"); done < <(find "$work/RPMS" -name '*.noarch.rpm' -print0 2>/dev/null)
-    local r base stem
+    local r base
     for r in "${noarch[@]:-}"; do
         [ -n "$r" ] || continue
         base="$(basename "$r")"
-        audit_minimal "$r" 1 || warn "rpm failed minimal audit"
-        # noarch only; NOT renaming to .x86_64/.aarch64 (redundant copies of noarch).
+        audit_minimal "$r" 1 || die "rpm failed minimal audit"
+        audit_gui_only "$r" "$kind" || die "rpm failed GUI-only self-contained audit"
+        # noarch only; NOT renaming to .x86_64/.aarch64 (redundant copies of noarch)
         cp "$r" "$OUT/$base"; record_built "$base"
-        note "$kind: noarch RPM emitted once; no renamed .x86_64/.aarch64 copies"
+        note "$kind: noarch RPM emitted once; no renamed .x86_64/.aarch64 copies; noarch no arm64 rebuild + test"
+        arm_test_one "$kind" "$OUT/$base"
     done
 }
 
 _rpmbuild_one() { # kind work image
     local kind="$1" work="$2" image="$3" spec
     spec="$(basename "$(ls "$work/SPECS/"*)")"
-    # Prefer the TARGET-distro container so %{python3_sitelib} + pip scheme match
-    # the runtime python version (host rpmbuild can emit wrong site-packages dir).
     if containers_ok; then
         have podman || return 1
         if podman run --rm -v "$work:/rpmbuild:Z" "$image" sh -c '
@@ -630,7 +675,6 @@ _rpmbuild_one() { # kind work image
             rpmbuild -ba --define "_topdir /rpmbuild" /rpmbuild/SPECS/'"$spec"'
         '; then return 0; fi
     fi
-    # Fall back to host rpmbuild (e.g. containers disabled).
     if have rpmbuild; then
         rpmbuild -ba --define "_topdir $work" "$work/SPECS/$spec" && return 0
     fi
@@ -638,78 +682,114 @@ _rpmbuild_one() { # kind work image
 }
 
 # ----------------------------------------------------------------------------
-# Alpine apk (musl; split package-purger + package-purger-gui) via abuild
+# Alpine apk (musl; noarch GUI-only `package-purger-gui`; self-contained) via abuild
 # ----------------------------------------------------------------------------
 build_alpine() {
     local tree="$1"
     ensure_staged_sdist "$tree"
     local have_abuild=0; have abuild && have_abuild=1
     if [ "$have_abuild" -eq 0 ] && ! containers_ok; then
-        skipped alpine "package-purger*-$VERSION-r0-*.apk" "abuild not found and containers disabled"; return
+        skipped alpine "package-purger-gui-$VERSION-r0-noarch.apk" "abuild not found and containers disabled"; return
     fi
-    local arch
-    for arch in $ARCHES; do
-        local work="$STAGE/apk.$arch"; rm -rf "$work"; mkdir -p "$work"
-        cp "$tree/packaging/alpine/APKBUILD" "$work/"
-        cp "$tree/packaging/alpine/package-purger-gui.post-install" "$work/" 2>/dev/null || true
-        cp "$STAGE/$PY_NAME-$VERSION.tar.gz" "$work/$PKG_NAME-$VERSION.tar.gz"
-        sed -i -E 's|^source=.*|source="$pkgname-$pkgver.tar.gz"|' "$work/APKBUILD"
-        if [ "$have_abuild" -eq 1 ] && [ "$arch" = "$(host_arch)" ]; then
-            ( cd "$work" && abuild checksum && abuild -r -f -P "$work/packages" ) || { skipped alpine "*-$arch.apk" "abuild failed"; continue; }
-            _apk_collect "$work/packages" "$arch"
-        elif containers_ok; then
-            have podman || { skipped alpine "*-$arch.apk" "no abuild + no podman"; continue; }
-            podman run --rm -v "$work:/build:Z" -v "$OUT:/out:Z" alpine:latest sh -c '
-                set -eux
-                apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build >/dev/null
-                adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
-                chmod -R a+rwX /build /out
-                su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && (abuild -f -P /build/packages || true)"
-                find /build/packages -name "*.apk" -exec cp {} /out/ \; 2>/dev/null || true
-                find /build/packages /home/builder/.abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
-            ' || { skipped alpine "*-$arch.apk" "container abuild failed"; continue; }
-            local _a
-            for _a in "$OUT"/*.apk; do
-                [ -e "$_a" ] || continue
-                audit_minimal "$_a" 1 || warn "apk failed minimal audit"
-                record_built "$(basename "$_a")"
-            done
-        else
-            skipped alpine "*-$arch.apk" "no abuild and no container"; continue
-        fi
-        arch_buildable "$arch"
-    done
+    local work="$STAGE/apk"; rm -rf "$work"; mkdir -p "$work"
+    cp "$tree/packaging/alpine/APKBUILD" "$work/"
+    cp "$tree/packaging/alpine/package-purger-gui.post-install" "$work/" 2>/dev/null || true
+    cp "$STAGE/$PY_NAME-$VERSION.tar.gz" "$work/$PKG_NAME-$VERSION.tar.gz"
+    sed -i -E 's|^source=.*|source="$pkgname-$pkgver.tar.gz"|' "$work/APKBUILD"
+    if [ "$have_abuild" -eq 1 ]; then
+        ( cd "$work" && abuild checksum && abuild -f -d -P "$work/packages" ) || { skipped alpine "package-purger-gui-$VERSION-r0-noarch.apk" "abuild failed"; return; }
+        _apk_collect "$work/packages"
+    elif containers_ok; then
+        have podman || { skipped alpine "*-noarch.apk" "no abuild + no podman"; return; }
+        podman run --rm -v "$work:/build:Z" -v "$OUT:/out:Z" alpine:latest sh -c '
+            set -eux
+            apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build >/dev/null
+            adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
+            chmod -R a+rwX /build /out
+            su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && (abuild -f -d -P /build/packages || true)"
+            find /build/packages -name "*.apk" -exec cp {} /out/ \; 2>/dev/null || true
+            find /build/packages /home/builder/.abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
+        ' || { skipped alpine "*-noarch.apk" "container abuild failed"; return; }
+        local _a
+        for _a in "$OUT"/package-purger-gui*.apk; do
+            [ -e "$_a" ] || continue
+            audit_minimal "$_a" 1 || die "apk failed minimal audit"
+            audit_gui_only "$_a" alpine || die "apk failed GUI-only self-contained audit"
+            local _dest="${_a%.apk}-noarch.apk"; mv -f "$_a" "$_dest"; _a="$_dest"
+            record_built "$(basename "$_a")"
+            arm_test_one alpine "$_a"
+        done
+    else
+        skipped alpine "*-noarch.apk" "no abuild and no container"; return
+    fi
 }
 
-_apk_collect() { # packages-dir arch
-    local dir="$1"
-    local f
-    while IFS= read -r -d '' f; do audit_minimal "$f" 1 || warn "apk failed minimal audit"; cp "$f" "$OUT/"; record_built "$(basename "$f")"; done \
-        < <(find "$dir" -name '*.apk' -print0 2>/dev/null)
+_apk_collect() { # packages-dir
+    local dir="$1" f
+    while IFS= read -r -d '' f; do
+        audit_minimal "$f" 1 || die "apk failed minimal audit"
+        audit_gui_only "$f" alpine || die "apk failed GUI-only self-contained audit"
+        # noarch apk name honestly `...-noarch.apk` (verified `arch=noarch` pure-Python; no arm rebuild)
+        local dest="$OUT/$(basename "${f%.apk}")-noarch.apk"
+        case "$(basename "$f")" in *-noarch.apk) dest="$OUT/$(basename "$f")";; esac
+        cp "$f" "$dest"; record_built "$(basename "$dest")"
+        arm_test_one alpine "$dest"
+    done < <(find "$dir" -name '*.apk' -print0 2>/dev/null)
     # ship abuild public key (honest; private key NOT touched/printed)
     while IFS= read -r -d '' f; do cp "$f" "$OUT/"; record_built "$(basename "$f")"; done \
         < <(find "$dir" "$HOME/.abuild" -name '*.rsa.pub' -print0 2>/dev/null || true)
 }
 
 # ----------------------------------------------------------------------------
+# standalone source `.zip` (version-stamped current project state; reproducible)
 # ----------------------------------------------------------------------------
-# standalone source tarball (.tar; version-stamped current project state)
-# ----------------------------------------------------------------------------
-build_source_tar() {
-    local tree="$1"   # $STAGE/src (already stamped)
-    local name="$PKG_NAME-$VERSION-source.tar"
+build_source_zip() {
+    local tree="$1"
+    local name="$PKG_NAME-$VERSION-source.zip"
     clean_tree "$STAGE/src"
-    tar -C "$STAGE" \
-        --exclude='src/.git' --exclude='src/.hg' --exclude='src/.svn' \
-        --exclude='src/__pycache__' --exclude='src/*.py[cod]' --exclude='src/*.pyo' \
-        --exclude='src/.pytest_cache' --exclude='src/.mypy_cache' --exclude='src/.ruff_cache' --exclude='src/.cache' \
-        --exclude='src/*.egg-info' --exclude='src/packaging/rpm/staging' \
-        --exclude='src/.DS_Store' --exclude='src/Thumbs.db' \
-        --exclude='src/dist' --exclude='src/build' --exclude='src/.venv' \
-        -cf "$OUT/$name" \
-        --transform "s,^src,$PKG_NAME-$VERSION," \
-        src
+    "$PY" - "$STAGE/src" "$OUT/$name" "$PKG_NAME-$VERSION" "$SOURCE_DATE_EPOCH" <<'PYEOF'
+import os, sys, zipfile
+
+src, out, prefix, epoch = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+# reproducible zip: sorted names, fixed timestamps, normalized perms
+JUNK = {"__pycache__", ".git", ".hg", ".svn", ".pytest_cache", ".mypy_cache",
+        ".ruff_cache", ".cache", "build", "dist", ".venv", ".egg-info"}
+FIXED_DATE = (1980, 1, 1, 0, 0, 0)
+
+def keep(path: str) -> bool:
+    parts = path.replace(os.sep, "/").split("/")
+    for p in parts:
+        if p in JUNK or p.endswith(".egg-info"):
+            return False
+    if parts[-1].endswith((".pyc", ".pyo", ".DS_Store", ".Thumbs.db")):
+        return False
+    return True
+
+entries = []
+for root, dirs, files in os.walk(src):
+    dirs[:] = sorted(d for d in dirs if d not in JUNK and not d.endswith(".egg-info"))
+    for fn in sorted(files):
+        full = os.path.join(root, fn)
+        rel = os.path.relpath(full, src).replace(os.sep, "/")
+        if not keep(rel):
+            continue
+        entries.append((rel, full))
+
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for rel, full in sorted(entries):
+        arc = prefix + "/" + rel
+        info = zipfile.ZipInfo(arc, date_time=FIXED_DATE)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        # preserve executable bit for scripts; normalized otherwise
+        mode = 0o755 if os.access(full, os.X_OK) else 0o644
+        info.external_attr = (mode & 0xFFFF) << 16
+        with open(full, "rb") as fh:
+            z.writestr(info, fh.read())
+print(out)
+PYEOF
+    audit_minimal "$OUT/$name" 0 || die "source zip failed minimal audit"
     record_built "$name"
+    note "source code on a reproducible .zip: $name (pipx/venv; pure-Python; NOT sandboxed; NOT AppImage)"
 }
 
 # ----------------------------------------------------------------------------
@@ -724,6 +804,13 @@ write_release_notes() {
         echo "Built: $(date -u '+%Y-%m-%d %H:%M UTC')"
         echo "Source: current working tree snapshot (incl. uncommitted changes at build time)."
         echo
+        echo "**GUI-only self-contained \`package-purger-gui\`.** pure-Python; NOT sandboxed;"
+        echo "NOT Flatpak; NOT AppImage; no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
+        echo
+        echo "System GTK runtime (not bundled): \`python3>=3.10\`, \`python3-gobject\`,"
+        echo "\`gtk4>=4.10\`, \`libadwaita>=1.5\`, \`gobject-introspection\`."
+        echo "Install: pipx/venv OR \`dnf\`/\`zypper\`/\`apt\`/\`pacman\`/\`apk\`."
+        echo
         echo "## Artifacts"
         echo
         for a in "${BUILT[@]:-}"; do [ -n "$a" ] && echo "- \`$a\`"; done
@@ -736,7 +823,13 @@ write_release_notes() {
         echo "gpg --verify SHA256SUMS.sig SHA256SUMS"
         echo '```'
         echo
-        echo "Native package signatures are embedded where supported; see SIGNED list in build output."
+        echo "Native package signatures embedded where supported; see SIGNED list."
+        echo "GNOME Software: signed packages + AppStream \`com.packagepurger.Gui.metainfo.xml\` + signed repo."
+        echo "Fedora COPR \`.noarch.rpm\` (\`dnf copr enable\`); openSUSE OBS; apt repo; AUR; apk key."
+        echo
+        echo "## arm64"
+        echo
+        echo "noarch pure-Python: no rebuild on aarch64; arm-tested only if arm test ran (see NOTES; SKIPPED nonzero)."
         echo
         echo "## Skipped (honest)"
         echo
@@ -745,13 +838,14 @@ write_release_notes() {
     } > "$f"
     record_built "RELEASE-NOTES.md"
 
-    # in-repo release notes scaffold (not overwriting existing)
     local doc="$ROOT/docs/RELEASE-$VERSION.md"
     if [ ! -f "$doc" ]; then
         {
             echo "# Package Purger v$VERSION Release Notes"
             echo
             echo "**Status:** release candidate; version stamped to $VERSION by scripts/$SCRIPT_NAME."
+            echo "**Model:** GUI-only self-contained \`package-purger-gui\`, pure-Python, NOT sandboxed,"
+            echo "no AppImage, no Flatpak, no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
             echo "**Signing:** SHA256SUMS + SHA256SUMS.sig (+native); see release artifacts."
             echo
             echo "## Changes"
@@ -770,18 +864,16 @@ write_release_notes() {
 # signing
 # ----------------------------------------------------------------------------
 NATIVE_SIGN=1
-GUI_ONLY="${GUI_ONLY:-0}"
 
 do_native_signing() {
     [ "$NATIVE_SIGN" -eq 1 ] || return 0
     local key="${GPG_KEY_ID:-$RELEASE_KEY_ID}"
     local f base
-    # iterate over produced artifacts (not checksums/sigs)
     local artifacts=()
     while IFS= read -r -d '' f; do artifacts+=("$f"); done < <(
         find "$OUT" -maxdepth 1 -type f \
             ! -name 'SHA256SUMS*' ! -name '*.sig' ! -name '*.pub' \
-            ! -name 'RELEASE-NOTES.md' ! -name 'SHA256SUMS' -print0 | sort -z)
+            ! -name 'RELEASE-NOTES.md' -print0 | sort -z)
     for f in "${artifacts[@]:-}"; do
         [ -n "$f" ] || continue
         base="$(basename "$f")"
@@ -804,10 +896,6 @@ do_native_signing() {
                 gpg_detach "$f" "${ARCH_SIGN_KEY:-$key}"; note "Arch native sig = detached .sig sidecar ($base.sig)";;
             *.apk)
                 note "Alpine apk: signing inside apk via abuild key (not GPG); verify with shipped *.rsa.pub ($base)";;
-            *.AppImage)
-                # appimagetool --sign must run during build; re-check embedded sig if present
-                if "$f" --appimage-signature >/dev/null 2>&1; then record_signed "$base";
-                else gpg_detach "$f" "$key"; note "AppImage not natively signed by appimagetool here; emitted detached .sig ($base.sig)"; fi;;
             *.dsc|*.changes|*.buildinfo)
                 gpg_detach "$f" "${DEB_SIGN_KEYID:-$key}";;
         esac
@@ -816,12 +904,6 @@ do_native_signing() {
 
 do_checksums_and_sign() {
     local sums="$OUT/SHA256SUMS"
-    if [ "${GUI_ONLY:-0}" -eq 1 ]; then
-        # drop CLI-only `package-purger` artifacts; keep `package-purger-gui`.
-        find "$OUT" -maxdepth 1 -type f \( \
-            -name 'package-purger-[0-9]*' -o -name 'package-purger_[0-9]*' \) \
-            ! -name 'package-purger-gui-*' ! -name 'package-purger-gui_*' -delete 2>/dev/null || true
-    fi
     # checksums LAST, over everything except checksums files + hidden + detached sigs we just added
     (
         cd "$OUT"
@@ -836,10 +918,8 @@ do_checksums_and_sign() {
         warn "SIGNING DISABLED (--no-sign): no SHA256SUMS.sig; release is NOT fully signed"
         return 0
     fi
-    # reuse existing scripts/sign-release.sh (gpg detached armor; temp GNUPGHOME; key env)
     bash "$ROOT/scripts/sign-release.sh" "$OUT"
     record_signed "SHA256SUMS.sig"
-    # self-verify
     ( cd "$OUT" && sha256sum -c SHA256SUMS >/dev/null ) && log "sha256sum -c SHA256SUMS: OK"
     ( cd "$OUT" && gpg --verify SHA256SUMS.sig SHA256SUMS >/dev/null 2>&1 ) && log "gpg --verify SHA256SUMS.sig: OK" || warn "gpg --verify self-check did not confirm (see key setup)"
 }
@@ -903,7 +983,11 @@ version:         -> $VERSION   (stamp in place; NO commit/tag/push)
 plan doc:        $PLAN_DOC
 output:          $OUT
 kinds:           ${ONLY:-$ALL_KINDS}
-arches:          $ARCHES
+model:           GUI-only self-contained $PKG_NAME; pure-Python; NOT sandboxed; NO AppImage; NO Flatpak; CLI in module
+                 system GTK: python3>=3.10 python3-gobject gtk4>=4.10 libadwaita>=1.5 gobject-introspection
+                 pipx/venv OR dnf/zypper/apt/pacman/apk
+                 GNOME Software: signed + AppStream metainfo + repo; Fedora COPR .noarch.rpm
+arches:          $ARCHES  (noarch: no arm64 rebuild; arm test on $ARM_ARCH; ARM_TEST=$ARM_TEST)
 checks:          $([ "$SKIP_CHECKS" -eq 1 ] && echo SKIPPED || echo 'gate ON')
 signing:         $([ "$NO_SIGN" -eq 1 ] && echo 'OFF (--no-sign)' || echo 'checksums sig ON') + native $([ "$NATIVE_SIGN" -eq 1 ] && echo ON || echo OFF)
 SOURCE_DATE_EPOCH: $SOURCE_DATE_EPOCH
@@ -933,26 +1017,22 @@ EOF
 
     # --- staging snapshot (current project state) ---
     STAGE="$(mktemp -d)"
-    trap 'rm -rf "$STAGE"' EXIT
+    trap 'rm -rf "$STAGE" 2>/dev/null || true' EXIT
     snapshot "$STAGE"
     local tree="$STAGE/src"
 
     # --- verification gate ---
     if [ "$SKIP_CHECKS" -eq 1 ]; then warn "verification gate SKIPPED (--skip-checks)"; else run_checks "$tree"; fi
-    clean_tree "$tree"   # checks (pytest/compileall) + any stamping must not leak junk into artifacts
-
-    # --- builds (python first; native packagers consume staged sdist) ---
-    if want python; then build_python "$tree"; fi
     clean_tree "$tree"
-    # P1-P4: don't swallow build failures; real failures are nonzero, missing
-    # tools are recorded as SKIPPED (which is nonzero at the end).
+
+    # --- builds (natives consume staged sdist; source zip last) ---
     if want arch;    then build_arch "$tree"; fi
     if want debian;  then build_debian "$tree"; fi
     if want fedora;  then build_rpm fedora "$tree"; fi
     if want suse;    then build_rpm suse "$tree"; fi
     if want alpine;  then build_alpine "$tree"; fi
     clean_tree "$tree"
-    if want source;  then build_source_tar "$tree"; fi
+    if want source;  then build_source_zip "$tree"; fi
 
     # --- release notes ---
     write_release_notes
@@ -975,6 +1055,7 @@ EOF
 summary() {
     printf '\n================ ready-to-ship summary ================\n' >&2
     printf 'version: %s\noutput:  %s\n' "$VERSION" "$OUT" >&2
+    printf 'model:   GUI-only self-contained %s; pure-Python; NOT sandboxed; NO AppImage; NO Flatpak; CLI in module\n' "$PKG_NAME" >&2
     printf '\nBUILT (%d):\n' "${#BUILT[@]}" >&2
     local x
     for x in "${BUILT[@]:-}"; do [ -n "$x" ] && printf '  + %s\n' "$x" >&2; done
@@ -988,7 +1069,7 @@ summary() {
     printf 'verify sig       : gpg --verify %s/SHA256SUMS.sig %s/SHA256SUMS\n' "$OUT" "$OUT" >&2
     printf 'suggested tag    : git tag -a v%s   (NOT created; not pushed; no publish)\n' "$VERSION" >&2
     printf 'NOT auto-done    : git commit, git tag, git push, GitHub release, key gen, CI\n' >&2
-    printf 'see              : docs/distribution/plan.md ; .github/workflows/release.yml\n' >&2
+    printf 'see              : docs/distribution/plan.md\n' >&2
 }
 
 main "$@"

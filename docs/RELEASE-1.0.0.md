@@ -3,37 +3,36 @@
 **Status:** v1.0.0 first release (Phase 5 release engineering; tag `v1.0.0`).
 **Repo:** https://github.com/CutTheMike/package-purger
 **License:** GPL-2.0-only (`Copyright (c) 2026 cutthemike`)
-**Python:** `requires-python >= 3.10`; GTK4 ≥ 4.10 + libadwaita ≥ 1.5 + PyGObject ≥ 3.42 for the GUI; Flatpak optional; Linux (pacman/apt/dnf/yum/zypper/apk).
+**Python:** `requires-python >= 3.10`; GTK4 ≥ 4.10 + libadwaita ≥ 1.5 + PyGObject (`python3-gobject`/`python3-gi`/`python-gobject`/`py3-gobject3`) + gobject-introspection for the GUI; Linux (pacman/apt/dnf/zypper/apk); **not sandboxed**; **no AppImage packaging**; **no Flatpak packaging**.
 
-## Split packages
+## GUI-only, self-contained `package-purger-gui`
 
-- `package-purger` — CLI/core, pure-Python noarch, **no GTK/PyGObject required**.
-- `package-purger-gui` — GTK4/libadwaita GUI + `package-purger-gui`, `.desktop`, hicolor icons; icon-cache hooks; depends on `package-purger`.
+Single pure-Python native package `package-purger-gui`. **No separate `package-purger` CLI-only package.** Full `package_purger` module shipped inside. **CLI in module** (`python3 -m package_purger`; only `package-purger-gui` console script); no CLI-only artifact. System GTK runtime required (not bundled): `python3>=3.10`, `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`. Install via **pipx/venv** OR **dnf/zypper/apt/pacman/apk**. Not sandboxed. **No AppImage. No Flatpak.** AppStream `com.packagepurger.Gui.metainfo.xml`. Signed + signed repo for GNOME Software. Fedora COPR `.noarch.rpm`. `AutoReqProv no`.
 
-Both arches `x86_64`/`aarch64` (`_amd64`/`_arm64`, `noarch`, `all`). 5 distros: Arch, Debian/Ubuntu, Fedora/RHEL, openSUSE, Alpine (musl).
+**noarch pure-Python: no arm64 rebuild; arm-tested on aarch64 when arm test runs.** 5 distros: Arch, Debian/Ubuntu, Fedora/RHEL, openSUSE, Alpine (musl).
 
 ## Artifacts (GitHub Releases)
 
-- `package_purger-1.0.0.tar.gz` (sdist)
-- `package_purger-1.0.0-py3-none-any.whl`
-- Arch `package-purger-1.0.0-1-{x86_64,aarch64}.pkg.tar.zst` + `package-purger-gui-…`
-- Debian `package-purger_1.0.0-1_all.deb` (`_amd64`/`_arm64`) + `package-purger-gui_…`
-- RPM `package-purger-1.0.0-1.{x86_64,aarch64}.noarch.rpm` (Fedora `.fc*`) + `package-purger-gui-…`; openSUSE `…-1.noarch.rpm`
-- Alpine `package-purger-1.0.0-r0.apk` + `package-purger-gui-…` (`-x86_64`/`-aarch64`)
-- **`SHA256SUMS`** + **`SHA256SUMS.sig`** (gpg detached, armor; signing key owner CutTheMike; key in CI secrets, never committed; `sha256sum -c SHA256SUMS`; `gpg --verify SHA256SUMS.sig SHA256SUMS`)
+- `package-purger-gui-1.0.0-1-any.pkg.tar.zst` (Arch, `arch=('any')`, noarch)
+- `package-purger-gui_1.0.0-1_all.deb` (Debian/Ubuntu, `Architecture:all`)
+- `package-purger-gui-1.0.0-1.noarch.rpm` (Fedora; COPR; signed; `Release: 1`; no `.fcXX`)
+- `package-purger-gui-1.0.0-1.noarch.rpm` (openSUSE; OBS; noarch; not `.fcXX`)
+- `package-purger-gui-1.0.0-r0-noarch.apk` (Alpine musl; `noarch`; abuild key `*.rsa.pub`)
+- `package-purger-gui-1.0.0-source.zip` (reproducible source `.zip`; pipx/venv)
+- **`SHA256SUMS`** + **`SHA256SUMS.sig`** (gpg detached armor; key owner CutTheMike; never committed; `sha256sum -c SHA256SUMS`; `gpg --verify SHA256SUMS.sig SHA256SUMS`)
 
 ## Version source
 
-git tag `vX.Y.Z` → `pyproject.toml` `version` → installed metadata → `package_purger.__version__`. `scripts/set-version.sh X.Y.Z` stamps everywhere; CI `release` on `vX.Y.Z` uses `${GITHUB_REF_NAME#v}`. v1.0.0 everywhere; `__version__==1.0.0`.
+git tag `vX.Y.Z` → `pyproject.toml` `version` → installed metadata → `package_purger.__version__`. `scripts/set-version.sh X.Y.Z` stamps everywhere (+AppStream `<release>`); v1.0.0 everywhere; `__version__==1.0.0`.
 
 ## Safety
 
-dry-run; protected/allowed roots + symlink/owner checks; `force_system` + confirm; `mtp_allow_destructive` + `yes`; trash no-silent-permanent-delete; snapshot `abort` default + snapshot↔journal; journal; `recover`; `child_env` strip `SUDO_ASKPASS`; askpass scrub; `0600`. See `docs/distribution/v1-release-audit.md` §10.
+dry-run; protected/allowed roots + symlink/owner checks; `force_system` + confirm; `mtp_allow_destructive` + `yes`; trash no-silent-permanent-delete; snapshot `abort` default + snapshot↔journal; journal; `recover`; `child_env` strip `SUDO_ASKPASS`; askpass scrub; `0600`. Not sandboxed. See `docs/distribution/v1-release-audit.md` §10.
 
-## CI (`.github/workflows`)
+## Build
 
-`build-python` (3.10/3.12/3.14, sdist+wheel, full GTK+xvfb tests + pytest, compileall, pyflakes, desktop-file-validate, xvfb smoke, `SHA256SUMS`); `build-arch`, `build-debian`, `build-fedora`, `build-opensuse`, `build-alpine` (native + aarch64 QEMU); `release` on `vX.Y.Z` (stamp version, build, collect, `SHA256SUMS`, sign, publish).
+`scripts/ready-to-ship.sh` — GUI-only self-contained, `bash -n`, tests, stamp `v1.0.0`, per-distro clean target container, `SKIPPED=0`, AppStream validate, install + smoke on intended distro, `SHA256SUMS`, signing, arm64 noarch no-rebuild + arm test. No AppImage. No Flatpak.
 
 ## Docs
 
-README per-distro install; `docs/distribution/plan.md` finalized; `docs/gui-settings-draft.md`; `docs/distribution/v1-release-audit.md` Phase 0-5.
+README per-distro install; `docs/distribution/plan.md`; `docs/gui-settings-draft.md`.

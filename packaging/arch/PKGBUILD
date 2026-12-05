@@ -1,17 +1,19 @@
 # Maintainer: cutthemike
-# GUI-only single self-contained package `package-purger-gui`. CLI users clone repo.
+# GUI-only single self-contained package `package-purger-gui`. CLI in module. No sandbox.
+# noarch pure-Python -> `arch=('any')`: NO rebuild for arm64; test on aarch64.
 pkgbase=package-purger-gui
 pkgname=(package-purger-gui)
 pkgver=1.0.0
 pkgrel=1
-pkgdesc="Package Purger GTK4/libadwaita GUI"
-arch=(x86_64 aarch64)
+pkgdesc="GTK4/libadwaita GUI for Package Purger (GUI-only, not sandboxed)"
+arch=('any')
 url="https://github.com/CutTheMike/package-purger"
 license=(GPL-2.0-only)
 makedepends=(python python-setuptools python-build python-installer python-wheel)
-# GUI runtime; no separate `package-purger` CLI package.
-depends=(python-gobject 'gtk4>=4.10' 'libadwaita>=1.5' 'python>=3.10')
-optdepends=('flatpak')
+# GUI runtime; system GTK4/libadwaita; no separate `package-purger` CLI package.
+# (`python-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`python>=3.10`,gobject-introspection)
+depends=(python-gobject 'gtk4>=4.10' 'libadwaita>=1.5' 'python>=3.10' gobject-introspection)
+optdepends=()
 source=("package_purger-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz")
 sha256sums=('SKIP')
 install=package-purger-gui.install
@@ -29,7 +31,7 @@ check() {
 package_package-purger-gui() {
     cd "$srcdir/package_purger-$pkgver"
     python -m installer --destdir="$pkgdir" dist/*.whl
-    # self-contained `package-purger-gui`; drop standalone CLI; keep module.
+    # self-contained `package-purger-gui`; drop standalone CLI; keep module + `python -m package_purger`.
     rm -f "$pkgdir/usr/bin/package-purger"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
