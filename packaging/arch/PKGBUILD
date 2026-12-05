@@ -1,16 +1,20 @@
 # Maintainer: cutthemike
-# Phase 4 Arch package. Split package-purger + package-purger-gui.
-pkgbase=package-purger
-pkgname=(package-purger package-purger-gui)
+# GUI-only single self-contained package `package-purger-gui`. CLI users clone repo.
+pkgbase=package-purger-gui
+pkgname=(package-purger-gui)
 pkgver=1.0.0
 pkgrel=1
-pkgdesc="Remove packages and their leftover files"
+pkgdesc="Package Purger GTK4/libadwaita GUI"
 arch=(x86_64 aarch64)
 url="https://github.com/CutTheMike/package-purger"
 license=(GPL-2.0-only)
 makedepends=(python python-setuptools python-build python-installer python-wheel)
-source=("$pkgname-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz")
+# GUI runtime; no separate `package-purger` CLI package.
+depends=(python-gobject 'gtk4>=4.10' 'libadwaita>=1.5' 'python>=3.10')
+optdepends=('flatpak')
+source=("package_purger-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz")
 sha256sums=('SKIP')
+install=package-purger-gui.install
 
 build() {
     cd "$srcdir/package_purger-$pkgver"
@@ -19,35 +23,15 @@ build() {
 
 check() {
     cd "$srcdir/package_purger-$pkgver"
-    # P1-P3: do not swallow test failures.
     python -m unittest discover -s tests -p 'test_*.py'
 }
 
-package_package-purger() {
-    pkgdesc="Package Purger CLI/core"
-    depends=('python>=3.10')
-    optdepends=('flatpak')
+package_package-purger-gui() {
     cd "$srcdir/package_purger-$pkgver"
     python -m installer --destdir="$pkgdir" dist/*.whl
-    # CLI-only: no GTK; remove GUI entry + assets from core
-    rm -f "$pkgdir/usr/bin/package-purger-gui"
-    rm -rf "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons"
+    # self-contained `package-purger-gui`; drop standalone CLI; keep module.
+    rm -f "$pkgdir/usr/bin/package-purger"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
-    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__
-}
-
-package_package-purger-gui() {
-    pkgdesc="Package Purger GTK4/libadwaita GUI"
-    depends=("package-purger=$pkgver" python-gobject 'gtk4>=4.10' 'libadwaita>=1.5')
-    optdepends=('flatpak')
-    install=package-purger-gui.install
-    cd "$srcdir/package_purger-$pkgver"
-    python -m installer --destdir="$pkgdir" dist/*.whl
-    # package-purger owns package_purger/ + `package-purger`; don't reinstall/duplicate it.
-    rm -f "$pkgdir/usr/bin/package-purger"
-    find "$pkgdir" -path '*/site-packages/package_purger' -prune -exec rm -rf {} + 2>/dev/null || true
-    find "$pkgdir" -path '*/site-packages/package_purger-*.dist-info' -prune -exec rm -rf {} + 2>/dev/null || true
-    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__ 2>/dev/null || true
+    rm -rf "$pkgdir"/usr/lib/python*/site-packages/package_purger/__pycache__ 2>/dev/null || true
 }
