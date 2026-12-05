@@ -39,7 +39,6 @@ class _EnvIsolation(unittest.TestCase):
                 "APPIMAGE",
                 "APPDIR",
                 "ARGV0",
-                "FLATPAK_ID",
                 "SNAP",
                 "SNAP_NAME",
                 "SNAP_NAME",
@@ -88,12 +87,6 @@ class DetectInstallTests(_EnvIsolation):
             files = self_uninstall.appimage_files()
         self.assertIn(img.resolve(), files)
         self.assertIn(other.resolve(), files)
-
-    def test_flatpak_detected(self):
-        os.environ["FLATPAK_ID"] = "com.packagepurger.Gui"
-        inst = self_uninstall.detect_install()
-        self.assertEqual(inst.kind, "flatpak")
-        self.assertEqual(inst.flatpak_id, "com.packagepurger.Gui")
 
     def test_snap_detected(self):
         os.environ["SNAP_NAME"] = "package-purger"
@@ -193,15 +186,6 @@ class RemoveApplicationTests(_EnvIsolation):
             self.assertEqual(call.kwargs.get("remove_orphans"), False)
             self.assertEqual(call.kwargs.get("force_system"), False)
 
-    def test_flatpak_uninstall_delete_data(self):
-        inst = SelfInstall(kind="flatpak", flatpak_id="com.packagepurger.Gui")
-        with mock.patch.object(self_uninstall, "_run", return_value=(True, "")) as run:
-            removed, errors = self_uninstall.remove_application(inst, dry_run=False, log=lambda m: None)
-        self.assertEqual(errors, [])
-        cmd = run.call_args.args[0]
-        self.assertEqual(cmd[:4], ["flatpak", "uninstall", "-y", "--delete-data"])
-        self.assertIn("com.packagepurger.Gui", cmd)
-
     def test_pip_uninstall(self):
         inst = SelfInstall(kind="pip", pip_distribution="package-purger")
         with mock.patch.object(self_uninstall, "_run", return_value=(True, "")) as run:
@@ -260,7 +244,6 @@ class AppDataTests(_EnvIsolation):
         self.assertIn(str(self.home / ".local" / "share" / "package-purger"), s)
         self.assertIn(str(self.home / ".cache" / "package-purger"), s)
         self.assertIn(str(self.home / ".local" / "state" / "package-purger"), s)
-        self.assertIn(str(self.home / ".var" / "app" / self_uninstall.FLATPAK_ID), s)
         # never project, never protected
         for p in owned:
             self.assertFalse(self_uninstall._is_project_path(p))

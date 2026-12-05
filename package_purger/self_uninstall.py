@@ -6,7 +6,6 @@ GTK-free core shared by the GUI (Settings -> About) and the CLI
 * package removal through :func:`pkgman.remove_package`
   (per-distro pacman/apt/dnf/yum/zypper/apk commands, ``_sudo``, and the
   critical-package guard; ``package-purger`` is not a critical package),
-* Flatpak through ``flatpak uninstall -y [--delete-data]``,
 * AppImage self case (``APPIMAGE`` env): app-owned data removed; the
   AppImage *file* is only removed when explicitly requested,
 * pip ``sys.executable -m pip uninstall -y package-purger`` / pipx,
@@ -37,7 +36,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Callable
 
-from . import appimage, candidates, install_method, journal, operations, os_detect, paths, purger, scanner, snapshots
+from . import appimage, candidates, journal, operations, os_detect, paths, purger, scanner, snapshots
 from . import pacman
 from . import trash as trash_mod
 from .logging import get_logger, log_action, log_error
@@ -55,8 +54,6 @@ SELF_PACKAGES: tuple[str, ...] = (APP_PACKAGE_NAME, GUI_PACKAGE_NAME, PY_PACKAGE
 REMOVABLE_PACKAGES: tuple[str, ...] = (APP_PACKAGE_NAME, GUI_PACKAGE_NAME)
 
 APP_DATA_NAME = "package-purger"
-FLATPAK_ID = install_method.FLATPAK_ID
-FLATPAK_INFO_FILE = install_method.FLATPAK_INFO_FILE
 
 # Package-purger distribution names; never treated as "leftovers" owned by
 # other packages.
@@ -68,7 +65,6 @@ SELF_NAMES: frozenset[str] = frozenset(
         "packagepurger",
         "package-purger-gui.appimage",
         "package-purger.appimage",
-        FLATPAK_ID.lower(),
         "com.packagepurger.gui",
         "com.packagepurger",
         "com.packagepurger.Purger".lower(),
@@ -120,10 +116,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 class SelfInstall:
     """How this copy of Package Purger is installed."""
 
-    kind: str  # appimage|flatpak|snap|native|pipx|pip|source|unknown
+    kind: str  # appimage|snap|native|pipx|pip|source|unknown
     package_manager: str | None = None
     packages: list[str] = field(default_factory=list)
-    flatpak_id: str | None = None
     snap_name: str | None = None
     appimage_path: Path | None = None
     appimage_files: list[Path] = field(default_factory=list)
@@ -287,20 +282,12 @@ def detect_install() -> SelfInstall:
             appimage_files=files,
             detail=str(cur or _env("APPDIR") or "AppImage"),
         )
-    # 2. Flatpak
-    flatpak_id = _env("FLATPAK_ID")
-    try:
-        flatpak_sandbox = FLATPAK_INFO_FILE.exists()
-    except OSError:
-        flatpak_sandbox = False
-    if flatpak_id or flatpak_sandbox:
-        return SelfInstall(kind="flatpak", flatpak_id=flatpak_id or FLATPAK_ID, detail=flatpak_id or FLATPAK_ID)
-    # 3. Snap
+    # 2. Snap
     snap_name = _env("SNAP_NAME") or (Path(_env("SNAP")).name if _env("SNAP") else "")
     if snap_name or _env("SNAP"):
         name = snap_name or APP_PACKAGE_NAME
         return SelfInstall(kind="snap", snap_name=name, detail=name)
-    # 4. Native distro package
+    # 3. Native distro package
     try:
         pm = os_detect.detect_package_manager()
     except Exception:
@@ -308,15 +295,15 @@ def detect_install() -> SelfInstall:
     pkgs = _native_packages(pm) if pm in ("pacman", "apt", "dnf", "yum", "zypper", "apk") else []
     if pkgs:
         return SelfInstall(kind="native", package_manager=pm, packages=pkgs, detail=f"{pm}: {', '.join(pkgs)}")
-    # 5. pipx
+    # 4. pipx
     pipx_name = _pipx_install()
     if pipx_name:
         return SelfInstall(kind="pipx", pipx_name=pipx_name, detail=sys.prefix)
-    # 6. pip
+    # 5. pip
     dist = _pip_distribution()
     if dist:
         return SelfInstall(kind="pip", pip_distribution=dist, detail=sys.prefix)
-    # 7. source checkout
+    # 6. source checkout
     try:
         if (PROJECT_ROOT / ".git").exists() or (PROJECT_ROOT / "pyproject.toml").exists():
             return SelfInstall(kind="source", source_root=PROJECT_ROOT, detail=str(PROJECT_ROOT))
@@ -354,8 +341,6 @@ def app_data_paths() -> list[Path]:
         xdg_data / APP_DATA_NAME,
         xdg_cache / APP_DATA_NAME,
         xdg_state / APP_DATA_NAME,
-        # per-user flatpak app data
-        home / ".var" / "app" / FLATPAK_ID,
         # system trash quarantine (root-owned; removed with sudo fallback)
         _QUARANTINE_DEFAULT,
         Path(_env("PACKAGE_PURGER_TRASH_DIR")) if _env("PACKAGE_PURGER_TRASH_DIR") else _QUARANTINE_DEFAULT,
@@ -381,9 +366,6 @@ def app_data_paths() -> list[Path]:
                 out.append(f)
     except OSError:
         pass
-    # flatpak user installation (app itself; protected root checked later)
-    # `flatpak uninstall` normally removes it; keep list conservative.
-
     # `PACKAGE_PURGER_CONFIG` override is a *file*; remove just it (+tmp),
     # never its parent directory.
     cfg_override = _env("PACKAGE_PURGER_CONFIG")
@@ -458,8 +440,6 @@ def _is_project_path(p: Path) -> bool:
 def self_candidates(install: SelfInstall, owned_before: list[str]) -> set[str]:
     cands: set[str] = set(SELF_NAMES)
     names = list(install.packages)
-    if install.flatpak_id:
-        names.append(install.flatpak_id)
     if install.snap_name:
         names.append(install.snap_name)
     if install.appimage_path:
@@ -638,20 +618,6 @@ def remove_application(
                             errors.append(f"orphan {o}: {msg}")
             except Exception as exc:
                 errors.append(f"orphans: {exc}")
-        return removed, errors
-    if install.kind == "flatpak":
-        app_id = install.flatpak_id or FLATPAK_ID
-        cmd = ["flatpak", "uninstall", "-y", "--delete-data", app_id]
-        if dry_run:
-            log("dry-run: " + " ".join(cmd))
-            removed.append(app_id)
-            return removed, errors
-        ok, msg = _run(cmd, log)
-        if not ok:
-            # sandboxed flatpak may need host spawn; surface honestly
-            errors.append(f"flatpak uninstall {app_id}: {msg or 'failed'}")
-        else:
-            removed.append(app_id)
         return removed, errors
     if install.kind == "snap":
         name = install.snap_name or APP_PACKAGE_NAME

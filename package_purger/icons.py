@@ -1,13 +1,13 @@
 """Application icon + .desktop integration.
 
-Canonical icon name: ``com.packagepurger.Gui`` (reverse-DNS, == app id, Flatpak/GNOME
+Canonical icon name: ``com.packagepurger.Gui`` (reverse-DNS, == app id, GNOME
 recommended). Back-compat alias: ``package-purger``. Artwork source: ``package-purger-icon.svg``
 (copied byte-identical from ``assets/package-purger-icon.svg``).
 
 Goals: app logo shows automatically on OS-level surfaces (app launcher/dashboard/dock,
 taskbar/window list, GNOME System Monitor Resources + Processes, ...) across distros
 (GNOME/KDE/Cinnamon/XFCE/...) and install types (pip, pip --user, venv, pipx, wheel, sdist,
-native packages, AppImage, Flatpak, repo checkout) on X11 + Wayland. No silent failure.
+native packages, AppImage, repo checkout) on X11 + Wayland. No silent failure.
 """
 
 from __future__ import annotations
