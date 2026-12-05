@@ -770,7 +770,7 @@ write_release_notes() {
 # signing
 # ----------------------------------------------------------------------------
 NATIVE_SIGN=1
-GUI_ONLY="${GUI_ONLY:-1}"
+GUI_ONLY="${GUI_ONLY:-0}"
 
 do_native_signing() {
     [ "$NATIVE_SIGN" -eq 1 ] || return 0
@@ -816,7 +816,7 @@ do_native_signing() {
 
 do_checksums_and_sign() {
     local sums="$OUT/SHA256SUMS"
-    if [ "${GUI_ONLY:-1}" -eq 1 ]; then
+    if [ "${GUI_ONLY:-0}" -eq 1 ]; then
         # drop CLI-only `package-purger` artifacts; keep `package-purger-gui`.
         find "$OUT" -maxdepth 1 -type f \( \
             -name 'package-purger-[0-9]*' -o -name 'package-purger_[0-9]*' \) \
