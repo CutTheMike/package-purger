@@ -21,7 +21,7 @@ PKG_NAME="package-purger"
 PY_NAME="package_purger"
 APP_ID="com.packagepurger.Gui"
 # artifact kinds understood by --only
-ALL_KINDS="python arch debian fedora suse alpine source"
+ALL_KINDS="python arch debian fedora suse alpine appimage source"
 DEFAULT_ARCHES="x86_64 aarch64"
 
 # ----------------------------------------------------------------------------
@@ -375,6 +375,12 @@ audit_minimal() { # artifact [binary]
             else note "audit NOT VERIFIED (.deb, no dpkg-deb): $base"; return 0; fi;;
         *.rpm)
             if have rpm; then listing="$(rpm -qpl "$f" 2>/dev/null || true)"; else note "audit NOT VERIFIED (.rpm, no rpm): $base"; return 0; fi;;
+        *.AppImage)
+            local tmp; tmp="$(mktemp -d "$STAGE/appimage-audit.XXXXXX" 2>/dev/null || mktemp -d)"
+            if ( cd "$tmp" && APPIMAGE_EXTRACT_AND_RUN=1 "$f" --appimage-extract >/dev/null 2>&1 ); then
+                listing="$(cd "$tmp/squashfs-root" && find . 2>/dev/null)"
+            else note "audit NOT VERIFIED (AppImage extract failed): $base"; fi
+            rm -rf "$tmp";;
         *) note "audit NOT VERIFIED (unknown format): $base"; return 0;;
     esac
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
@@ -604,13 +610,10 @@ build_rpm() { # kind tree
     for r in "${noarch[@]:-}"; do
         [ -n "$r" ] || continue
         base="$(basename "$r")"
-        stem="${base%.noarch.rpm}"
-        cp "$r" "$OUT/$stem.x86_64.rpm"; record_built "$stem.x86_64.rpm"
-        cp "$r" "$OUT/$stem.aarch64.rpm"; record_built "$stem.aarch64.rpm"
         audit_minimal "$r" 1 || warn "rpm failed minimal audit"
-        # keep original noarch too (honest; valid on both arches)
+        # noarch only; NOT renaming to .x86_64/.aarch64 (redundant copies of noarch).
         cp "$r" "$OUT/$base"; record_built "$base"
-        note "$kind: noarch RPM emitted once + plan-named arch-suffixed copies (.x86_64/.aarch64); internal header stays noarch"
+        note "$kind: noarch RPM emitted once; no renamed .x86_64/.aarch64 copies"
     done
 }
 
@@ -689,6 +692,49 @@ _apk_collect() { # packages-dir arch
 }
 
 # ----------------------------------------------------------------------------
+# AppImage (self-contained GTK GUI), per arch via existing scripts/build-appimage.sh
+# ----------------------------------------------------------------------------
+build_appimage() {
+    local tree="$1"
+    if ! have appimagetool; then skipped appimage "$PKG_NAME-gui-$VERSION-*.AppImage" "appimagetool not found"; return; fi
+    if ! have linuxdeploy; then
+        skipped appimage "$PKG_NAME-gui-$VERSION-*.AppImage" "linuxdeploy not found (pinned tool required; see plan)"; return
+    fi
+    if ! have pkg-config || ! pkg-config --exists gtk4 libadwaita-1 2>/dev/null; then
+        skipped appimage "$PKG_NAME-gui-$VERSION-*.AppImage" "GTK4 + libadwaita dev files not found on build host"; return
+    fi
+    local app_py
+    app_py="$(command -v python3 || echo "$PY")"
+    if ! "$app_py" -c 'import gi' 2>/dev/null; then
+        skipped appimage "$PKG_NAME-gui-$VERSION-*.AppImage" "build-host PyGObject (gi) not found"; return
+    fi
+    if ! "$app_py" -m pip --version >/dev/null 2>&1; then
+        skipped appimage "$PKG_NAME-gui-$VERSION-*.AppImage" "build-host python has no pip module"; return
+    fi
+    local arch
+    for arch in $ARCHES; do
+        local out="$OUT/$PKG_NAME-gui-$VERSION-$arch.AppImage"
+        if [ "$arch" != "$(host_arch)" ]; then
+            skipped appimage "$(basename "$out")" "no native $arch host / qemu for self-contained per-arch AppImage (plan: native arm runner)"
+            continue
+        fi
+        ( cd "$tree" && \
+          env -u GTK_EXE_PREFIX -u LD_LIBRARY_PATH -u GTK_THEME PYTHON="$app_py" OUT_DIR="$OUT" OUTPUT="$out" bash "$tree/scripts/build-appimage.sh" ) \
+          || { skipped appimage "$(basename "$out")" "build-appimage.sh failed"; continue; }
+        # Xvfb smoke (no host runtime) — best effort, honest
+        if have xvfb-run; then
+            local logf; logf="$(mktemp)"
+            APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a timeout 8 "$out" >"$logf" 2>&1 || true
+            if grep -Eiq 'Traceback|ModuleNotFoundError|ImportError|NameError|AttributeError' "$logf"; then
+                warn "AppImage smoke found crash output"; cat "$logf" >&2
+            fi
+            rm -f "$logf"
+        fi
+        audit_minimal "$out" 1 || warn "AppImage failed minimal audit"
+        record_built "$(basename "$out")"
+    done
+}
+
 # ----------------------------------------------------------------------------
 # standalone source tarball (.tar; version-stamped current project state)
 # ----------------------------------------------------------------------------
@@ -801,6 +847,10 @@ do_native_signing() {
                 gpg_detach "$f" "${ARCH_SIGN_KEY:-$key}"; note "Arch native sig = detached .sig sidecar ($base.sig)";;
             *.apk)
                 note "Alpine apk: signing inside apk via abuild key (not GPG); verify with shipped *.rsa.pub ($base)";;
+            *.AppImage)
+                # appimagetool --sign must run during build; re-check embedded sig if present
+                if "$f" --appimage-signature >/dev/null 2>&1; then record_signed "$base";
+                else gpg_detach "$f" "$key"; note "AppImage not natively signed by appimagetool here; emitted detached .sig ($base.sig)"; fi;;
             *.dsc|*.changes|*.buildinfo)
                 gpg_detach "$f" "${DEB_SIGN_KEYID:-$key}";;
         esac
@@ -944,6 +994,7 @@ EOF
     if want fedora;  then build_rpm fedora "$tree"; fi
     if want suse;    then build_rpm suse "$tree"; fi
     if want alpine;  then build_alpine "$tree"; fi
+    if want appimage;then build_appimage "$tree"; fi
     clean_tree "$tree"
     if want source;  then build_source_tar "$tree"; fi
 
