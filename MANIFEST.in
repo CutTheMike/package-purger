@@ -1,0 +1,21 @@
+include LICENSE
+include README.md
+recursive-include docs *.md
+recursive-include package_purger/data *
+include assets/package-purger-icon.svg
+include assets/package-purger-logo.png
+include assets/ko-fi-button.svg
+recursive-include assets/screenshots *.png
+
+# --- hygiene: never bundle junk; tests kept in sdist for build-time checks ---
+global-exclude __pycache__ *.py[cod] *.pyc *.pyo
+global-exclude .pytest_cache .mypy_cache .ruff_cache .cache
+global-exclude *.egg-info
+global-exclude .DS_Store Thumbs.db
+prune package_purger.egg-info
+prune packaging/rpm/staging
+prune .git
+prune .venv
+prune dist
+prune build
+global-exclude setup.cfg

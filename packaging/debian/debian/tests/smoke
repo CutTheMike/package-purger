@@ -1,0 +1,4 @@
+Test-Command: package-purger --help
+Depends: package-purger
+Test-Command: package-purger detect-os
+Depends: package-purger

@@ -1,0 +1,8 @@
+#!/bin/sh
+# P1-P1: refresh icon + desktop + KDE service caches after removal.
+set -e
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor || :
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || :
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 || command -v kbuildsycoca5 >/dev/null 2>&1 && kbuildsycoca5 || :
+#DEBHELPER#
+exit 0

@@ -1,0 +1,53 @@
+/* Kanagawa (light) - package-purger built-in theme.
+ *
+ * Color palette based on the popular, openly-available "Kanagawa" light
+ * color scheme. Color values are facts; package-purger authors its own
+ * template + mapping. No third-party theme code. See NOTICE.md.
+ */
+
+:root {
+  --window-bg-color: #dcd7ba;
+  --window-fg-color: #1f1f28;
+  --view-bg-color: #fffedf;
+  --view-fg-color: #1f1f28;
+  --headerbar-bg-color: #f2ecbc;
+  --headerbar-backdrop-color: #f2ecbc;
+  --headerbar-fg-color: #1f1f28;
+  --popover-bg-color: #fffedf;
+  --popover-fg-color: #1f1f28;
+  --dialog-bg-color: var(--popover-bg-color);
+  --dialog-fg-color: var(--popover-fg-color);
+  --card-bg-color: #ddd8ad;
+  --card-fg-color: #1f1f28;
+  --sidebar-bg-color: #f2ecbc;
+  --sidebar-fg-color: #1f1f28;
+  --sidebar-backdrop-color: var(--sidebar-bg-color);
+  --sidebar-border-color: #c8c093;
+  --secondary-sidebar-bg-color: var(--sidebar-bg-color);
+  --secondary-sidebar-fg-color: var(--sidebar-fg-color);
+  --secondary-sidebar-backdrop-color: var(--sidebar-backdrop-color);
+  --secondary-sidebar-border-color: var(--sidebar-border-color);
+  --panel-bg-color: var(--window-bg-color);
+  --panel-fg-color: var(--window-fg-color);
+  --panel-button-bg-color: transparent;
+  --panel-hover-bg-color: var(--card-bg-color);
+  --blue-1: #34548a;
+  --blue-2: #7fb4ca;
+  --green-1: #76946a;
+  --yellow-1: #dca561;
+  --orange-1: #ffa066;
+  --red-1: #c34043;
+  --purple-1: #d27e99;
+  --purple-2: #957fb8;
+  --brown-1: #c8c093;
+  --light-1: #f2ecbc;
+  --light-2: #dcd7ba;
+  --dark-1: #1f1f28;
+  --dark-2: #2a2a37;
+  --active-toggle-fg-color: var(--window-bg-color);
+  --active-toggle-bg-color: var(--window-fg-color);
+}
+
+/* package-purger additions */
+toast { background-color: var(--window-bg-color); color: var(--window-fg-color); }
+toggle:checked { background-color: var(--card-bg-color); color: var(--window-fg-color); }

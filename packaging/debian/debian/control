@@ -1,0 +1,38 @@
+Source: package-purger
+Section: utils
+Priority: optional
+Maintainer: cutthemike <cutthemike@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               python3-all,
+               python3-setuptools,
+               python3-build,
+               python3-pip,
+               python3-wheel,
+               pybuild-plugin-pyproject
+Standards-Version: 4.7.0
+Homepage: https://github.com/CutTheMike/package-purger
+Rules-Requires-Root: no
+
+Package: package-purger
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, python3 (>= 3.10)
+Recommends: package-purger-gui
+Description: Remove packages and their leftover files (CLI/core)
+ Package Purger scans for and removes leftovers of uninstalled packages.
+ CLI-only; no GTK4/libadwaita required.
+
+Package: package-purger-gui
+Architecture: all
+Depends: package-purger (= ${source:Version}),
+         ${python3:Depends}, ${misc:Depends},
+         python3-gi,
+         gir1.2-gtk-4.0 (>= 4.10),
+         gir1.2-adw-1 (>= 1.5),
+         libadwaita-1-0 (>= 1.5),
+         libgtk-4-1 (>= 4.10)
+Recommends: flatpak
+Suggests: package-purger
+Description: GTK4/libadwaita GUI for Package Purger
+ package-purger-gui provides the graphical frontend, desktop entry, and icons.
+ Requires GTK4 (>= 4.10), libadwaita (>= 1.5), PyGObject.
