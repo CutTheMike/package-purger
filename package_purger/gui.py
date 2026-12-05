@@ -565,29 +565,35 @@ def _asset_path(name: str):
 
 
 def _open_uri(url, parent=None) -> None:
-    """Open a URI in the user's default browser; best-effort with fallbacks."""
-    # 1. GTK: open in default browser.
+    """Open a URI in the user's default browser; best-effort with fallbacks.
+
+    Prefer `xdg-open` FIRST: Gtk.show_uri/Gio emit a `gio-launch-desktop`
+    not-found GLib warning and still return (no exception), so fallbacks would
+    be skipped. `gio-launch-desktop` isn't always installed (e.g. AppImage).
+    """
+    # 1. xdg-open (no gio-launch-desktop needed).
+    try:
+        subprocess.Popen(["xdg-open", url])
+        return
+    except Exception:
+        pass
+    # 2. GTK: open in default browser.
     try:
         Gtk.show_uri(parent, url, Gdk.CURRENT_TIME)
         return
     except Exception:
         pass
-    # 2. GIO: launch default handler for the URI scheme.
+    # 3. GIO: launch default handler for the URI scheme.
     try:
         if Gio.AppInfo.launch_default_for_uri(url, None):
             return
     except Exception:
         pass
-    # 3. GTK async URI launcher.
+    # 4. GTK async URI launcher.
     try:
         launcher = Gtk.UriLauncher.new(url)
         launcher.launch(parent, None, None)
         return
-    except Exception:
-        pass
-    # 4. xdg-open fallback.
-    try:
-        subprocess.Popen(["xdg-open", url])
     except Exception:
         pass
 
