@@ -1,0 +1,3 @@
+#!/bin/sh
+# Package Purger GUI (GTK4/libadwaita)
+PYTHONPATH="/usr/share/package-purger${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m package_purger.gui "$@"

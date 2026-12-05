@@ -1,0 +1,63 @@
+# Getting started
+
+Package Purger is a GTK4 / libadwaita desktop app that removes a package and
+everything it leaves behind. This page gets you from install to your first
+clean removal. Linux only.
+
+## Requirements
+
+- **GUI**: GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject ≥ 3.42, Python ≥ 3.10.
+- **Package manager**: pacman (Arch), apt (Debian/Ubuntu), dnf (Fedora/RHEL),
+  zypper (openSUSE), or apk (Alpine). Flatpak apps need `flatpak`.
+- **Root**: system package changes need `sudo` / root. The GUI asks for a
+  password when it needs one. User-only cleanup needs no root.
+- **Optional**: timeshift or snapper for system snapshots.
+
+## Install
+
+The simplest path is a native package for your distro. Download
+`package-purger` + `package-purger-gui` from
+[GitHub Releases](https://github.com/CutTheMike/package-purger/releases) and
+install both. See [README → Installation](../README.md#installation) for
+commands per distro, pip, Flatpak, and running from a source checkout.
+
+## Launch
+
+```bash
+package-purger-gui
+```
+
+or pick **Package Purger** in your application menu. From a source checkout:
+`./package-purger-gui`.
+
+## Your first purge
+
+1. Open the **Purge** tab.
+2. Type a package name in **Package names** (comma or space separated).
+3. Turn on **Dry run** (Options → Dry run) and press **Scan**.
+4. Review the list: packages and leftover files, with estimated sizes.
+5. Untick anything you want to keep.
+6. Press **Purge selected**. Nothing runs yet while Dry run is on.
+7. Turn **Dry run** off and purge again. A confirmation dialog appears;
+   Cancel is the default. With **Create snapshot before deleting** you can
+   snapshot first; with **Move leftovers + AppImages to trash** (on by
+   default) leftovers go to trash instead of being deleted permanently.
+
+Not sure what a scan will find? Try **Dry run** first. Nothing is changed.
+
+## Find leftovers of removed packages
+
+Open the **Leftovers** tab, press **Scan leftovers**, review, and press
+**Add selected to Purge**. Clean up orphaned dependencies with
+**Remove orphans** on Purge, or the **Scan orphans** option on Leftovers.
+
+## Changed your mind?
+
+Open the **Recovery** tab and press **Restore selected** or **Restore all**.
+Use **Dry-run preview** first. See [Safety](safety.md).
+
+## Next
+
+- [GUI guide](gui-guide.md) — every tab and setting.
+- [Safety](safety.md) — what is protected and what can't be undone.
+- [Themes](themes.md) — light/dark and custom themes.

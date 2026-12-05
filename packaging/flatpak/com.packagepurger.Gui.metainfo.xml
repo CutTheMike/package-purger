@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.packagepurger.Gui</id>
+  <name>Package Purger</name>
+  <summary>Remove packages and their leftover files</summary>
+  <metadata_license>GPL-2.0-only</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+  <description>
+    <p>Remove packages and all leftover files. Scans for and removes leftovers of uninstalled packages.</p>
+  </description>
+  <launchable type="desktop-id">com.packagepurger.Gui.desktop</launchable>
+  <icon type="stock">com.packagepurger.Gui</icon>
+  <categories>
+    <category>System</category>
+    <category>Utility</category>
+  </categories>
+</component>

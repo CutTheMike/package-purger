@@ -1,0 +1,38 @@
+# Flatpak manifest: com.packagepurger.Gui
+# Build: flatpak-builder --force-clean --user --install build-dir packaging/flatpak/com.packagepurger.Gui.yaml
+app-id: com.packagepurger.Gui
+runtime: org.gnome.Platform
+runtime-version: '46'
+sdk: org.gnome.Sdk
+command: package-purger-gui
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=home
+  - --filesystem=/usr/share/applications:ro
+  - --filesystem=/usr/share/icons:ro
+  - --filesystem=/var/lib/flatpak:ro
+  - --filesystem=xdg-data/flatpak:ro
+  - --device=dri
+
+modules:
+  - name: package-purger
+    buildsystem: simple
+    build-commands:
+      - python3 -m pip install --no-deps --no-build-isolation --no-index --prefix=/app .
+      # canonical app-id icon name + back-compat alias, full hicolor
+      - mkdir -p /app/share/icons/hicolor/scalable/apps
+      - cp package_purger/data/package-purger-icon.svg /app/share/icons/hicolor/scalable/apps/com.packagepurger.Gui.svg
+      - cp package_purger/data/package-purger-icon.svg /app/share/icons/hicolor/scalable/apps/package-purger.svg
+      - mkdir -p /app/share/applications
+      - cp package_purger/data/com.packagepurger.Gui.desktop /app/share/applications/com.packagepurger.Gui.desktop
+      - install -Dm644 packaging/flatpak/com.packagepurger.Gui.metainfo.xml /app/share/metainfo/com.packagepurger.Gui.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
+
+# AppStream metadata file shipped separately at packaging/flatpak/com.packagepurger.Gui.metainfo.xml

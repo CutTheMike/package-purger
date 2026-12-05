@@ -1,0 +1,53 @@
+# nfpm config -> builds a version-agnostic, pure-Python .rpm WITHOUT rpmbuild.
+#   nfpm package -f packaging/rpm/nfpm.yaml -p rpm -t dist/
+# (paths in `contents.src` are resolved relative to this file's dir; we use a staging tree.)
+name: package-purger
+arch: ${NFPM_ARCH}
+version: ${VERSION}
+release: 1
+maintainer: CutTheMike <cutthemike@users.noreply.github.com>
+description: |
+  Remove packages and their leftover files.
+  Package Purger scans for and removes leftovers of uninstalled packages.
+  Single nfpm package shipping both the `package-purger` CLI and the
+  `package-purger-gui` GTK4/libadwaita GUI wrapper (GTK deps required).
+  For a CLI-only, no-GTK `package-purger` + separate `package-purger-gui`
+  split, use `packaging/rpm/package-purger.spec` (rpmbuild) instead.
+license: GPL-2.0-only
+section: utils
+vendor: Package Purger
+
+depends:
+  - python3 >= 3.10
+  - python3-gobject
+  - gtk4
+  - libadwaita
+  - gobject-introspection
+recommends:
+  - flatpak
+
+scripts:
+  postinstall: scripts/postinstall.sh
+  postremove: scripts/postremove.sh
+
+contents:
+  - src: staging/usr/share/package-purger/package_purger
+    dst: /usr/share/package-purger/package_purger
+  - src: bin/package-purger
+    dst: /usr/bin/package-purger
+    file_info:
+      mode: 0755
+  - src: bin/package-purger-gui
+    dst: /usr/bin/package-purger-gui
+    file_info:
+      mode: 0755
+  - src: staging/usr/share/applications/com.packagepurger.Gui.desktop
+    dst: /usr/share/applications/com.packagepurger.Gui.desktop
+  - src: staging/usr/share/icons/hicolor
+    dst: /usr/share/icons/hicolor
+  - src: staging/LICENSE
+    dst: /usr/share/doc/package-purger/LICENSE
+  - src: staging/README.md
+    dst: /usr/share/doc/package-purger/README.md
+  - src: staging/docs-gui-settings-draft.md
+    dst: /usr/share/doc/package-purger/gui-settings-draft.md

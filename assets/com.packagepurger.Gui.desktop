@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Package Purger
+Comment=Remove packages and their leftover files
+Exec=package-purger-gui
+Icon=com.packagepurger.Gui
+Terminal=false
+Categories=System;
+StartupNotify=true
+StartupWMClass=com.packagepurger.Gui

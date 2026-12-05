@@ -1,0 +1,43 @@
+name: build-fedora
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-fedora:
+    name: build-fedora (${{ matrix.arch }})
+    runs-on: ${{ matrix.runs-on }}
+    container:
+      image: fedora:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runs-on: ubuntu-24.04
+          - arch: aarch64
+            runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build deps
+        run: |
+          dnf -q -y install rpm-build rpmlint python3-devel python3-setuptools python3-pip python3-wheel
+      - name: Build sdist + rpmbuild (BuildArch noarch)
+        run: |
+          python3 -m pip install --break-system-packages build
+          python3 -m build --sdist --outdir /tmp/sdist
+          mkdir -p rpmbuild/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
+          cp /tmp/sdist/package_purger-*.tar.gz rpmbuild/SOURCES/
+          cp packaging/rpm/package-purger.spec rpmbuild/SPECS/
+          rpmbuild -ba --define "_topdir $PWD/rpmbuild" rpmbuild/SPECS/package-purger.spec
+      - name: rpmlint
+        run: rpmlint rpmbuild/RPMS/*/*.rpm || true
+      - name: Upload RPMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedora-${{ matrix.arch }}
+          path: rpmbuild/RPMS/*/*.rpm

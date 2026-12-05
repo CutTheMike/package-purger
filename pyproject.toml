@@ -1,0 +1,86 @@
+[project]
+name = "package-purger"
+version = "1.0.0"
+description = "Remove packages and their leftover files"
+requires-python = ">=3.10"
+license = "GPL-2.0-only"
+readme = "README.md"
+keywords = ["pacman", "apt", "dnf", "zypper", "apk", "flatpak", "appimage", "cleanup", "leftovers"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Systems Administration",
+]
+
+[[project.authors]]
+name = "cutthemike"
+
+[project.urls]
+Homepage = "https://github.com/CutTheMike/package-purger"
+Repository = "https://github.com/CutTheMike/package-purger"
+Issues = "https://github.com/CutTheMike/package-purger/issues"
+
+[project.optional-dependencies]
+gui = ["PyGObject>=3.42"]
+# Phase 5: build + test + lint extras
+test = ["pytest"]
+build = ["build", "wheel", "setuptools>=61"]
+dev = ["pytest", "pyflakes", "ruff", "PyGObject>=3.42", "build", "wheel", "setuptools>=61"]
+
+[tool.setuptools]
+packages = ["package_purger"]
+
+[tool.setuptools.package-data]
+package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg"]
+
+[tool.setuptools.data-files]
+"share/applications" = ["package_purger/data/com.packagepurger.Gui.desktop"]
+"share/icons/hicolor/16x16/apps" = ["package_purger/data/icons/hicolor/16x16/apps/package-purger.png", "package_purger/data/icons/hicolor/16x16/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/24x24/apps" = ["package_purger/data/icons/hicolor/24x24/apps/package-purger.png", "package_purger/data/icons/hicolor/24x24/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/32x32/apps" = ["package_purger/data/icons/hicolor/32x32/apps/package-purger.png", "package_purger/data/icons/hicolor/32x32/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/48x48/apps" = ["package_purger/data/icons/hicolor/48x48/apps/package-purger.png", "package_purger/data/icons/hicolor/48x48/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/64x64/apps" = ["package_purger/data/icons/hicolor/64x64/apps/package-purger.png", "package_purger/data/icons/hicolor/64x64/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/128x128/apps" = ["package_purger/data/icons/hicolor/128x128/apps/package-purger.png", "package_purger/data/icons/hicolor/128x128/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/256x256/apps" = ["package_purger/data/icons/hicolor/256x256/apps/package-purger.png", "package_purger/data/icons/hicolor/256x256/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/512x512/apps" = ["package_purger/data/icons/hicolor/512x512/apps/package-purger.png", "package_purger/data/icons/hicolor/512x512/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/1024x1024/apps" = ["package_purger/data/icons/hicolor/1024x1024/apps/package-purger.png", "package_purger/data/icons/hicolor/1024x1024/apps/com.packagepurger.Gui.png"]
+"share/icons/hicolor/scalable/apps" = ["package_purger/data/icons/hicolor/scalable/apps/package-purger.svg", "package_purger/data/icons/hicolor/scalable/apps/com.packagepurger.Gui.svg"]
+
+[project.scripts]
+package-purger = "package_purger.cli:main"
+package-purger-gui = "package_purger.gui:main"
+
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# Phase 5: tool configs
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.black]
+target-version = ["py310"]
+line-length = 120
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+

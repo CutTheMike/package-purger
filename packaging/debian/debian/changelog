@@ -1,0 +1,6 @@
+package-purger (1.0.0-1) unstable; urgency=medium
+
+  * v1.0.0; split package-purger + package-purger-gui.
+  * Require GTK4>=4.10, libadwaita>=1.5, PyGObject>=3.42; icon cache.
+
+ -- cutthemike <cutthemike@users.noreply.github.com>  Thu, 03 Dec 2026 00:00:00 +0000

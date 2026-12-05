@@ -1,0 +1,49 @@
+name: build-arch
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-arch:
+    name: build-arch (${{ matrix.arch }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runs-on: ubuntu-24.04
+          - arch: aarch64
+            runs-on: ubuntu-24.04-arm
+    container:
+      image: archlinux/archlinux:latest
+    steps:
+      - name: Bootstrap pacman (no root inside container job; use docker root)
+        run: |
+          pacman -Syu --noconfirm --needed base-devel python python-setuptools python-build python-installer python-wheel namcap
+          useradd -m builder || true
+          adduser builder users 2>/dev/null || true
+      - uses: actions/checkout@v4
+      - name: Build source tarball (clean sdist)
+        run: |
+          python -m pip install --break-system-packages build
+          python -m build --sdist --outdir /tmp/sdist
+          mkdir -p pkg/src
+          cp /tmp/sdist/package_purger-*.tar.gz pkg/src/
+      - name: makepkg + namcap (split package-purger + package-purger-gui)
+        run: |
+          cp packaging/arch/PKGBUILD packaging/arch/package-purger-gui.install pkg/src/
+          # local sdist for CI (release uses published v$pkgver tarball)
+          sed -i 's|source=("[^"]*")|source=("package_purger-$pkgver.tar.gz")|' pkg/src/PKGBUILD
+          sed -i 's|source=("$pkgname-$pkgver.tar.gz::[^"]*")|source=("package_purger-$pkgver.tar.gz")|' pkg/src/PKGBUILD
+          chown -R builder:builder pkg
+          su builder -c 'cd /workspace/pkg/src 2>/dev/null || cd '"$PWD"'/pkg/src; makepkg --noconfirm --check && namcap *.pkg.tar.zst'
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-${{ matrix.arch }}
+          path: pkg/src/*.pkg.tar.zst

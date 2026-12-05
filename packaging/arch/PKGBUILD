@@ -1,0 +1,50 @@
+# Maintainer: cutthemike
+# Phase 4 Arch package. Split package-purger + package-purger-gui.
+pkgbase=package-purger
+pkgname=(package-purger package-purger-gui)
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Remove packages and their leftover files"
+arch=(x86_64 aarch64)
+url="https://github.com/CutTheMike/package-purger"
+license=(GPL-2.0-only)
+makedepends=(python python-setuptools python-build python-installer python-wheel)
+source=("$pkgname-$pkgver.tar.gz::https://github.com/CutTheMike/package-purger/releases/download/v$pkgver/package_purger-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cd "$srcdir/package_purger-$pkgver"
+    python -m build --wheel --no-isolation
+}
+
+check() {
+    cd "$srcdir/package_purger-$pkgver"
+    # P1-P3: do not swallow test failures.
+    python -m unittest discover -s tests -p 'test_*.py'
+}
+
+package_package-purger() {
+    pkgdesc="Package Purger CLI/core"
+    depends=('python>=3.10')
+    optdepends=('flatpak')
+    cd "$srcdir/package_purger-$pkgver"
+    python -m installer --destdir="$pkgdir" dist/*.whl
+    # CLI-only: no GTK; remove GUI entry + assets from core
+    rm -f "$pkgdir/usr/bin/package-purger-gui"
+    rm -rf "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__
+}
+
+package_package-purger-gui() {
+    pkgdesc="Package Purger GTK4/libadwaita GUI"
+    depends=("package-purger=$pkgver" python-gobject 'gtk4>=4.10' 'libadwaita>=1.5')
+    optdepends=('flatpak')
+    install=package-purger-gui.install
+    cd "$srcdir/package_purger-$pkgver"
+    python -m installer --destdir="$pkgdir" dist/*.whl
+    rm -f "$pkgdir/usr/bin/package-purger"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    rm -rf "$pkgdir/usr/lib/python"*/site-packages/package_purger/__pycache__
+}

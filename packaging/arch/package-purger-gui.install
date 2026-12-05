@@ -1,0 +1,11 @@
+# P1-P2: kbuildsycoca inside hooks, not top-level.
+_kbuildsycoca() {
+    command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 || command -v kbuildsycoca5 >/dev/null 2>&1 && kbuildsycoca5 || :
+}
+post_install() {
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor || :
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || :
+    _kbuildsycoca
+}
+post_upgrade() { post_install; }
+post_remove() { post_install; }
