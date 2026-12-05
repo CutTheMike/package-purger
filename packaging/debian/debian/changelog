@@ -2,6 +2,12 @@ package-purger (1.0.0) unstable; urgency=medium
 
   * v1.0.0.
 
+ -- cutthemike <cutthemike@users.noreply.github.com>  Sat, 05 Dec 2026 20:38:34 +0000
+
+package-purger (1.0.0) unstable; urgency=medium
+
+  * v1.0.0.
+
  -- cutthemike <cutthemike@users.noreply.github.com>  Sat, 05 Dec 2026 20:10:10 +0000
 
 package-purger (1.0.0) unstable; urgency=medium
