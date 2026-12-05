@@ -12,7 +12,7 @@ APPIMAGETOOL="${APPIMAGETOOL:-appimagetool}"
 LINUXDEPLOY_PLUGIN_GTK="${LINUXDEPLOY_PLUGIN_GTK:-}"
 OUT_DIR="${OUT_DIR:-$ROOT/dist}"
 
-for tool in "$PYTHON" "$LINUXDEPLOY" "$APPIMAGETOOL" pkg-config glib-compile-schemas; do
+for tool in "$PYTHON" "$LINUXDEPLOY" "$APPIMAGETOOL" pkg-config glib-compile-schemas patchelf; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: required build tool not found on PATH: $tool" >&2
         exit 1
