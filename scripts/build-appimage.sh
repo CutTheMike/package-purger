@@ -161,6 +161,7 @@ for _hook in "\$APPDIR"/apprun-hooks/*.sh; do
 done
 export XDG_DATA_DIRS="\$APPDIR/usr/share\${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
 export GI_TYPELIB_PATH="\$APP_LIB/girepository-1.0\${GI_TYPELIB_PATH:+:\$GI_TYPELIB_PATH}"
+export LD_LIBRARY_PATH="\$APP_LIB\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 export GTK_EXE_PREFIX="\$APPDIR/usr"
 export GTK_PATH="\$APPDIR/usr/lib/gtk-4.0\${GTK_PATH:+:\$GTK_PATH}"
 export GSETTINGS_SCHEMA_DIR="\$APPDIR/usr/share/glib-2.0/schemas\${GSETTINGS_SCHEMA_DIR:+:\$GSETTINGS_SCHEMA_DIR}"
