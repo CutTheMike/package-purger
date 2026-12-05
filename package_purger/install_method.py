@@ -1,7 +1,7 @@
 """Detect how Package Purger itself was installed.
 
 Best-effort runtime detection used by Settings -> About to show the user
-which distribution format is running. Order: AppImage, Flatpak, Snap,
+which distribution format is running. Order: AppImage, Snap,
 native package (dpkg / rpm / pacman / apk), pip, source checkout, unknown.
 """
 
@@ -19,9 +19,6 @@ APP_PACKAGE_NAMES = (
     "package-purger-gui",
     "package_purger",
 )
-
-FLATPAK_ID = "com.packagepurger.Gui"
-FLATPAK_INFO_FILE = Path("/run/.flatpak-info")
 
 
 def _run_ok(cmd, timeout: int = 5) -> tuple[bool, str]:
@@ -59,19 +56,6 @@ def _detect_appimage() -> dict | None:
         argv0 = sys.argv[0] or ""
         if argv0.lower().endswith(".appimage"):
             return {"method": "AppImage", "detail": str(Path(argv0).resolve())}
-    except Exception:
-        pass
-    return None
-
-
-def _detect_flatpak() -> dict | None:
-    """Flatpak sandbox sets FLATPAK_ID; /run/.flatpak-info also exists."""
-    flatpak_id = os.environ.get("FLATPAK_ID", "").strip()
-    if flatpak_id:
-        return {"method": "Flatpak", "detail": flatpak_id}
-    try:
-        if FLATPAK_INFO_FILE.exists():
-            return {"method": "Flatpak", "detail": FLATPAK_ID}
     except Exception:
         pass
     return None
@@ -172,7 +156,6 @@ def detect_install_method() -> dict:
     """Return {"method": str, "detail": str | None}; method "Unknown" fallback."""
     for probe in (
         _detect_appimage,
-        _detect_flatpak,
         _detect_snap,
         _detect_dpkg,
         _detect_rpm,
@@ -191,7 +174,7 @@ def detect_install_method() -> dict:
 
 
 def install_method_label(info: dict | None = None) -> str:
-    """Single-line label for display, e.g. 'Flatpak (com.packagepurger.Gui)'."""
+    """Single-line label for display, e.g. 'AppImage (/opt/Package.Purger.AppImage)'."""
     info = info or detect_install_method()
     method = info.get("method", "Unknown")
     detail = info.get("detail")

@@ -18,7 +18,7 @@ class InstallMethodTests(unittest.TestCase):
     def setUp(self):
         self._env = os.environ.copy()
         # Strip anything that would short-circuit detection in tests.
-        for key in ("APPIMAGE", "APPDIR", "FLATPAK_ID", "SNAP", "SNAP_NAME"):
+        for key in ("APPIMAGE", "APPDIR", "SNAP", "SNAP_NAME"):
             os.environ.pop(key, None)
 
     def tearDown(self):
@@ -41,27 +41,10 @@ class InstallMethodTests(unittest.TestCase):
             info = install_method.detect_install_method()
         self.assertEqual(info["method"], "AppImage")
 
-    def test_flatpak_env(self):
-        os.environ["FLATPAK_ID"] = "com.packagepurger.Gui"
-        info = install_method.detect_install_method()
-        self.assertEqual(info["method"], "Flatpak")
-        self.assertEqual(info["detail"], "com.packagepurger.Gui")
-
-    def test_flatpak_info_file(self):
-        with mock.patch.object(install_method, "FLATPAK_INFO_FILE") as f:
-            f.exists.return_value = True
-            info = install_method.detect_install_method()
-        self.assertEqual(info["method"], "Flatpak")
-
     def test_snap(self):
         os.environ["SNAP_NAME"] = "package-purger"
         info = install_method.detect_install_method()
         self.assertEqual(info["method"], "Snap")
-
-    def test_appimage_wins_over_flatpak(self):
-        os.environ["APPIMAGE"] = "/x/y.AppImage"
-        os.environ["FLATPAK_ID"] = "com.packagepurger.Gui"
-        self.assertEqual(install_method.detect_install_method()["method"], "AppImage")
 
     def test_dpkg(self):
         with (
@@ -102,7 +85,7 @@ class InstallMethodTests(unittest.TestCase):
         self.assertEqual(info["method"], "Alpine package (.apk)")
 
     def test_label(self):
-        self.assertEqual(install_method.install_method_label({"method": "Flatpak", "detail": "x"}), "Flatpak (x)")
+        self.assertEqual(install_method.install_method_label({"method": "AppImage", "detail": "x"}), "AppImage (x)")
         self.assertEqual(install_method.install_method_label({"method": "AppImage", "detail": None}), "AppImage")
 
     def test_result_shape(self):

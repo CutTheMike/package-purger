@@ -57,7 +57,6 @@ sudo zypper install ./package-purger-*.rpm ./package-purger-gui-*.rpm
 sudo apk add --allow-untrusted ./package-purger-*.apk ./package-purger-gui-*.apk
 ```
 
-Flatpak packaging is in `packaging/flatpak/` (app id `com.packagepurger.Gui`).
 Packaging sources for every distro are in `packaging/`.
 
 ### pip (from source or release artifacts)

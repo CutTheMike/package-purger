@@ -250,7 +250,7 @@ def cmd_self_uninstall(args) -> int:
         print("AppImage file is kept unless --appimage (delete-appimage) is given.")
     elif kind == "source":
         print("Source checkout: no package removal; app data + optional leftovers only.")
-    elif kind not in ("native", "pip", "pipx", "flatpak", "snap", "appimage", "source"):
+    elif kind not in ("native", "pip", "pipx", "snap", "appimage", "source"):
         print("Unknown installation type; will only clean app-owned data + leftovers.")
 
     if not dry and not yes:

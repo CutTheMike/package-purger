@@ -6937,7 +6937,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 detail += "\n\nThe AppImage file itself is kept unless you agree to delete it."
             elif kind == "source":
                 detail += "\n\nSource checkout: no package removal; app data + optional leftovers only."
-            elif kind in ("pip", "pipx", "flatpak", "snap"):
+            elif kind in ("pip", "pipx", "snap"):
                 pass
         except Exception:
             detail = ""

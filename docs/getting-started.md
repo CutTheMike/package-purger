@@ -19,7 +19,7 @@ The simplest path is a native package for your distro. Download
 `package-purger` + `package-purger-gui` from
 [GitHub Releases](https://github.com/CutTheMike/package-purger/releases) and
 install both. See [README → Installation](../README.md#installation) for
-commands per distro, pip, Flatpak, and running from a source checkout.
+commands per distro, pip, and running from a source checkout.
 
 ## Launch
 
