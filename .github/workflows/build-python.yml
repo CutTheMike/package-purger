@@ -25,7 +25,7 @@ jobs:
           sudo apt-get install -y \
             libgtk-4-1 libadwaita-1-0 gir1.2-gtk-4.0 gir1.2-adw-1 \
             libgirepository-1.0-1 gobject-introspection \
-            xvfb xvfb-run dbus-x11 desktop-file-utils
+            xvfb dbus-x11 desktop-file-utils
           sudo apt-get install -y python3-gi
 
       - uses: actions/setup-python@v5
