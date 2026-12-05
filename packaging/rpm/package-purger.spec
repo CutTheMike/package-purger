@@ -14,6 +14,8 @@ Source0:        package_purger-%{version}.tar.gz
 BuildArch:      noarch
 # pip console-scripts shebang on Fedora is /usr/sbin/python3; require `python3`, not the symlink path
 %define __requires_exclude ^/usr/sbin/python3$
+# noarch pure-Python: do NOT emit `python(abi)=X.Y`; require only `python3`.
+AutoReqProv:    no
 
 # ---- build deps ----
 BuildRequires:  python3-devel
