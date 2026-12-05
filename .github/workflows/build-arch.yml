@@ -1,6 +1,7 @@
 name: build-arch
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     tags: ["v*"]
