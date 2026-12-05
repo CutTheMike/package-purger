@@ -21,7 +21,7 @@ PKG_NAME="package-purger"
 PY_NAME="package_purger"
 APP_ID="com.packagepurger.Gui"
 # artifact kinds understood by --only
-ALL_KINDS="python arch debian fedora suse alpine appimage flatpak source"
+ALL_KINDS="python arch debian fedora suse alpine appimage source"
 DEFAULT_ARCHES="x86_64 aarch64"
 
 # ----------------------------------------------------------------------------
@@ -381,8 +381,6 @@ audit_minimal() { # artifact [binary]
                 listing="$(cd "$tmp/squashfs-root" && find . 2>/dev/null)"
             else note "audit NOT VERIFIED (AppImage extract failed): $base"; fi
             rm -rf "$tmp";;
-        *.flatpak)
-            note "audit NOT VERIFIED (flatpak bundle; inspect repo pre-bundle): $base"; return 0;;
         *) note "audit NOT VERIFIED (unknown format): $base"; return 0;;
     esac
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
@@ -494,7 +492,7 @@ build_arch_one() { # tree arch
     sed -i -E 's|source=\("\$pkgname-\$pkgver.tar.gz::[^"]*"\)|source=("'"$PY_NAME-$VERSION.tar.gz"'")|' "$work/PKGBUILD"
     # makepkg sanitizes env + resolves pacman makedepends; rewrite to pip (always present) + --nodeps
     sed -i -E 's|python -m build --wheel --no-isolation|python -m pip wheel --no-deps --no-build-isolation --no-cache-dir -w dist .|' "$work/PKGBUILD"
-    sed -i -E 's|python -m installer --destdir="\$pkgdir" dist/\*.whl|python -m pip install --no-deps --no-index --no-compile --root="$pkgdir" --prefix=/usr dist/*.whl|g' "$work/PKGBUILD"
+    sed -i -E 's|python -m installer --destdir="\$pkgdir" dist/\*.whl|python -m pip install --no-deps --no-index --no-compile --ignore-installed --root="$pkgdir" --prefix=/usr dist/*.whl|g' "$work/PKGBUILD"
     (
         cd "$work"
         if [ "$arch" = "$(host_arch)" ]; then
@@ -664,7 +662,7 @@ build_alpine() {
             podman run --rm -v "$work:/build:Z" -v "$OUT:/out:Z" alpine:latest sh -c '
                 set -eux
                 apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build >/dev/null
-                adduser -D builder 2>/dev/null || true
+                adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
                 chmod -R a+rwX /build /out
                 su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && abuild -r -f -P /build/packages"
                 cp -r /build/packages/*.apk /out/ 2>/dev/null || true
@@ -729,24 +727,6 @@ build_appimage() {
         audit_minimal "$out" 1 || warn "AppImage failed minimal audit"
         record_built "$(basename "$out")"
     done
-}
-
-# ----------------------------------------------------------------------------
-# Flatpak single-file bundle (optional; needs flatpak-builder + runtime + network)
-# ----------------------------------------------------------------------------
-build_flatpak() {
-    local tree="$1"
-    if ! have flatpak-builder; then skipped flatpak "$APP_ID-$VERSION.flatpak" "flatpak-builder not found"; return; fi
-    if ! have flatpak; then skipped flatpak "$APP_ID-$VERSION.flatpak" "flatpak not found"; return; fi
-    local work="$STAGE/flatpak"; rm -rf "$work"; mkdir -p "$work"
-    (
-        cd "$tree"
-        flatpak-builder --force-clean --user "$work/build-dir" packaging/flatpak/$APP_ID.yaml && \
-        flatpak build-bundle "$work/build-dir" "$OUT/$APP_ID-$VERSION.flatpak" "$APP_ID"
-    ) || { skipped flatpak "$APP_ID-$VERSION.flatpak" "flatpak-builder/build-bundle failed (runtime? network?)"; return; }
-    audit_minimal "$OUT/$APP_ID-$VERSION.flatpak" 1 || warn "flatpak failed minimal audit"
-    record_built "$APP_ID-$VERSION.flatpak"
-    note "flatpak bundle built; runtime org.gnome.Platform//46 must be present; not sandboxed package purge semantics change"
 }
 
 # ----------------------------------------------------------------------------
@@ -864,10 +844,6 @@ do_native_signing() {
                 # appimagetool --sign must run during build; re-check embedded sig if present
                 if "$f" --appimage-signature >/dev/null 2>&1; then record_signed "$base";
                 else gpg_detach "$f" "$key"; note "AppImage not natively signed by appimagetool here; emitted detached .sig ($base.sig)"; fi;;
-            *.flatpak)
-                if have flatpak; then
-                    note "flatpak bundle: use 'flatpak build-sign' + repo GPG key for repo distribution; single-file bundle covered by SHA256SUMS.sig ($base)"
-                fi;;
             *.dsc|*.changes|*.buildinfo)
                 gpg_detach "$f" "${DEB_SIGN_KEYID:-$key}";;
         esac
@@ -1006,7 +982,6 @@ EOF
     if want suse;    then build_rpm suse "$tree"; fi
     if want alpine;  then build_alpine "$tree"; fi
     if want appimage;then build_appimage "$tree"; fi
-    if want flatpak; then build_flatpak "$tree"; fi
     clean_tree "$tree"
     if want source;  then build_source_tar "$tree"; fi
 

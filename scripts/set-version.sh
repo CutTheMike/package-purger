@@ -56,7 +56,7 @@ if [ -f packaging/debian/debian/changelog ]; then
         ts="$(date -u '+%a, %d %b %Y %H:%M:%S +0000')"
         tmp="$(mktemp)"
         {
-            echo "package-purger ($VERSION-1) unstable; urgency=medium"
+            echo "package-purger ($VERSION) unstable; urgency=medium"
             echo
             echo "  * v$VERSION."
             echo
@@ -68,6 +68,7 @@ if [ -f packaging/debian/debian/changelog ]; then
         rm -f "$tmp"
     fi
 fi
+
 
 # Flatpak AppStream metainfo <releases> (not stamped previously)
 META="packaging/flatpak/com.packagepurger.Gui.metainfo.xml"
