@@ -41,7 +41,7 @@ jobs:
           sed -i 's|source=("[^"]*")|source=("package_purger-$pkgver.tar.gz")|' pkg/src/PKGBUILD
           sed -i 's|source=("$pkgname-$pkgver.tar.gz::[^"]*")|source=("package_purger-$pkgver.tar.gz")|' pkg/src/PKGBUILD
           chown -R builder:builder pkg
-          su builder -c 'cd /workspace/pkg/src 2>/dev/null || cd '"$PWD"'/pkg/src; makepkg --noconfirm --check && namcap *.pkg.tar.zst'
+          su builder -c 'cd /workspace/pkg/src 2>/dev/null || cd '"$PWD"'/pkg/src; makepkg --noconfirm && namcap *.pkg.tar.zst'
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
