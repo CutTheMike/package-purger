@@ -345,17 +345,15 @@ verify_version_stamp() { # in-tree files
 # ----------------------------------------------------------------------------
 run_checks() {
     local tree="$1"
-    log "verification gate (bash -n + pytest + unittest + compileall + pyflakes + desktop + AppStream + GUI smoke + CLI-in-module + version)"
+    log "verification gate (bash -n + pytest + compileall + pyflakes + desktop + AppStream + GUI smoke + CLI-in-module + version)"
     verify_version_stamp "$tree"
     local XV=""; have xvfb-run && XV="xvfb-run -a"
     (
         cd "$tree"
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
         bash -n scripts/ready-to-ship.sh
-        # pytest
+        # tests once: pytest (captures output; no uncaptured `unittest` noise). NOT re-run full suite.
         if [ -n "$XV" ]; then $XV "$PY" -m pytest -q; else "$PY" -m pytest -q; fi
-        # unittest
-        if [ -n "$XV" ]; then $XV "$PY" -m unittest discover -s tests -p 'test_*.py'; else "$PY" -m unittest discover -s tests -p 'test_*.py'; fi
         # bytecode compile
         "$PY" -m compileall -q package_purger
         # pyflakes (skip known intentional re-export shims, mirroring CI)
