@@ -81,7 +81,7 @@ def delete_path(
     # system path may need sudo
     if not os.access(p.parent, os.W_OK):
         cmd = sudo_prefix() + ["rm", "-rf", "--", str(p)]
-        cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=env_for_cmd(cmd))
+        cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=env_for_cmd(cmd), stdin=subprocess.DEVNULL)
         if cp.returncode != 0:
             msg = (cp.stderr or cp.stdout or "delete failed").strip()
             _LOGGER.error("sudo delete failed %s: %s", p, msg)
