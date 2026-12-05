@@ -154,8 +154,18 @@ export PYTHONPATH="\$APP_SITE\${PYTHONPATH:+:\$PYTHONPATH}"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONNOUSERSITE=1
 export PATH="\$APPDIR/usr/bin\${PATH:+:\$PATH}"
-# linuxdeploy-plugin-gtk appends GDK_BACKEND=x11. GTK4 supports native
-# Wayland; prefer it, fall back to X11/XWayland, and permit an explicit override.
+# Bundle libadwaita/GTK4 + Adwaita stylesheets + icons + typelibs. linuxdeploy
+# (gtk plugin) drops hooks in apprun-hooks; source them. Prefer bundled over host.
+for _hook in "\$APPDIR"/apprun-hooks/*.sh; do
+    [ -f "\$_hook" ] && . "\$_hook"
+done
+export XDG_DATA_DIRS="\$APPDIR/usr/share\${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
+export GI_TYPELIB_PATH="\$APP_LIB/girepository-1.0\${GI_TYPELIB_PATH:+:\$GI_TYPELIB_PATH}"
+export GTK_EXE_PREFIX="\$APPDIR/usr"
+export GTK_PATH="\$APPDIR/usr/lib/gtk-4.0\${GTK_PATH:+:\$GTK_PATH}"
+export GSETTINGS_SCHEMA_DIR="\$APPDIR/usr/share/glib-2.0/schemas\${GSETTINGS_SCHEMA_DIR:+:\$GSETTINGS_SCHEMA_DIR}"
+# Source hooks first (they set GDK_BACKEND=x11); prefer Wayland, fall back to
+# X11/XWayland, permit explicit override. GTK4 supports native Wayland.
 export GDK_BACKEND="\${PACKAGE_PURGER_GDK_BACKEND:-wayland,x11}"
 
 exec "\$APPDIR/usr/bin/python$PY_VERSION" -m package_purger.gui "\$@"
