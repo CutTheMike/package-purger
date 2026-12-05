@@ -12,8 +12,6 @@ jobs:
   build-alpine:
     name: build-alpine (${{ matrix.arch }}; musl)
     runs-on: ${{ matrix.runs-on }}
-    container:
-      image: alpine:latest
     strategy:
       fail-fast: false
       matrix:
@@ -23,32 +21,30 @@ jobs:
           - arch: aarch64
             runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
-      - name: Install build deps (musl; sh; abuild)
-        run: apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build
-      - name: Prepare abuild user + key
+      - uses: actions/checkout@v4            # host JS action; NOT inside Alpine
+      - name: Build Alpine packages in Alpine container
         run: |
-          adduser -D builder || true
-          addgroup builder abuild 2>/dev/null || true
-          mkdir -p /home/builder/abuild /packages
-          su builder -s /bin/sh -c 'abuild-keygen -a -n'
-          chmod -R a+rwX "$PWD" /packages
-      - name: Build source tarball + stage APKBUILD (local source; sha512sums; abuild checksum)
-        run: |
-          python3 -m pip install build
-          python3 -m build --sdist --outdir /tmp/sdist
-          mkdir -p /build
-          cp /tmp/sdist/package_purger-*.tar.gz /build/
-          cp packaging/alpine/APKBUILD packaging/alpine/package-purger-gui.post-install /build/
-          # local source for CI (release uses published v$pkgver tarball)
-          sed -i 's|^source=.*|source="$pkgname-$pkgver.tar.gz"|' /build/APKBUILD
-          cp /tmp/sdist/package_purger-*.tar.gz /build/package-purger-1.0.0.tar.gz
-      - name: abuild -r (package-purger + package-purger-gui; x86_64/aarch64; musl)
-        run: |
-          chmod -R a+rwX /build
-          su builder -s /bin/sh -c 'cd /build && abuild -s /build checksum && abuild -r -f -P /packages'
+          mkdir -p "$GITHUB_WORKSPACE/packages"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/build" \
+            -v "$GITHUB_WORKSPACE/packages:/packages" \
+            alpine:latest sh -c '
+              set -e
+              apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build git
+              adduser -D builder || true
+              addgroup builder abuild 2>/dev/null || true
+              mkdir -p /home/builder/abuild /packages /tmp/sdist
+              python3 -m pip install build
+              python3 -m build --sdist --outdir /tmp/sdist /build
+              cp /tmp/sdist/package_purger-*.tar.gz /build/
+              cp /build/packaging/alpine/APKBUILD /build/packaging/alpine/package-purger-gui.post-install /build/
+              sed -i "s|^source=.*|source=\"\$pkgname-\$pkgver.tar.gz\"|" /build/APKBUILD
+              cp /tmp/sdist/package_purger-*.tar.gz /build/package-purger-1.0.0.tar.gz
+              chmod -R a+rwX /build /packages
+              su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild -s /build checksum && abuild -r -f -P /packages"
+            '
       - name: Upload APKs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4    # host JS action; NOT inside Alpine
         with:
           name: alpine-${{ matrix.arch }}
-          path: /packages/**/*.apk
+          path: packages/**/*.apk

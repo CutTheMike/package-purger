@@ -10,6 +10,11 @@ on:
 
 jobs:
   build-python:
+    env:
+      GTK_A11Y: none
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GSK_RENDERER: cairo
+      GDK_BACKEND: x11
     name: build-python (py${{ matrix.python-version }})
     runs-on: ubuntu-24.04
     strategy:
