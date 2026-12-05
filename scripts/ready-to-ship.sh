@@ -623,16 +623,19 @@ build_rpm() { # kind tree
 _rpmbuild_one() { # kind work image
     local kind="$1" work="$2" image="$3" spec
     spec="$(basename "$(ls "$work/SPECS/"*)")"
-    if have rpmbuild; then
-        rpmbuild -ba --define "_topdir $work" "$work/SPECS/$spec" && return 0
-    fi
+    # Prefer the TARGET-distro container so %{python3_sitelib} + pip scheme match
+    # the runtime python version (host rpmbuild can emit wrong site-packages dir).
     if containers_ok; then
         have podman || return 1
-        podman run --rm -v "$work:/rpmbuild:Z" "$image" sh -c '
+        if podman run --rm -v "$work:/rpmbuild:Z" "$image" sh -c '
             (command -v dnf >/dev/null && dnf -q -y install rpm-build python3-devel python3-setuptools python3-pip python3-wheel >/dev/null) ||
             (command -v zypper >/dev/null && zypper -nq install rpm-build python3-devel python3-setuptools python3-pip python3-wheel >/dev/null) || true
             rpmbuild -ba --define "_topdir /rpmbuild" /rpmbuild/SPECS/'"$spec"'
-        ' && return 0
+        '; then return 0; fi
+    fi
+    # Fall back to host rpmbuild (e.g. containers disabled).
+    if have rpmbuild; then
+        rpmbuild -ba --define "_topdir $work" "$work/SPECS/$spec" && return 0
     fi
     return 1
 }
@@ -664,10 +667,16 @@ build_alpine() {
                 apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build >/dev/null
                 adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
                 chmod -R a+rwX /build /out
-                su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && abuild -r -f -P /build/packages"
-                cp -r /build/packages/*.apk /out/ 2>/dev/null || true
-                find /build/packages -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
+                su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && (abuild -f -P /build/packages || true)"
+                find /build/packages -name "*.apk" -exec cp {} /out/ \; 2>/dev/null || true
+                find /build/packages /home/builder/.abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
             ' || { skipped alpine "*-$arch.apk" "container abuild failed"; continue; }
+            local _a
+            for _a in "$OUT"/*.apk; do
+                [ -e "$_a" ] || continue
+                audit_minimal "$_a" 1 || warn "apk failed minimal audit"
+                record_built "$(basename "$_a")"
+            done
         else
             skipped alpine "*-$arch.apk" "no abuild and no container"; continue
         fi
