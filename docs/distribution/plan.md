@@ -40,7 +40,7 @@ Native packages distributed via GitHub Releases.
 - Assets use arch suffixes:
   - Arch: `...-x86_64.pkg.tar.zst`, `...-aarch64.pkg.tar.zst`
   - Debian: `_all.deb` (Architecture: all; `_amd64`/`_arm64` buildinfo)
-  - RPM: `.x86_64.rpm`, `.aarch64.rpm`
+  - RPM: `package-purger-gui-X.Y.Z-1.noarch.rpm` (noarch only; no renamed `.x86_64`/`.aarch64` noarch copies)
   - Alpine: `-x86_64.apk`, `-aarch64.apk`
 
 ## GitHub release layout
@@ -52,8 +52,7 @@ Tag `vX.Y.Z` triggers CI. Native assets are emitted today; the AppImage entries 
 - `package-purger-X.Y.Z-1-x86_64.pkg.tar.zst`
 - `package-purger-X.Y.Z-1-aarch64.pkg.tar.zst`
 - `package-purger_X.Y.Z-1_all.deb` (Architecture: all; `_amd64`/`_arm64` buildinfo) — `_amd64.deb`/`_arm64.deb` are not emitted; see packaging/debian.
-- `package-purger-X.Y.Z-1.x86_64.rpm`
-- `package-purger-X.Y.Z-1.aarch64.rpm`
+- `package-purger-gui-X.Y.Z-1.noarch.rpm` (noarch; no `.x86_64`/`.aarch64` renames)
 - `package-purger-X.Y.Z-r0-x86_64.apk` (abuild appends `-x86_64`/`-aarch64`)
 - `package-purger-X.Y.Z-r0-aarch64.apk`
 - `package-purger-gui-X.Y.Z-x86_64.AppImage`
@@ -92,7 +91,7 @@ Tag `vX.Y.Z` triggers CI. Native assets are emitted today; the AppImage entries 
 - **No rpmbuild available?** `scripts/build-rpm.sh` uses `nfpm` (single static binary) to emit a
   **version-agnostic pure-Python `.rpm`**: app copied to `/usr/share/package-purger`, `sh` wrappers
   `PYTHONPATH=... exec python3 -m package_purger[.gui]`, no `pythonX.Y/site-packages` hardcoding.
-  Works on any `python3` version on target. Same runtime `Requires`. Artifact `dist/package-purger-X.Y.Z-1.x86_64.rpm`.
+  Works on any `python3` version on target. Same runtime `Requires`. Artifact `dist/package-purger-X.Y.Z-1.noarch.rpm`.
   `packaging/rpm/nfpm.yaml`.
 - sdist/wheel artifact names are `package_purger-*`, not `package-purger-*` (setuptools normalization).
 
