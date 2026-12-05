@@ -722,7 +722,7 @@ build_appimage() {
             continue
         fi
         ( cd "$tree" && \
-          PYTHON="$app_py" OUT_DIR="$OUT" OUTPUT="$out" bash "$tree/scripts/build-appimage.sh" ) \
+          env -u GTK_EXE_PREFIX -u LD_LIBRARY_PATH -u GTK_THEME PYTHON="$app_py" OUT_DIR="$OUT" OUTPUT="$out" bash "$tree/scripts/build-appimage.sh" ) \
           || { skipped appimage "$(basename "$out")" "build-appimage.sh failed"; continue; }
         # Xvfb smoke (no host runtime) — best effort, honest
         if have xvfb-run; then
