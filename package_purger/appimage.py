@@ -61,7 +61,9 @@ def find_appimages(name) -> list[Path]:
     out: set[Path] = set()
     query = str(name).lower()
     p = Path(name)
-    if p.exists() and p.is_file():
+    # Only short-circuit a real AppImage path; a same-named plain file (e.g. repo
+    # wrapper `package-purger`, or a name match in CWD) must NOT bypass is_appimage_file.
+    if p.exists() and p.is_file() and is_appimage_file(p):
         out.add(p)
         return sorted(out)
 
