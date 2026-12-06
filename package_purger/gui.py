@@ -7177,7 +7177,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         )
         row = Adw.ActionRow(
             title="Uninstall Package Purger",
-            subtitle="Uninstall the app, optionally remove all leftovers, then close.",
+            subtitle="Uninstall the app, remove app-owned data, then close. No scanner leftovers.",
         )
         row.set_activatable(False)
         button = Gtk.Button(label="Uninstall\u2026")
@@ -7202,7 +7202,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if kind == "appimage":
                 detail += "\n\nThe AppImage file itself is kept unless you agree to delete it."
             elif kind == "source":
-                detail += "\n\nSource checkout: no package removal; app data + optional leftovers only."
+                detail += "\n\nSource checkout: no package removal; app-owned data only."
             elif kind in ("pip", "pipx", "snap"):
                 pass
         except Exception:
@@ -7211,8 +7211,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             heading="Uninstall Package Purger?",
             body=(
                 "This is irreversible. Package Purger will uninstall the app, "
-                "remove its app-owned configuration and data, optionally remove "
-                "all leftovers it can find, then close." + detail
+                "remove its app-owned configuration and data, then close. "
+                "Optional scanner leftovers are not removed." + detail
             ),
         )
         dialog.add_response("cancel", "Cancel")
@@ -7224,32 +7224,9 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def _on_self_uninstall_confirmed(self, _dialog, response):
-        """Step 2: ask separately whether to delete all leftovers."""
+        """Step 2 (AppImage only): ask separately about deleting the AppImage file(s)."""
         if response != "confirm":
             return
-        dialog = Adw.AlertDialog(
-            heading="Also delete all leftovers?",
-            body=(
-                "Use Package Purger's own scanner to find and delete leftover "
-                "files for Package Purger (user and system roots, protected "
-                "paths and files owned by other packages are never touched). "
-                "Choose 'Uninstall only' to keep any leftovers."
-            ),
-        )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("leftovers", "Uninstall + remove all leftovers")
-        dialog.add_response("apponly", "Uninstall only")
-        dialog.set_response_appearance("leftovers", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("apponly")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", self._on_self_uninstall_leftovers_choice)
-        dialog.present(self)
-
-    def _on_self_uninstall_leftovers_choice(self, _dialog, response):
-        """Step 3 (AppImage only): ask separately about deleting the AppImage file(s)."""
-        if response == "cancel":
-            return
-        remove_leftovers = response == "leftovers"
         from . import self_uninstall
 
         try:
@@ -7274,29 +7251,21 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_default_response("keep")
             dialog.set_close_response("cancel")
-            dialog.connect(
-                "response",
-                lambda d, r: self._on_self_uninstall_appimage_choice(r, remove_leftovers),
-            )
+            dialog.connect("response", self._on_self_uninstall_appimage_choice)
             dialog.present(self)
             return
-        self._start_self_uninstall(remove_leftovers=remove_leftovers, delete_appimage=False)
+        self._start_self_uninstall(delete_appimage=False)
 
-    def _on_self_uninstall_appimage_choice(self, response, remove_leftovers):
+    def _on_self_uninstall_appimage_choice(self, response):
         if response == "cancel":
             return
-        self._start_self_uninstall(
-            remove_leftovers=remove_leftovers,
-            delete_appimage=(response == "delete"),
-        )
+        self._start_self_uninstall(delete_appimage=(response == "delete"))
 
-    def _start_self_uninstall(self, *, remove_leftovers: bool, delete_appimage: bool):
+    def _start_self_uninstall(self, *, delete_appimage: bool):
         """Run on a worker thread; privileged like other destructive ops."""
         from . import self_uninstall
 
         settings = app_config.gui_settings()
-        include_system = bool(settings.get("include_system_roots", True))
-        trash_mode = bool(settings.get("trash_mode", True))
         want_snapshot = bool(settings.get("snapshot_before_delete", False))
 
         def start(password):
@@ -7308,17 +7277,11 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     self._append(str(msg) + "\n")
 
                 result = self_uninstall.run_self_uninstall(
-                    remove_leftovers=remove_leftovers,
                     delete_appimage=delete_appimage,
-                    include_system=include_system,
-                    trash=trash_mode,
                     snapshot=want_snapshot,
                     snapshot_manager=self._selected_snapshot_manager(),
                     sudo_password=password,
                     dry_run=False,
-                    max_results=int(settings.get("max_results", 200)),
-                    max_depth=int(settings.get("max_depth", 3)),
-                    should_stop=self._stop_event.is_set,
                     log=log,
                     logger=get_logger("self_uninstall"),
                 )
@@ -7326,18 +7289,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
             self._launch(worker)
 
-        # Source checkout needs no privileged package manager; only prompt
-        # for sudo when a native/snap package or system paths require it.
-        try:
-            kind = self_uninstall.detect_install().kind
-        except Exception:
-            kind = "unknown"
+        # Native/snap package removal needs privileges; app-owned data may
+        # include system quarantine. Prompt once for sudo when not root.
         try:
             euid = os.geteuid()
         except (AttributeError, OSError):
             euid = 1
-        needs_priv = euid != 0 and (kind in ("native", "snap", "unknown") or remove_leftovers)
-        if needs_priv:
+        if euid != 0:
             self._run_privileged(start, False)
         else:
             start(None)
@@ -7363,7 +7321,6 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             body=(
                 f"Package Purger was uninstalled ({result.kind}). "
                 f"Removed {len(result.removed_packages)} package(s), "
-                f"{len(result.removed_leftovers)} leftover path(s), "
                 f"{len(result.removed_app_data)} app-data path(s). Closing."
             ),
         )

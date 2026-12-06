@@ -340,6 +340,28 @@ class AppDataTests(_EnvIsolation):
             self.assertFalse(self_uninstall._is_project_path(p))
         self.assertNotIn(str(PROJECT_ROOT), s)
 
+    def test_user_desktop_and_icons_are_app_owned_data(self):
+        apps = self.home / ".local" / "share" / "applications"
+        apps.mkdir(parents=True)
+        icons = self.home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps"
+        icons.mkdir(parents=True)
+        desktop = apps / "com.packagepurger.Gui.desktop"
+        alias = apps / "package-purger.desktop"
+        icon = icons / "com.packagepurger.Gui.svg"
+        alias_icon = icons / "package-purger.svg"
+        for p in (desktop, alias, icon, alias_icon):
+            p.write_text("x")
+        owned = {str(p) for p in self_uninstall.app_data_paths()}
+        self.assertIn(str(desktop), owned)
+        self.assertIn(str(alias), owned)
+        self.assertIn(str(icon), owned)
+        self.assertIn(str(alias_icon), owned)
+        self_uninstall.remove_app_data(dry_run=False, log=lambda m: None)
+        self.assertFalse(desktop.exists())
+        self.assertFalse(alias.exists())
+        self.assertFalse(icon.exists())
+        self.assertFalse(alias_icon.exists())
+
     def test_package_purger_themes_env_not_removed(self):
         custom = self.home / "mythemes"
         custom.mkdir()
@@ -446,59 +468,15 @@ class JournalTests(_EnvIsolation):
         journal.set_enabled(True)
 
 
-class LeftoverFilterTests(_EnvIsolation):
-    def test_unrelated_package_purger_extra_excluded(self):
-        inst = SelfInstall(kind="source")
-        extra = self.home / ".config" / "package-purger-extra"
-        extra.mkdir(parents=True)
-        with (
-            mock.patch.object(self_uninstall.scanner, "find_leftovers", return_value=[extra]),
-            mock.patch.object(self_uninstall.pacman, "installed_packages", return_value=set()),
-            mock.patch.object(self_uninstall.pacman, "prefetch_owner_cache"),
-            mock.patch.object(self_uninstall.pacman, "other_owner", return_value=None),
-        ):
-            out = self_uninstall.collect_leftovers(inst, include_system=False)
-        self.assertEqual(out, [], "unrelated package-purger-* user data must not be removed")
-
-    def test_app_owned_and_other_owned_excluded(self):
-        inst = SelfInstall(kind="native", package_manager="pacman", packages=["package-purger"])
-        app_owned = self.home / ".config" / "package-purger"
-        app_owned.mkdir(parents=True)
-        normal = self.home / ".config" / "package-purger-extra"
-        normal.mkdir(parents=True)
-        self.home / ".config" / "package-purger"  # same path as app_owned... use other
-        other_owned = self.home / ".local" / "share" / "package-purger-x"
-        other_owned.mkdir(parents=True)
-        found = [app_owned, normal, other_owned]
-        with (
-            mock.patch.object(self_uninstall.scanner, "find_leftovers", return_value=found),
-            mock.patch.object(self_uninstall.pacman, "installed_packages", return_value={"otherpkg"}),
-            mock.patch.object(self_uninstall.pacman, "prefetch_owner_cache"),
-            mock.patch.object(
-                self_uninstall.pacman,
-                "other_owner",
-                side_effect=lambda p: "otherpkg" if "package-purger-x" in p else None,
-            ),
-        ):
-            out = self_uninstall.collect_leftovers(inst, include_system=False)
-        out_s = {str(p) for p in out}
-        self.assertNotIn(str(app_owned), out_s)
-        self.assertNotIn(str(other_owned), out_s)  # owned by another installed package
-        self.assertNotIn(str(other_owned), out_s)  # unrelated `package-purger-*` name is not app-owned
-        # app-owned normal leftover name matching app itself is kept unless app-owned path
-        self.assertTrue(PROJECT_ROOT.exists())
-
-
 class RunSelfUninstallTests(_EnvIsolation):
     def _native_install(self):
         return SelfInstall(kind="native", package_manager="pacman", packages=["package-purger", "package-purger-gui"])
 
-    def test_ordering_and_result_no_leftovers(self):
+    def test_ordering_and_result_app_owned_data(self):
         inst = self._native_install()
         calls = []
         with (
             mock.patch.object(self_uninstall, "detect_install", return_value=inst),
-            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
             mock.patch.object(
                 self_uninstall.pacman,
                 "remove_package",
@@ -509,15 +487,12 @@ class RunSelfUninstallTests(_EnvIsolation):
             mock.patch.object(self_uninstall.pacman, "clear_owner_cache"),
             mock.patch.object(self_uninstall.operations, "clear_flatpak_cache"),
             mock.patch.object(
-                self_uninstall, "collect_leftovers", side_effect=lambda *a, **k: calls.append("collect_leftovers") or []
-            ),
-            mock.patch.object(
                 self_uninstall,
                 "remove_app_data",
                 side_effect=lambda dry_run, log: calls.append("remove_app_data") or [],
             ),
         ):
-            res = self_uninstall.run_self_uninstall(remove_leftovers=True, dry_run=False, log=lambda m: None)
+            res = self_uninstall.run_self_uninstall(dry_run=False, log=lambda m: None)
         self.assertTrue(res.ok, res.errors)
         self.assertEqual(res.removed_packages, ["package-purger", "package-purger-gui"])
         # package removal happens before app-owned data removal
@@ -528,7 +503,6 @@ class RunSelfUninstallTests(_EnvIsolation):
         inst = self._native_install()
         with (
             mock.patch.object(self_uninstall, "detect_install", return_value=inst),
-            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
             mock.patch.object(self_uninstall.pacman, "remove_package", return_value=(True, "dry")) as rm,
             mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
             mock.patch.object(self_uninstall.pacman, "clear_pm_cache"),
@@ -547,7 +521,6 @@ class RunSelfUninstallTests(_EnvIsolation):
         inst = self._native_install()
         with (
             mock.patch.object(self_uninstall, "detect_install", return_value=inst),
-            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
             mock.patch.object(self_uninstall.pacman, "remove_package", return_value=(False, "boom")),
             mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
             mock.patch.object(self_uninstall.pacman, "clear_pm_cache"),
@@ -565,17 +538,9 @@ class CliTests(_EnvIsolation):
         base = dict(
             dry_run=True,
             yes=True,
-            leftovers=None,
-            no_leftovers=False,
             appimage=False,
             remove_orphans=False,
-            user_only=False,
-            deep=False,
             snapshot=False,
-            max_results=200,
-            max_depth=3,
-            trash=False,
-            permanent=False,
         )
         base.update(kw)
         return argparse.Namespace(**base)
