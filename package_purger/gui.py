@@ -3863,7 +3863,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
                 else:
                     replace_p = replace
-                r = snapshots.restore_paths(snap_obj, [p], dry_run=dry_run, replace=replace_p)
+                r = snapshots.restore_paths(
+                    snap_obj, [p], dry_run=dry_run, replace=replace_p,
+                    should_stop=lambda: (
+                        (getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set())
+                        or (getattr(self, "_stop_event", None) is not None and self._stop_event.is_set())
+                    ),
+                )
                 results.extend(r)
         elif mode == "trash":
             # C20: restore from trash (journal trash entries, snapshot=null)
@@ -3875,7 +3881,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
                 else:
                     replace_p = replace
-                ok, msg = trash.restore_trashed(p, replace=replace_p, dry_run=dry_run)
+                ok, msg = trash.restore_trashed(
+                    p, replace=replace_p, dry_run=dry_run,
+                    should_stop=lambda: (
+                        (getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set())
+                        or (getattr(self, "_stop_event", None) is not None and self._stop_event.is_set())
+                    ),
+                )
                 results.append((p, ok, msg))
         else:
             results = [(p, False, "No snapshot recorded.") for p in paths]
@@ -3929,6 +3941,10 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             self._toast("Restore already running.")
             return
         self._restore_cancel = threading.Event()
+        try:
+            self._stop_event.clear()
+        except Exception:
+            pass
         try:
             self.recovery_progress_bar.set_visible(True)
             self.recovery_cancel_btn.set_sensitive(True)

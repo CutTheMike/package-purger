@@ -595,6 +595,7 @@ def restore_trashed(
     op_id: str | None = None,
     kind: str | None = None,
     backup: bool = True,
+    should_stop=None,
 ) -> tuple[bool, str]:
     """Restore a trashed entry to its original path.
 
@@ -605,6 +606,8 @@ def restore_trashed(
     fallback for root-only quarantine. `location`/`op_id`/`kind` disambiguate
     `find_trashed`. Journal not touched here.
     """
+    if should_stop is not None and should_stop():
+        return False, "cancelled"
     entry = find_trashed(original_path, location=location, op_id=op_id, kind=kind)
     if entry is None:
         return False, f"no trash entry for {original_path}"
