@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://ko-fi.com/V4A12BRKW3"><img src="assets/ko-fi-button.svg" alt="Support me on Ko-fi" width="223" height="30" /></a>
-</p>
+</p>![](https://github-view-counter.vercel.app/api?username=package-purger)
 
 > **Disclaimer:** Package Purger **can delete system and user files**. Keep
 > **dry-run** first, prefer **trash/snapshots**, and review protected paths.
