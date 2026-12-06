@@ -7,7 +7,7 @@
 > **Disclaimer:** Package Purger **can delete system and user files**. Keep
 > **dry-run** first, prefer **trash/snapshots**, and review protected paths.
 > Use at your own risk; the author is not responsible for any damage to your
-> system or data. See safety invariants in `docs/distribution/v1-release-audit.md` §10.
+> system or data.
 
 # Package Purger
 
@@ -31,7 +31,7 @@ command-line tool.
 ## Installation
 
 Package Purger v1.0.0. Linux. **One GUI-only, self-contained package is shipped:
-`package-purger-gui`.** Pure-Python; **not sandboxed**; **no AppImage**; **no
+`package-purger-gui`.** Pure-Python; **not sandboxed**; **no
 Flatpak packaging**; **no separate `package-purger` CLI-only package**. **CLI
 included in module** (`python3 -m package_purger`). noarch; x86_64 + aarch64
 (arm64 no rebuild for noarch + arm-tested).
@@ -72,10 +72,21 @@ Packaging sources for every distro are in `packaging/`. `package-purger-gui`
 removes system packages and needs the host package manager + privileges; it is
 **not** sandboxed.
 
-### pipx / venv (from source `.zip`)
+### AppImage
+
+An AppImage version is also available to download. No installation needed;
+make it executable:
+
+```bash
+chmod +x package-purger-gui-1.0.0-*.AppImage
+```
+
+### pipx / venv / source checkout
 
 Needs Python ≥ 3.10 and system GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject,
 gobject-introspection from your distro. Not a sandbox.
+
+Install from the source `.zip` artifact:
 
 ```bash
 # pipx (system site-packages so it can see system python3-gobject/gtk4/libadwaita)
@@ -88,10 +99,8 @@ venv/bin/pip install ./package-purger-gui-1.0.0-source.zip
 venv/bin/package-purger-gui
 ```
 
-CLI users clone the repo (`python3 -m package_purger`, `./package-purger`);
-**CLI in module; no CLI-only artifact**.
-
-### Run from a source checkout
+Or run from a source checkout (clone the repo; CLI users use `python3 -m package_purger`
+or `./package-purger`; **CLI in module; no CLI-only artifact**):
 
 ```bash
 ./package-purger-gui                 # GUI
