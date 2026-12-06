@@ -419,3 +419,75 @@ class ThemeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TextScaleTests(unittest.TestCase):
+    """Text scale: root-only font-size; 'system' follows system (no CSS)."""
+
+    def _capture_css(self, settings):
+        from unittest import mock
+
+        captured = {}
+
+        class FakeProvider:
+            def load_from_string(self, css):
+                captured["css"] = css
+
+        window = mock.Mock()
+        window.add_css_class = lambda *a: None
+        window.remove_css_class = lambda *a: None
+        with (
+            mock.patch("package_purger.gui.Gtk.CssProvider", return_value=FakeProvider()),
+            mock.patch("package_purger.gui.Gtk.StyleContext.add_provider_for_display"),
+            mock.patch("package_purger.gui.Gtk.StyleContext.remove_provider_for_display"),
+            mock.patch("package_purger.gui.Gtk.Settings.get_default", return_value=None),
+        ):
+            from package_purger.gui import PackagePurgerWindow
+
+            PackagePurgerWindow._apply_accessibility(
+                window, settings, mock.Mock(), mock.Mock(), system_accent=True
+            )
+        return captured.get("css", "")
+
+    def test_scale_110_root_only_no_compounding(self):
+        css = self._capture_css(
+            {"text_scale": 110, "compact": False, "reduce_motion": "system", "custom_accent": False}
+        )
+        self.assertIn(":root { font-size: 110%; }", css)
+        self.assertNotIn("* { font-size:", css)
+
+    def test_system_scale_adds_no_css(self):
+        css = self._capture_css(
+            {"text_scale": "system", "compact": False, "reduce_motion": "system", "custom_accent": False}
+        )
+        self.assertNotIn("font-size", css)
+
+    def test_100_scale_adds_no_css(self):
+        css = self._capture_css(
+            {"text_scale": 100, "compact": False, "reduce_motion": "system", "custom_accent": False}
+        )
+        self.assertNotIn("font-size", css)
+
+    def test_config_accepts_system(self):
+        from package_purger import config
+
+        settings = config._clamp_gui_settings({"text_scale": "system"})
+        self.assertEqual(settings["text_scale"], "system")
+
+    def test_config_default_is_system(self):
+        from package_purger import config
+
+        settings = config._clamp_gui_settings({})
+        self.assertEqual(settings["text_scale"], "system")
+
+    def test_config_invalid_scale_falls_back_to_system(self):
+        from package_purger import config
+
+        settings = config._clamp_gui_settings({"text_scale": "bogus"})
+        self.assertEqual(settings["text_scale"], "system")
+
+    def test_config_int_scale_clamped(self):
+        from package_purger import config
+
+        settings = config._clamp_gui_settings({"text_scale": 110})
+        self.assertEqual(settings["text_scale"], 110)

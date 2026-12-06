@@ -48,7 +48,7 @@ DEFAULT_GUI_SETTINGS = {
     "custom_accent_color": "#3584e4",
     "compact": False,
     "reduce_motion": "system",
-    "text_scale": 100,
+    "text_scale": "system",
     "remember_last_tab": True,
     "remember_last_settings_tab": True,
     "last_tab": "purge",
@@ -351,13 +351,23 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         ("journal_retention", 50, 1000),
         ("mtp_log_size", 10, 500),
         ("trash_auto_empty_days", 0, 36500),
-        ("text_scale", 100, 150),
     ):
         try:
             value = int(out.get(key, DEFAULT_GUI_SETTINGS[key]))
         except (TypeError, ValueError):
             value = DEFAULT_GUI_SETTINGS[key]
         out[key] = max(lo, min(hi, value))
+    # text_scale: "system" (follow system, default) or integer percent 100-150.
+    raw_scale = out.get("text_scale", DEFAULT_GUI_SETTINGS["text_scale"])
+    if isinstance(raw_scale, str) and raw_scale.strip().lower() == "system":
+        out["text_scale"] = "system"
+    else:
+        try:
+            scale_value = int(raw_scale)
+        except (TypeError, ValueError):
+            out["text_scale"] = "system"
+        else:
+            out["text_scale"] = max(100, min(150, scale_value))
     if out.get("snapshot_failure_policy") not in ("abort", "continue"):
         out["snapshot_failure_policy"] = "abort"
     if out.get("theme_mode") not in ("auto", "light", "dark"):

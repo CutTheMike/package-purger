@@ -174,6 +174,25 @@ def _named_color_defines(css: str) -> str:
     return "\n".join(out)
 
 
+TEXT_SCALE_SYSTEM_LABEL = "System (default)"
+TEXT_SCALE_VALUES = (100, 110, 125, 150)
+
+
+def _coerce_text_scale(value):
+    """Return integer percent scale, or None for system/invalid values."""
+    if value is None:
+        return None
+    if isinstance(value, str) and value.strip().lower() in ("", "system", TEXT_SCALE_SYSTEM_LABEL.lower()):
+        return None
+    try:
+        scale = int(value)
+    except (TypeError, ValueError):
+        return None
+    if scale not in TEXT_SCALE_VALUES:
+        return None
+    return scale
+
+
 def _is_system_theme(name) -> bool:
     return _clean_theme_name(name).lower() in ("", THEME_SYSTEM, THEME_SYSTEM_LABEL.lower())
 
@@ -5517,10 +5536,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         accessibility_group.add(motion_row)
 
         scale_row = Adw.ComboRow(title="Text scale")
-        scale_values = ["100", "110", "125", "150"]
+        scale_values = [TEXT_SCALE_SYSTEM_LABEL, "100", "110", "125", "150"]
         scale_row.set_model(Gtk.StringList.new(scale_values))
-        scale = str(int(settings.get("text_scale", 100)))
-        scale_row.set_selected(scale_values.index(scale) if scale in scale_values else 0)
+        raw_scale = settings.get("text_scale", "system")
+        coerced = _coerce_text_scale(raw_scale)
+        selected_label = TEXT_SCALE_SYSTEM_LABEL if coerced is None else str(coerced)
+        scale_row.set_selected(scale_values.index(selected_label) if selected_label in scale_values else 0)
         scale_row.connect("notify::selected", self._on_text_scale_changed)
         accessibility_group.add(scale_row)
         appearance.add(accessibility_group)
@@ -6580,12 +6601,11 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         Accent precedence: custom accent wins; else `Auto (System)`
         (`system_accent`) applies system accent; else theme accent.
         """
-        scale = int(settings.get("text_scale", 100))
-        if scale not in (100, 110, 125, 150):
-            scale = 100
         css = []
-        if scale != 100:
-            css.append(f"* {{ font-size: {scale}%; }}")
+        scale = _coerce_text_scale(settings.get("text_scale", "system"))
+        if scale is not None and scale != 100:
+            # Root-only scaling: `*` would compound font-size down the tree.
+            css.append(f":root {{ font-size: {scale}%; }}")
         if settings.get("compact", False):
             css.append(".compact { padding: 2px; }")
             self.add_css_class("compact")
@@ -7096,10 +7116,11 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _on_text_scale_changed(self, row, _pspec=None):
         model = row.get_model()
         selected = row.get_selected()
-        try:
-            value = int(model.get_string(selected)) if model is not None and selected >= 0 else 100
-        except (TypeError, ValueError):
-            value = 100
+        label = model.get_string(selected) if model is not None and selected >= 0 else TEXT_SCALE_SYSTEM_LABEL
+        if label == TEXT_SCALE_SYSTEM_LABEL:
+            value = "system"
+        else:
+            value = _coerce_text_scale(label)
         self._save_gui_setting("text_scale", value)
         self._apply_theme()
 
