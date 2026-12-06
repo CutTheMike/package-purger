@@ -146,6 +146,97 @@ class DetectInstallTests(_EnvIsolation):
         self.assertEqual(inst.kind, "pip")
         self.assertEqual(inst.pip_distribution, "package-purger")
 
+    def test_pip_distribution_detects_installed_app_location_equals_project_root(self):
+        # Regression: an installed app has dist.locate_file("") == PROJECT_ROOT
+        # (site-packages); that must NOT be skipped as a source checkout.
+        site_packages = self.home / "venv" / "lib" / "python3.14" / "site-packages"
+        site_packages.mkdir(parents=True, exist_ok=True)
+
+        class FakeDist:
+            version = "1.0.0"
+            metadata = {"Name": "package-purger"}
+
+            def locate_file(self, _):
+                return str(site_packages)
+
+            def read_text(self, _name):
+                return None
+
+        with (
+            mock.patch.object(self_uninstall, "PROJECT_ROOT", site_packages),
+            mock.patch.object(self_uninstall.metadata, "distribution", return_value=FakeDist()),
+        ):
+            dist = self_uninstall._pip_distribution()
+        self.assertEqual(dist, "package-purger")
+
+    def test_pip_distribution_returns_actual_dist_name(self):
+        site_packages = self.home / "sp"
+        site_packages.mkdir(parents=True, exist_ok=True)
+
+        class FakeDist:
+            version = "1.0.0"
+            metadata = {"Name": "Package-Purger"}
+            name = "Package-Purger"
+
+            def locate_file(self, _):
+                return str(site_packages)
+
+            def read_text(self, _name):
+                return None
+
+        with mock.patch.object(self_uninstall.metadata, "distribution", return_value=FakeDist()):
+            dist = self_uninstall._pip_distribution()
+        self.assertEqual(dist, "Package-Purger")
+
+    def test_pip_distribution_skips_real_source_checkout(self):
+        checkout = self.home / "checkout"
+        checkout.mkdir(parents=True, exist_ok=True)
+        (checkout / "pyproject.toml").write_text("[project]\nname='package-purger'\n", encoding="utf-8")
+
+        class FakeDist:
+            version = "1.0.0"
+            metadata = {"Name": "package-purger"}
+
+            def locate_file(self, _):
+                return str(checkout)
+
+            def read_text(self, _name):
+                return None
+
+        with mock.patch.object(self_uninstall.metadata, "distribution", return_value=FakeDist()):
+            self.assertIsNone(self_uninstall._pip_distribution())
+
+    def test_pip_distribution_skips_editable_install(self):
+        checkout = self.home / "checkout"
+        checkout.mkdir(parents=True, exist_ok=True)
+
+        class FakeDist:
+            version = "1.0.0"
+            metadata = {"Name": "package-purger"}
+
+            def locate_file(self, _):
+                return str(checkout)
+
+            def read_text(self, name):
+                if name == "direct_url.json":
+                    return '{"dir_info": {"editable": true}, "url": "file://' + str(checkout) + '"}'
+                return None
+
+        with (
+            mock.patch.object(self_uninstall, "PROJECT_ROOT", checkout),
+            mock.patch.object(self_uninstall.metadata, "distribution", return_value=FakeDist()),
+        ):
+            self.assertIsNone(self_uninstall._pip_distribution())
+
+    def test_is_source_checkout_distinguishes_site_packages(self):
+        site_packages = self.home / "sp"
+        site_packages.mkdir(parents=True, exist_ok=True)
+        self.assertFalse(self_uninstall._is_source_checkout(site_packages))
+        checkout = self.home / "checkout"
+        checkout.mkdir(parents=True, exist_ok=True)
+        (checkout / "pyproject.toml").write_text("", encoding="utf-8")
+        self.assertTrue(self_uninstall._is_source_checkout(checkout))
+
     def test_source_checkout_detected_and_never_removal_target(self):
         with (
             mock.patch.object(self_uninstall.os_detect, "detect_package_manager", return_value="pacman"),

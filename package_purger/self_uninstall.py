@@ -222,8 +222,54 @@ def _native_packages(pm: str) -> list[str]:
     return []
 
 
+def _is_source_checkout(root: Path) -> bool:
+    """True if *root* is a source checkout, not a pip-installed location.
+
+    An installed app's ``dist-info``/``egg-info`` sits directly inside
+    ``site-packages`` (which is also ``PROJECT_ROOT`` for an installed app);
+    that is a pip install, NOT a checkout. A real checkout has
+    ``pyproject.toml`` / ``setup.py`` / ``.git`` next to the package.
+    """
+    try:
+        if (root / ".git").exists():
+            return True
+        if (root / "pyproject.toml").exists():
+            return True
+        if (root / "setup.py").exists() or (root / "setup.cfg").exists():
+            return True
+        if any(root.glob("*.egg-info")):
+            return True
+    except OSError:
+        return False
+    return False
+
+
+def _dist_name(dist, fallback: str) -> str:
+    """Actual distribution name for `pip uninstall`; robust to stubs."""
+    meta = getattr(dist, "metadata", None)
+    if meta is not None:
+        try:
+            name = meta.get("Name") or meta.get("name")
+        except Exception:
+            name = None
+        if name:
+            return name
+    try:
+        name = dist.name  # importlib.metadata.Distribution.name
+    except Exception:
+        name = None
+    if name:
+        return name
+    return fallback
+
+
 def _pip_distribution() -> str | None:
-    """Robust pip-install detection (not a source checkout / venv-in-repo)."""
+    """Robust pip-install detection (not a source checkout / venv-in-repo).
+
+    An installed app always has ``dist.locate_file("")`` == ``PROJECT_ROOT``
+    (``site-packages``); that is a pip install, not a checkout. Only skip when
+    the distribution lives in a real source checkout or is an editable install.
+    """
     try:
         for name in SELF_PACKAGES:
             try:
@@ -234,13 +280,6 @@ def _pip_distribution() -> str | None:
                 location = Path(str(dist.locate_file("") or "")).resolve()
             except OSError:
                 location = Path(str(dist.locate_file("") or ""))
-            # a dist-info sitting inside the project root is a checkout, not pip
-            try:
-                if location == PROJECT_ROOT or location.is_relative_to(PROJECT_ROOT):
-                    continue
-            except AttributeError:  # pragma: no cover - py<3.9
-                if str(location).startswith(str(PROJECT_ROOT)):
-                    continue
             # editable installs pointing back at the checkout are not removals
             try:
                 direct_url = dist.read_text("direct_url.json")
@@ -248,7 +287,11 @@ def _pip_distribution() -> str | None:
                 direct_url = None
             if direct_url and '"editable": true' in direct_url and str(PROJECT_ROOT) in direct_url:
                 continue
-            return name
+            # a real source checkout is not a pip-installed app to uninstall
+            if _is_source_checkout(location):
+                continue
+            # `location == PROJECT_ROOT` is the normal installed case, NOT a skip
+            return _dist_name(dist, name)
     except Exception:
         return None
     return None
