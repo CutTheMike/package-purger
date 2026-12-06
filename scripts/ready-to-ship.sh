@@ -119,6 +119,7 @@ Signing (read-only env; secrets NEVER printed or committed; see scripts/sign-rel
   Checksums sig (GPG detached armor on SHA256SUMS -> SHA256SUMS.sig):
     GPG_KEY_ID, GPG_PRIVATE_KEY (armored; imported to a TEMP GNUPGHOME),
     GPG_PASSPHRASE, GNUPGHOME. Key owner: project maintainer. Preflight-checked.
+    If GPG_PASSPHRASE is unset and stdin is a TTY, securely prompt before signing; blank if key has no passphrase.
   Native (GPG-based): RPM_SIGN_KEY_ID / ARCH_SIGN_KEY / DEB_SIGN_KEYID
     (fall back to GPG_KEY_ID). Format-native keys:
     Alpine abuild key (ABUILD_PRIVKEY / ~/.abuild/*.rsa; public key shipped;
@@ -1113,6 +1114,12 @@ EOF
     # --- native signing + checksums + checksums signature ---
     if [ "$NO_SIGN" -eq 1 ]; then
         warn "checksums will be written but NOT signed (--no-sign)"
+    fi
+    if [ "$NO_SIGN" -eq 0 ] && [ -t 0 ] && [ -z "${GPG_PASSPHRASE:-}" ]; then
+        printf 'GPG key passphrase (blank if none): ' >&2
+        read -rs GPG_PASSPHRASE || true
+        printf '\n' >&2
+        export GPG_PASSPHRASE
     fi
     do_native_signing
     do_checksums_and_sign
