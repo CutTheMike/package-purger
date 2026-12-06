@@ -15,8 +15,8 @@ Single pure-Python native package `package-purger-gui`. **No separate `package-p
 
 - `package-purger-gui-1.0.0-1-any.pkg.tar.zst` (Arch, `arch=('any')`, noarch)
 - `package-purger-gui_1.0.0-1_all.deb` (Debian/Ubuntu, `Architecture:all`)
-- `package-purger-gui-1.0.0-1.noarch.rpm` (Fedora; COPR; signed; `Release: 1`; no `.fcXX`)
-- `package-purger-gui-1.0.0-1.noarch.rpm` (openSUSE; OBS; noarch; not `.fcXX`)
+- `package-purger-gui-1.0.0-1.fedora.noarch.rpm` (Fedora; COPR; signed; `Release: 1`; no `.fcXX`)
+- `package-purger-gui-1.0.0-1.suse.noarch.rpm` (openSUSE; OBS; noarch; not `.fcXX`)
 - `package-purger-gui-1.0.0-r0-noarch.apk` (Alpine musl; `noarch`; abuild key `*.rsa.pub`)
 - `package-purger-gui-1.0.0-source.zip` (reproducible source `.zip`; pipx/venv)
 - **`SHA256SUMS`** + **`SHA256SUMS.sig`** (gpg detached armor; key owner CutTheMike; never committed; `sha256sum -c SHA256SUMS`; `gpg --verify SHA256SUMS.sig SHA256SUMS`)
