@@ -29,6 +29,7 @@ from .logging import setup_logging, get_logger, install_excepthook, get_log_dir,
 THEME_SYSTEM = "system"
 THEME_SYSTEM_LABEL = "Auto (System)"
 
+_UNSET = object()
 _REMOTE_URL_RE = re.compile(r"url\(\s*['\"]?(https?:|//|data:|file:|ftp:)", re.IGNORECASE)
 
 
@@ -1438,6 +1439,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         except Exception:
             pass
         try:
+            rc = getattr(self, "_restore_cancel", None)
+            if rc is not None:
+                rc.set()
+        except Exception:
+            pass
+        try:
             btn = getattr(self, "_global_cancel_btn", None)
             if btn is not None:
                 btn.set_sensitive(False)
@@ -2576,13 +2583,20 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
     def _purge_options(self):
         scan_settings = app_config.gui_settings()
+        # read persisted safety keys (synced with purge-page widgets); fall
+        # back to widgets when unset. Single persisted source of truth.
+        def saved(key, widget_value, default):
+            val = scan_settings.get(key, _UNSET)
+            if val is _UNSET:
+                return widget_value
+            return val
         return {
-            "dry": self.purge_dry.get_active(),
-            "include_system": not self.purge_user.get_active(),
-            "deep": self.purge_deep.get_active(),
-            "force": self.purge_force.get_active(),
-            "trash": self.purge_trash.get_active(),
-            "orphans": self.purge_orphans.get_active(),
+            "dry": saved("purge_dry", self.purge_dry.get_active(), False),
+            "include_system": saved("include_system_roots", not self.purge_user.get_active(), True),
+            "deep": saved("deep_search", self.purge_deep.get_active(), False),
+            "force": saved("purge_force", self.purge_force.get_active(), False),
+            "trash": saved("trash_mode", self.purge_trash.get_active(), True),
+            "orphans": saved("purge_orphans", self.purge_orphans.get_active(), True),
             "max_results": int(scan_settings.get("max_results", 200)),
             "max_depth": int(scan_settings.get("max_depth", 3)),
         }
@@ -2601,13 +2615,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if opts["dry"]:
             self._start_purge_delete(pkgs, leftovers, opts, None, snapshot=False)
             return
-        if not app_config.gui_settings().get("ask_before_delete", True):
-            snapshot = self._snapshot_requested()
-            self._run_privileged(
-                lambda password: self._start_purge_delete(pkgs, leftovers, opts, password, snapshot),
-                opts["dry"],
-            )
-            return
+        # `ask_before_delete` no longer skips confirmation/snapshot choice;
+        # always `_confirm` + `_snapshot_choice` before destructive delete.
         if not pkgs and opts["trash"]:
             # Trash is recoverable; no snapshot prompt needed.
             self._confirm_delete(pkgs, leftovers, opts, snapshot=False)
@@ -3949,6 +3958,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _on_recovery_cancel(self, *_args):
         try:
             self._restore_cancel.set()
+        except Exception:
+            pass
+        try:
+            self._stop_event.set()  # honor stop in any in-step operations
+        except Exception:
+            pass
+        try:
             self._toast("Cancelling restore…")
         except Exception:
             pass
@@ -6255,20 +6271,30 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             # Fallback for GTK builds without FileDialog and for headless tests.
             pass
 
-    def _apply_trash_retention(self):
+    def _apply_trash_retention(self, _confirmed: bool = False):
         """Apply explicit nonzero trash auto-empty policy (off by default).
 
-        Irreversible; notify (not silent) when trash entries are emptied.
+        Irreversible; require confirmation + notify (not silent).
         """
         try:
             days = int(app_config.gui_settings().get("trash_auto_empty_days", 0))
-            if days > 0:
-                ok, msg = trash.empty_trash_older_than(days)
-                self._append(f"Auto-empty trash older than {days} days: {msg}\n")
-                try:
-                    self._toast(f"Trash auto-emptied (>{days} days).")
-                except Exception:
-                    pass
+        except Exception:
+            return
+        if days <= 0:
+            return
+        if not _confirmed:
+            self._confirm(
+                f"Auto-empty trash older than {days} days? This permanently deletes trashed items.",
+                lambda ok: ok and self._apply_trash_retention(True),
+            )
+            return
+        try:
+            ok, msg = trash.empty_trash_older_than(days)
+            self._append(f"Auto-empty trash older than {days} days: {msg}\n")
+            try:
+                self._toast(f"Trash auto-emptied (>{days} days).")
+            except Exception:
+                pass
         except Exception:
             pass
 

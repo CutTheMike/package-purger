@@ -80,10 +80,22 @@ def _flatpak_remove(
 
 
 def _confirm_force_system(force_system: bool, yes: bool, confirm: Callable[[str], bool] | None, log: LogFn) -> bool:
-    if not force_system or yes:
+    """Force-system confirmation. `_confirm_threadsafe`/`confirm` honored.
+
+    `yes` still allows non-interactive runs, but `confirm` is invoked for
+    force-system when not `yes`. Fails closed when `confirm` missing/False.
+    """
+    if not force_system:
         return True
-    if confirm is None or not confirm("Allow purging critical system packages?"):
+    if confirm is None:
+        if yes:
+            return True
         log("aborted: --force-system requires confirmation (use --yes for non-interactive runs)")
+        return False
+    if yes:
+        return True
+    if not confirm("Allow purging critical system packages?"):
+        log("aborted: --force-system requires confirmation")
         return False
     return True
 
