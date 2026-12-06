@@ -40,9 +40,6 @@ Install via **pipx/venv** OR **dnf/zypper/apt/pacman/apk**.
 
 Download the artifact for your distro from
 [GitHub Releases](https://github.com/CutTheMike/package-purger/releases).
-`SHA256SUMS`, `SHA256SUMS.sig`, and AppStream
-`com.packagepurger.Gui.metainfo.xml` are included. **Signed + signed repo for
-GNOME Software**; Fedora **COPR** `.noarch.rpm`.
 
 ```bash
 # Arch Linux (pacman)
