@@ -29,8 +29,8 @@ Native packages. **Not sandboxed.** **Not Flatpak-packaged.** **No AppImage.** A
 
 - **Arch** `package-purger-gui-1.0.0-1-any.pkg.tar.zst` (pacman; `arch=('any')` noarch; `python-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`python>=3.10`,`gobject-introspection`; AUR; **no arm rebuild + tested on aarch64**; not noarch-renamed).
 - **Debian/Ubuntu** `package-purger-gui_1.0.0-1_all.deb` `Architecture:all` (`python3-gi`,`gir1.2-gtk-4.0>=4.10`,`gir1.2-adw-1>=1.5`,`libgtk-4-1>=4.10`,`libadwaita-1-0>=1.5`,`gobject-introspection`,`python3>=3.10`; apt repo for GNOME Software; **no arm rebuild + tested on arm64**; Debian source package `package-purger-gui`; no `package-purger` CLI).
-- **Fedora/RHEL** `package-purger-gui-1.0.0-1.noarch.rpm` (noarch; `python3>=3.10`,`python3-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`gobject-introspection`; `AutoReqProv no`; **no `python(abi)`**; `rpm -i --nosignature` **or** signed; **COPR**; **AppStream `com.packagepurger.Gui.metainfo.xml`**; **signed repo** for GNOME Software; `Release: 1` no `.fcXX`; **no arm rebuild + tested on aarch64**).
-- **openSUSE** `package-purger-gui-1.0.0-1.noarch.rpm` (separate `packaging/suse`, `zypper`,`opensuse/tumbleweed`, openSUSE names `libadwaita-1-0>=1.5`,`typelib-1_0-Gtk-4_0`,`typelib-1_0-Adw-1`,`python3-gobject`,`gobject-introspection`,`python3>=3.10`; **not Fedora `.fcXX`**; OBS; noarch).
+- **Fedora/RHEL** `package-purger-gui-1.0.0-1.fedora.noarch.rpm` (noarch; `python3>=3.10`,`python3-gobject`,`gtk4>=4.10`,`libadwaita>=1.5`,`gobject-introspection`; `AutoReqProv no`; **no `python(abi)`**; `rpm -i --nosignature` **or** signed; **COPR**; **AppStream `com.packagepurger.Gui.metainfo.xml`**; **signed repo** for GNOME Software; `Release: 1` no `.fcXX`; **no arm rebuild + tested on aarch64**).
+- **openSUSE** `package-purger-gui-1.0.0-1.suse.noarch.rpm` (separate `packaging/suse`, `zypper`,`opensuse/tumbleweed`, openSUSE names `libadwaita-1-0>=1.5`,`typelib-1_0-Gtk-4_0`,`typelib-1_0-Adw-1`,`python3-gobject`,`gobject-introspection`,`python3>=3.10`; **not Fedora `.fcXX`**; OBS; noarch).
 - **Alpine** `package-purger-gui-1.0.0-r0-noarch.apk` (musl; `python3>=3.10`,`py3-gobject3`,`gtk4>=4.10`,`libadwaita>=1.5`,`gobject-introspection`; `arch="noarch"`; abuild key `*.rsa.pub`; `apk add` + key or `--allow-untrusted`; **no `package-purger` CLI base**; **self-contained**; `--prefix=/usr`).
 - **Source code on `.zip`** `package-purger-gui-1.0.0-source.zip` (reproducible; full pure-Python source + packaging + docs + tests + AppStream; pipx/venv; NOT sandboxed; NOT AppImage; NOT Flatpak).
 
@@ -38,7 +38,7 @@ Native packages. **Not sandboxed.** **Not Flatpak-packaged.** **No AppImage.** A
 
 - **pipx:** `pipx install --system-site-packages ./package-purger-gui-X.Y.Z-source.zip` (or `pipx install --system-site-packages package-purger-gui`); needs system `python3-gobject`+gtk4+libadwaita; command `package-purger-gui`; **CLI in module** (`python3 -m package_purger`); **not sandboxed**.
 - **venv:** `python3 -m venv --system-site-packages venv && venv/bin/pip install ./package-purger-gui-X.Y.Z-source.zip && venv/bin/package-purger-gui`; needs system `python3-gobject`+gtk4+libadwaita; Python ≥3.10; CLI in module; NOT a sandbox for the app's system-package purging.
-- **dnf** (Fedora/RHEL + **COPR**): `dnf install ./package-purger-gui-*.noarch.rpm` or `dnf copr enable … && dnf install package-purger-gui`; `dnf install --nogpgcheck`/`rpm -i --nosignature` if unsigned.
+- **dnf** (Fedora/RHEL + **COPR**): `dnf install ./package-purger-gui-*.fedora.noarch.rpm` or `dnf copr enable … && dnf install package-purger-gui`; `dnf install --nogpgcheck`/`rpm -i --nosignature` if unsigned.
 - **zypper** (openSUSE + OBS): `zypper install <opensuse>.noarch.rpm`.
 - **apt** (Debian/Ubuntu + apt repo): `apt install ./package-purger-gui_*_all.deb`.
 - **pacman** (Arch + AUR): `pacman -U package-purger-gui-*-any.pkg.tar.zst`.

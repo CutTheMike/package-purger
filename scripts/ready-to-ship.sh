@@ -94,8 +94,8 @@ Version:
 Formats (5 native + source): $ALL_KINDS
   arch     package-purger-gui-X.Y.Z-1-any.pkg.tar.zst  (noarch; no arm rebuild + test)
   debian   package-purger-gui_X.Y.Z-1_all.deb          (noarch; no arm rebuild + test)
-  fedora   package-purger-gui-X.Y.Z-1.noarch.rpm       (COPR; AppStream metainfo; signed; noarch)
-  suse     package-purger-gui-X.Y.Z-1.noarch.rpm       (openSUSE; OBS; noarch)
+  fedora   package-purger-gui-X.Y.Z-1.fedora.noarch.rpm (COPR; AppStream metainfo; signed; noarch)
+  suse     package-purger-gui-X.Y.Z-1.suse.noarch.rpm   (openSUSE; OBS; noarch)
   alpine   package-purger-gui-X.Y.Z-r0-noarch.apk      (abuild key; noarch)
   source   package-purger-gui-X.Y.Z-source.zip         (pipx/venv; reproducible)
 
@@ -628,7 +628,8 @@ _debian_collect() { # workdir containing outputs one level up
 
 # ----------------------------------------------------------------------------
 # RPM (Fedora/RHEL + openSUSE; noarch payload; GUI-only package-purger-gui)
-#   Fedora `.noarch.rpm` (+COPR +AppStream +signed repo); `AutoReqProv no`.
+#   Fedora `.fedora.noarch.rpm` (+COPR +AppStream +signed repo); `AutoReqProv no`.
+#   openSUSE `.suse.noarch.rpm`; distinct names prevent cross-distro overwrites.
 # ----------------------------------------------------------------------------
 build_rpm() { # kind tree
     local kind="$1" tree="$2"
@@ -644,7 +645,7 @@ build_rpm() { # kind tree
     local built=0
     if _rpmbuild_one "$kind" "$work" "$image"; then built=1; fi
     if [ "$built" -eq 0 ]; then
-        skipped "$kind" "package-purger-gui-$VERSION-1.noarch.rpm" "rpmbuild not available / failed"
+        skipped "$kind" "package-purger-gui-$VERSION-1.$kind.noarch.rpm" "rpmbuild not available / failed"
         return
     fi
     local noarch=()
@@ -656,9 +657,11 @@ build_rpm() { # kind tree
         audit_minimal "$r" 1 || die "rpm failed minimal audit"
         audit_gui_only "$r" "$kind" || die "rpm failed GUI-only self-contained audit"
         # noarch only; NOT renaming to .x86_64/.aarch64 (redundant copies of noarch)
-        cp "$r" "$OUT/$base"; record_built "$base"
+        # Distro tag prevents Fedora and openSUSE packages from overwriting each other.
+        local dest="${base%.noarch.rpm}.$kind.noarch.rpm"
+        cp "$r" "$OUT/$dest"; record_built "$dest"
         note "$kind: noarch RPM emitted once; no renamed .x86_64/.aarch64 copies; noarch no arm64 rebuild + test"
-        arm_test_one "$kind" "$OUT/$base"
+        arm_test_one "$kind" "$OUT/$dest"
     done
 }
 

@@ -2,7 +2,7 @@
 # Build a pure-Python, version-agnostic .rpm for Package Purger WITHOUT rpmbuild.
 #
 # Two RPM paths are provided:
-#   1. This script -> nfpm -> dist/package-purger-gui-<ver>-1.noarch.rpm   (single pkg; works anywhere; no rpmbuild)
+#   1. This script -> nfpm -> dist/package-purger-gui-<ver>-1.fedora.noarch.rpm (Fedora/RHEL; no rpmbuild)
 #   2. Canonical Fedora spec -> packaging/rpm/package-purger.spec      (rpmbuild; GUI-only package-purger-gui)
 #
 # Pure-Python app + wheel + standard pip install; CLI + GUI entry points.
@@ -64,7 +64,7 @@ fi
 RPM_DIR="$ROOT/packaging/rpm"
 STAGE="$RPM_DIR/staging"
 OUT_DIR="$ROOT/dist"
-OUTPUT="${OUTPUT:-$OUT_DIR/$APP_NAME-$VERSION-1.noarch.rpm}"
+OUTPUT="${OUTPUT:-$OUT_DIR/$APP_NAME-$VERSION-1.fedora.noarch.rpm}"
 
 mkdir -p "$OUT_DIR"
 rm -rf "$STAGE"

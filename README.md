@@ -58,10 +58,10 @@ sudo pacman -U package-purger-gui-*-any.pkg.tar.zst
 sudo apt install ./package-purger-gui_*_all.deb
 
 # Fedora / RHEL (dnf)  — or `sudo dnf copr enable … && sudo dnf install package-purger-gui`
-sudo dnf install ./package-purger-gui-*.noarch.rpm
+sudo dnf install ./package-purger-gui-*.fedora.noarch.rpm
 
 # openSUSE (zypper)
-sudo zypper install ./package-purger-gui-*.noarch.rpm
+sudo zypper install ./package-purger-gui-*.suse.noarch.rpm
 
 # Alpine (apk)
 sudo apk add --allow-untrusted ./package-purger-gui-*-noarch.apk
