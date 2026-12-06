@@ -982,7 +982,12 @@ def _apply_metadata(src: Path, dst: Path) -> None:
 
 
 def restore_paths(
-    snapshot: Snapshot, paths: list[str], dry_run: bool = False, replace: bool = False, merge: bool = False
+    snapshot: Snapshot,
+    paths: list[str],
+    dry_run: bool = False,
+    replace: bool = False,
+    merge: bool = False,
+    should_stop=None,
 ) -> list[tuple[str, bool, str]]:
     """Restore *paths* from *snapshot*.
 
@@ -1007,6 +1012,9 @@ def restore_paths(
     backup_root = _restore_backup_root()
 
     for target in paths:
+        if should_stop is not None and should_stop():
+            results.append((target, False, "cancelled"))
+            break
         try:
             raw = os.path.expanduser(str(target))
             tp = Path(os.path.normpath(raw))
