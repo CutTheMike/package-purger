@@ -162,4 +162,4 @@ python3 -m package_purger --help                           # full help
 **CLI:** `python3 -m package_purger self-uninstall --dry-run` to preview,
 `python3 -m package_purger self-uninstall` to run.
 
-![](https://github-view-counter.vercel.app/api?username=package-purger)
+![](https://github-view-counter.vercel.app/api?username=package-purger-1)
