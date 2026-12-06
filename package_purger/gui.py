@@ -565,53 +565,54 @@ def _asset_path(name: str):
     return app_icons.asset_path(name)
 
 
-def _open_uri(url, parent=None) -> None:
-    """Open a URI in the user's default browser; best-effort with fallbacks.
+def _open_uri(url, parent=None) -> bool:
+    """Open a URI; return True if a launcher was invoked, False if none.
 
-    Prefer `xdg-open` FIRST: Gtk.show_uri/Gio emit a `gio-launch-desktop`
-    not-found GLib warning and still return (no exception), so fallbacks would
-    be skipped. `gio-launch-desktop` isn't always installed (e.g. AppImage).
+    Prefer `xdg-open` FIRST. Fallbacks GTK->GIO->UriLauncher. xdg-open
+    Popen success cannot prove a handler exists; returns True when spawned.
     """
     # 1. xdg-open (no gio-launch-desktop needed).
     try:
         subprocess.Popen(["xdg-open", url])
-        return
-    except Exception:
+        return True
+    except (OSError, ValueError):
         pass
     # 2. GTK: open in default browser.
     try:
         Gtk.show_uri(parent, url, Gdk.CURRENT_TIME)
-        return
+        return True
     except Exception:
         pass
     # 3. GIO: launch default handler for the URI scheme.
     try:
         if Gio.AppInfo.launch_default_for_uri(url, None):
-            return
+            return True
     except Exception:
         pass
     # 4. GTK async URI launcher.
     try:
         launcher = Gtk.UriLauncher.new(url)
         launcher.launch(parent, None, None)
-        return
+        return True
     except Exception:
         pass
+    return False
 
 
-def _open_first_existing(candidates) -> None:
-    """xdg-open the first existing candidate; best-effort fall back to first."""
+def _open_first_existing(candidates) -> bool:
+    """xdg-open first existing; fall back to first; return True if spawned."""
     for c in candidates:
         try:
             if Path(str(c)).exists():
                 subprocess.Popen(["xdg-open", str(c)])
-                return
-        except Exception:
+                return True
+        except (OSError, ValueError):
             continue
     try:
         subprocess.Popen(["xdg-open", str(candidates[0])])
-    except Exception:
-        pass
+        return True
+    except (OSError, ValueError, IndexError):
+        return False
 
 
 class PackagePurgerWindow(Adw.ApplicationWindow):
@@ -5887,7 +5888,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 logo_button.set_tooltip_text("Package Purger on GitHub")
                 logo_button.set_halign(Gtk.Align.CENTER)
                 logo_button.set_child(logo)
-                logo_button.connect("clicked", lambda *_: _open_uri(PACKAGE_GITHUB_URL, self))
+                logo_button.connect("clicked", lambda *_: self._open_link(PACKAGE_GITHUB_URL))
                 logo_row.set_child(logo_button)
                 about_header.add(logo_row)
             except Exception:
@@ -5914,7 +5915,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         license_button = Gtk.Button(label="Open LICENSE")
         license_button.connect(
             "clicked",
-            lambda *_: _open_first_existing(
+            lambda *_: self._open_paths_or_notify(
                 [
                     str(Path(__file__).resolve().parent.parent / "LICENSE"),
                     "/usr/share/doc/package-purger/LICENSE",
@@ -6070,8 +6071,22 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
     def _open_kofi(self, *_args):
         """Open the Ko-fi page in the user's default browser."""
+        self._open_link(self.KOFI_URL)
+
+    def _open_link(self, url):
         parent = self if isinstance(self, Gtk.Window) else None
-        _open_uri(self.KOFI_URL, parent)
+        if not _open_uri(url, parent):
+            self._append(f"Could not open {url}\n")
+            self._toast(f"Could not open {url}")
+            return False
+        return True
+
+    def _open_paths_or_notify(self, candidates):
+        if not _open_first_existing(candidates):
+            self._append("Could not open file\n")
+            self._toast("Could not open file")
+            return False
+        return True
 
     def _open_preferences(self):
         # Keep explicit swapped Settings + About window. This separate About
