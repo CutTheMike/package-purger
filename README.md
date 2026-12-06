@@ -30,12 +30,6 @@ command-line tool.
 
 ## Installation
 
-Package Purger v1.0.0. Linux. **One GUI-only, self-contained package is shipped:
-`package-purger-gui`.** Pure-Python; **not sandboxed**; **no
-Flatpak packaging**; **no separate `package-purger` CLI-only package**. **CLI
-included in module** (`python3 -m package_purger`). noarch; x86_64 + aarch64
-(arm64 no rebuild for noarch + arm-tested).
-
 **System GTK runtime required** (not bundled): `python3>=3.10`,
 `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`.
 (Per-distro names below; Debian uses `python3-gi`, Alpine `py3-gobject3`.)
