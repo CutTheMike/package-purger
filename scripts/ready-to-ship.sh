@@ -2,7 +2,7 @@
 # ready-to-ship.sh — local "ready to ship" release builder for Package Purger.
 #
 # GUI-ONLY self-contained `package-purger-gui`, pure-Python. NOT sandboxed.
-# NO AppImage. NO Flatpak. NO separate `package-purger` CLI-only artifact;
+# AppImage kind (Option B full self-contained, not sandboxed). NO Flatpak. NO separate `package-purger` CLI-only artifact;
 # CLI included in module (`python3 -m package_purger`).
 #
 # System GTK runtime (NOT bundled): python3>=3.10, python3-gobject, gtk4>=4.10,
@@ -29,8 +29,9 @@ PLAN_DOC="$ROOT/docs/distribution/plan.md"
 PKG_NAME="package-purger-gui"   # GUI-only native + source package name
 PY_NAME="package_purger"        # python module (CLI in module: python3 -m package_purger)
 APP_ID="com.packagepurger.Gui"
-# artifact kinds understood by --only. NO python sdist/wheel kind; NO appimage; NO flatpak.
-ALL_KINDS="arch debian fedora suse alpine source"
+# artifact kinds understood by --only. NO python sdist/wheel kind; NO flatpak.
+# appimage = Option B full self-contained GTK4/libadwaita AppImage (not sandboxed; host package manager + root still required).
+ALL_KINDS="arch debian fedora suse alpine appimage source"
 DEFAULT_ARCHES="x86_64 aarch64"
 ARM_ARCH="aarch64"              # arm64 test target
 
@@ -75,7 +76,7 @@ usage() {
 $SCRIPT_NAME [X.Y.Z] [options]
 
 "Ready to ship" release builder. GUI-ONLY self-contained package-purger-gui,
-pure-Python. NOT sandboxed. NO AppImage. NO Flatpak. NO CLI-only artifact;
+pure-Python. NOT sandboxed. AppImage kind (Option B). NO Flatpak. NO CLI-only artifact;
 CLI in module (python3 -m package_purger).
 
 System GTK runtime (not bundled): python3>=3.10 python3-gobject gtk4>=4.10
@@ -91,12 +92,13 @@ Version:
                         If omitted, you are prompted; default current pyproject.
                         Strict X.Y.Z.
 
-Formats (5 native + source): $ALL_KINDS
+Formats (5 native + AppImage + source): $ALL_KINDS
   arch     package-purger-gui-X.Y.Z-1-any.pkg.tar.zst  (noarch; no arm rebuild + test)
   debian   package-purger-gui_X.Y.Z-1_all.deb          (noarch; no arm rebuild + test)
   fedora   package-purger-gui-X.Y.Z-1.fedora.noarch.rpm (COPR; AppStream metainfo; signed; noarch)
   suse     package-purger-gui-X.Y.Z-1.suse.noarch.rpm   (openSUSE; OBS; noarch)
   alpine   package-purger-gui-X.Y.Z-r0-noarch.apk      (abuild key; noarch)
+  appimage package-purger-gui-X.Y.Z-ARCH.AppImage    (full self-contained GTK4+libadwaita+Python; not sandboxed; host PM + root still required; per-arch; appimagetool+linuxdeploy+linuxdeploy-plugin-gtk+patchelf)
   source   package-purger-gui-X.Y.Z-source.zip         (pipx/venv; reproducible)
 
 arm64: noarch no rebuild + test on aarch64. Non-noarch needs aarch64 (none shipped).
@@ -742,6 +744,75 @@ _apk_collect() { # packages-dir
 }
 
 # ----------------------------------------------------------------------------
+# AppImage (Option B): full self-contained GTK4 + libadwaita + Python + PyGObject.
+# NOT sandboxed; still needs host package manager + database, privileges, display,
+# /usr /etc /var; purging other packages needs host PM + root. Requires build tools.
+# ----------------------------------------------------------------------------
+build_appimage() {
+    local tree="$1"
+    local pkg="$PKG_NAME-$VERSION"
+    # AppImage build tools are not always on PATH. Prepend tool dirs (env overrides +
+    # common user locations + APPIMAGE_TOOL_DIR) for tool checks + child script. `have` re-reads PATH.
+    # Env: APPIMAGE_TOOL_DIR, APPIMAGETOOL, LINUXDEPLOY, LINUXDEPLOY_PLUGIN_GTK, PATCHELF.
+    local _appimage_path="$PATH"
+    [ -n "${APPIMAGE_TOOL_DIR:-}" ] && [ -d "${APPIMAGE_TOOL_DIR}" ] && _appimage_path="$APPIMAGE_TOOL_DIR:$_appimage_path"
+    [ -n "${APPIMAGETOOL:-}" ] && _appimage_path="$(dirname "$APPIMAGETOOL"):$_appimage_path"
+    [ -n "${LINUXDEPLOY:-}" ] && _appimage_path="$(dirname "$LINUXDEPLOY"):$_appimage_path"
+    [ -n "${LINUXDEPLOY_PLUGIN_GTK:-}" ] && _appimage_path="$(dirname "$LINUXDEPLOY_PLUGIN_GTK"):$_appimage_path"
+    [ -n "${PATCHELF:-}" ] && _appimage_path="$(dirname "$PATCHELF"):$_appimage_path"
+    for _d in "$HOME/.local/bin" /usr/local/bin /opt; do [ -d "$_d" ] && _appimage_path="$_d:$_appimage_path"; done
+    PATH="$_appimage_path"
+    # linuxdeploy plugin name is linuxdeploy-plugin-gtk; `.sh` variant `linuxdeploy-plugin-gtk.sh`. Honor env or symlink.
+    if ! have linuxdeploy-plugin-gtk && ! have linuxdeploy-plugin-gtk.sh && [ -z "${LINUXDEPLOY_PLUGIN_GTK:-}" ]; then
+        warn "linuxdeploy-plugin-gtk not found on PATH; linuxdeploy --plugin=gtk needs it (or set LINUXDEPLOY_PLUGIN_GTK)"
+    fi
+    if ! have appimagetool; then skipped appimage "$pkg-*.AppImage" "appimagetool not found"; return; fi
+    if ! have linuxdeploy; then
+        skipped appimage "$pkg-*.AppImage" "linuxdeploy not found (pinned tool required; see plan)"; return
+    fi
+    if ! have patchelf; then
+        skipped appimage "$pkg-*.AppImage" "patchelf not found (required for linuxdeploy rpath patching)"; return
+    fi
+    if ! have pkg-config || ! pkg-config --exists gtk4 libadwaita-1 2>/dev/null; then
+        skipped appimage "$pkg-*.AppImage" "GTK4 + libadwaita dev files not found on build host"; return
+    fi
+    local app_py
+    app_py="$(command -v python3 || echo "$PY")"
+    if ! "$app_py" -c 'import gi' 2>/dev/null; then
+        skipped appimage "$pkg-*.AppImage" "build-host PyGObject (gi) not found"; return
+    fi
+    if ! "$app_py" -m pip --version >/dev/null 2>&1; then
+        skipped appimage "$pkg-*.AppImage" "build-host python has no pip module"; return
+    fi
+    local arch
+    for arch in $ARCHES; do
+        local out="$OUT/$pkg-$arch.AppImage"
+        if [ "$arch" != "$(host_arch)" ]; then
+            skipped appimage "$(basename "$out")" "no native $arch host / qemu for self-contained per-arch AppImage (plan: native arm runner)"
+            continue
+        fi
+        ( cd "$tree" && \
+          env -u GTK_EXE_PREFIX -u LD_LIBRARY_PATH -u GTK_THEME PYTHON="$app_py" OUT_DIR="$OUT" OUTPUT="$out" bash "$tree/scripts/build-appimage.sh" ) \
+          || { skipped appimage "$(basename "$out")" "build-appimage.sh failed"; continue; }
+        # best-effort Xvfb smoke (no host runtime; not pixel/Adwaita proof); honest, never fails build
+        if have xvfb-run; then
+            local logf; logf="$(mktemp)"
+            APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a timeout 8 "$out" >"$logf" 2>&1 || true
+            if grep -Eiq 'Traceback|ModuleNotFoundError|ImportError|NameError|AttributeError' "$logf"; then
+                warn "AppImage smoke found crash output"; cat "$logf" >&2
+            fi
+            rm -f "$logf"
+        fi
+        # AppStream + desktop validation (honest; non-fatal if tool absent)
+        if have appstreamcli; then appstreamcli validate "$tree/package_purger/data/$APP_ID.metainfo.xml" >/dev/null 2>&1 || warn "appstreamcli validate failed (metainfo)"; fi
+        audit_minimal "$out" 1 || warn "AppImage failed minimal audit"
+        record_built "$(basename "$out")"
+    done
+    # pip --no-build-isolation may drop setuptools build dirs in the staged tree; keep source zip clean
+    rm -rf "$tree/build" "$tree/$PY_NAME.egg-info"
+    clean_tree "$tree"
+}
+
 # standalone source `.zip` (version-stamped current project state; reproducible)
 # ----------------------------------------------------------------------------
 build_source_zip() {
@@ -984,7 +1055,7 @@ version:         -> $VERSION   (stamp in place; NO commit/tag/push)
 plan doc:        $PLAN_DOC
 output:          $OUT
 kinds:           ${ONLY:-$ALL_KINDS}
-model:           GUI-only self-contained $PKG_NAME; pure-Python; NOT sandboxed; NO AppImage; NO Flatpak; CLI in module
+model:           GUI-only self-contained $PKG_NAME; pure-Python; NOT sandboxed; AppImage kind (Option B); NO Flatpak; CLI in module
                  system GTK: python3>=3.10 python3-gobject gtk4>=4.10 libadwaita>=1.5 gobject-introspection
                  pipx/venv OR dnf/zypper/apt/pacman/apk
                  GNOME Software: signed + AppStream metainfo + repo; Fedora COPR .noarch.rpm
@@ -1032,6 +1103,7 @@ EOF
     if want fedora;  then build_rpm fedora "$tree"; fi
     if want suse;    then build_rpm suse "$tree"; fi
     if want alpine;  then build_alpine "$tree"; fi
+    if want appimage; then build_appimage "$tree"; fi
     clean_tree "$tree"
     if want source;  then build_source_zip "$tree"; fi
 
@@ -1056,7 +1128,7 @@ EOF
 summary() {
     printf '\n================ ready-to-ship summary ================\n' >&2
     printf 'version: %s\noutput:  %s\n' "$VERSION" "$OUT" >&2
-    printf 'model:   GUI-only self-contained %s; pure-Python; NOT sandboxed; NO AppImage; NO Flatpak; CLI in module\n' "$PKG_NAME" >&2
+    printf 'model:   GUI-only self-contained %s; pure-Python; NOT sandboxed; AppImage kind (Option B); NO Flatpak; CLI in module\n' "$PKG_NAME" >&2
     printf '\nBUILT (%d):\n' "${#BUILT[@]}" >&2
     local x
     for x in "${BUILT[@]:-}"; do [ -n "$x" ] && printf '  + %s\n' "$x" >&2; done
