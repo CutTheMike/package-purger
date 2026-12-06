@@ -1028,7 +1028,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if threading.current_thread() is not threading.main_thread():
                 GLib.idle_add(self._append_main, text)
                 return
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         self._append_main(text)
 
@@ -1042,7 +1042,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # append output to the activity log; non-destructive, never raises
         try:
             self._append_output(text)
-        except Exception:
+        except (AttributeError, RuntimeError, ValueError):
             pass
         # `is_error` substring->spurious toasts; use word boundaries.
         is_error = re.search(r"\b(error|failed|refusing|could not)\b", lowered) is not None
@@ -1059,14 +1059,14 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             end = buf.get_end_iter()
             buf.insert(end, text if text.endswith("\n") else text + "\n")
             self._output_has_content = True
-        except Exception:
+        except (AttributeError, RuntimeError, ValueError):
             return
         try:
             view = getattr(self, "_output_view", None)
             if view is not None:
                 # scroll to end on next idle to avoid layout thrash
                 GLib.idle_add(self._scroll_output_end)
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
 
     def _scroll_output_end(self):
@@ -1078,7 +1078,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             view.scroll_to_iter(end, 0.0, False, 0.0, 1.0)
             if adj is not None:
                 adj.set_value(adj.get_upper())
-        except Exception:
+        except (AttributeError, RuntimeError, ValueError):
             pass
         return False
 
@@ -1135,7 +1135,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if threading.current_thread() is not threading.main_thread():
                 GLib.idle_add(self._show_banner_main, str(message), banner_type)
                 return None
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         return self._show_banner_main(message, banner_type)
 
@@ -1149,7 +1149,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 for cls in ("error", "warning", "info", "success"):
                     banner.remove_css_class(cls)
                 banner.add_css_class(str(banner_type or "error"))
-            except Exception:
+            except (AttributeError, RuntimeError):
                 pass
         return banner
 
@@ -1436,19 +1436,19 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         """Request cancellation of any running operation (checkpoint-stopped)."""
         try:
             self._stop_event.set()
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         try:
             rc = getattr(self, "_restore_cancel", None)
             if rc is not None:
                 rc.set()
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         try:
             btn = getattr(self, "_global_cancel_btn", None)
             if btn is not None:
                 btn.set_sensitive(False)
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         self._append("Stopping after the current step…\n")
         return True
@@ -3958,11 +3958,11 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _on_recovery_cancel(self, *_args):
         try:
             self._restore_cancel.set()
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         try:
             self._stop_event.set()  # honor stop in any in-step operations
-        except Exception:
+        except (AttributeError, RuntimeError):
             pass
         try:
             self._toast("Cancelling restore…")
@@ -6278,7 +6278,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         """
         try:
             days = int(app_config.gui_settings().get("trash_auto_empty_days", 0))
-        except Exception:
+        except (TypeError, ValueError):
             return
         if days <= 0:
             return
@@ -6295,7 +6295,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 self._toast(f"Trash auto-emptied (>{days} days).")
             except Exception:
                 pass
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             pass
 
     def _apply_logging(self):
