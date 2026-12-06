@@ -87,6 +87,7 @@ def _confirm_force_system(force_system: bool, yes: bool, confirm: Callable[[str]
     """
     if not force_system:
         return True
+    # `yes` still allows non-interactive runs, but `confirm` is invoked...
     if confirm is None:
         if yes:
             return True
