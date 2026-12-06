@@ -653,6 +653,9 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self.banner = Adw.Banner()
         self.banner.set_title("Ready")
         self.banner.set_revealed(False)
+        # Global activity log (operation output); appended via _append/_append_main.
+        self._output_buffer = Gtk.TextBuffer()
+        self._output_view = None
 
         toolbar = Adw.ToolbarView()
         toolbar.set_vexpand(True)
@@ -689,11 +692,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._build_recovery_page()
         self._build_settings_page()
 
-        # simple layout: banner + toolbar (no output window)
+        # layout: banner + toolbar + collapsible activity log
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         outer.set_vexpand(True)
         outer.append(self.banner)
         outer.append(toolbar)
+        outer.append(self._build_output_panel())
         self.toast_overlay.set_child(outer)
 
         self.stack.connect("notify::visible-child-name", self._on_tab_changed)
@@ -717,10 +721,6 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._apply_gui_settings_to_ui()
         # P1-G2: apply trash retention once at launch, not on every settings apply.
         self._apply_trash_retention()
-        try:
-            self._apply_remembered_tab()
-        except Exception:
-            pass
         self._wire_window_state()
 
         self.purge_store = Gio.ListStore.new(PurgeRowItem)
@@ -737,8 +737,47 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._setup_appimage_list()
         self.leftovers_store = Gio.ListStore.new(LeftoverRowItem)
         self._setup_leftovers_list()
+        # restore remembered tabs only after lists are built.
+        try:
+            self._apply_remembered_tab()
+        except Exception:
+            pass
 
     # ---------- helpers ----------
+
+    def _build_output_panel(self):
+        """Collapsible global activity log for operation output."""
+        expander = Gtk.Expander(label="Activity log")
+        expander.set_margin_top(6)
+        expander.set_margin_bottom(6)
+        expander.set_margin_start(12)
+        expander.set_margin_end(12)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(False)
+        scroll.set_min_content_height(120)
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        view = Gtk.TextView()
+        view.set_editable(False)
+        view.set_cursor_visible(False)
+        view.set_monospace(True)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.set_buffer(self._output_buffer)
+        view.set_margin_top(4)
+        view.set_margin_bottom(4)
+        view.set_margin_start(4)
+        view.set_margin_end(4)
+        scroll.set_child(view)
+        self._output_view = view
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.append(scroll)
+        self._global_cancel_btn = Gtk.Button(label="Cancel operation")
+        self._global_cancel_btn.add_css_class("destructive-action")
+        self._global_cancel_btn.set_halign(Gtk.Align.END)
+        self._global_cancel_btn.set_visible(False)
+        self._global_cancel_btn.connect("clicked", self._on_request_cancel)
+        box.append(self._global_cancel_btn)
+        expander.set_child(box)
+        return expander
 
     def _add_path_menu(self, widget, path_getter):
         """Right-click -> 'Open in file manager' for any widget showing a path."""
@@ -999,11 +1038,48 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if space_match is not None:
             action = "moved to trash" if space_match.group(1).lower() == "moved to trash" else "freed"
             self._purge_space_summary = f"{_mib_label(space_match.group(2).strip())} {action}"
+        # append output to the activity log; non-destructive, never raises
+        try:
+            self._append_output(text)
+        except Exception:
+            pass
         # `is_error` substring->spurious toasts; use word boundaries.
         is_error = re.search(r"\b(error|failed|refusing|could not)\b", lowered) is not None
         if is_error and stripped and "\n" not in stripped and len(stripped) <= 120:
             self._on_error(stripped)
             return
+
+    def _append_output(self, text: str) -> None:
+        """Append raw output to the global activity-log buffer + auto-scroll."""
+        buf = getattr(self, "_output_buffer", None)
+        if buf is None or not text:
+            return
+        try:
+            end = buf.get_end_iter()
+            buf.insert(end, text if text.endswith("\n") else text + "\n")
+            self._output_has_content = True
+        except Exception:
+            return
+        try:
+            view = getattr(self, "_output_view", None)
+            if view is not None:
+                # scroll to end on next idle to avoid layout thrash
+                GLib.idle_add(self._scroll_output_end)
+        except Exception:
+            pass
+
+    def _scroll_output_end(self):
+        try:
+            buf = self._output_buffer
+            view = self._output_view
+            adj = view.get_vadjustment() if hasattr(view, "get_vadjustment") else None
+            end = buf.get_end_iter()
+            view.scroll_to_iter(end, 0.0, False, 0.0, 1.0)
+            if adj is not None:
+                adj.set_value(adj.get_upper())
+        except Exception:
+            pass
+        return False
 
     def _toast(self, message, timeout=None):
         if timeout is None:
@@ -1053,11 +1129,25 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         return False
 
     def _show_banner(self, message, banner_type="error"):
+        # GTK-safe: marshal to main thread when called from a worker.
+        try:
+            if threading.current_thread() is not threading.main_thread():
+                GLib.idle_add(self._show_banner_main, str(message), banner_type)
+                return None
+        except Exception:
+            pass
+        return self._show_banner_main(message, banner_type)
+
+    def _show_banner_main(self, message, banner_type="error"):
         banner = getattr(self, "banner", None)
         if banner is not None:
             try:
                 banner.set_title(str(message))
                 banner.set_revealed(True)
+                # apply a style class per banner type
+                for cls in ("error", "warning", "info", "success"):
+                    banner.remove_css_class(cls)
+                banner.add_css_class(str(banner_type or "error"))
             except Exception:
                 pass
         return banner
@@ -1284,23 +1374,36 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             b.set_sensitive(not running)
         if running and self._active_scan_btn is not None:
             self._active_scan_btn.set_sensitive(True)
-        # Show the progress bar for the currently active tab
+        # Show progress on the active tab; remember it to hide on finish.
         active_tab = self.stack.get_visible_child_name() if hasattr(self, "stack") else None
         pb = getattr(self, f"{active_tab}_progress_bar", None) if active_tab else None
         if running:
+            self._progress_tab = active_tab
             if pb is not None:
                 pb.set_visible(True)
             if self._pulse_id is None:
                 self._pulse_id = GLib.timeout_add(100, self._pulse_progress)
         else:
-            if pb is not None:
-                pb.set_visible(False)
+            # hide on the tab it was shown, not just current
+            shown_tab = getattr(self, "_progress_tab", None)
+            hide_targets = {active_tab, shown_tab}
+            for tab in hide_targets:
+                target_pb = getattr(self, f"{tab}_progress_bar", None) if tab else None
+                if target_pb is not None:
+                    target_pb.set_visible(False)
+            self._progress_tab = None
             if self._pulse_id is not None:
                 GLib.source_remove(self._pulse_id)
                 self._pulse_id = None
+        # global cancellation control
+        cancel_btn = getattr(self, "_global_cancel_btn", None)
+        if cancel_btn is not None:
+            cancel_btn.set_visible(bool(running))
+            cancel_btn.set_sensitive(bool(running))
 
     def _launch(self, target, scan_btn=None):
         self._stop_event.clear()
+        self._hide_banner()
         self._active_scan_btn = scan_btn
         if scan_btn is not None:
             self._update_scan_button(scan_btn, True)
@@ -1327,6 +1430,21 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
         btn.remove_css_class("destructive-action" if not scanning else "suggested-action")
         btn.add_css_class("destructive-action" if scanning else "suggested-action")
+
+    def _on_request_cancel(self, *_args):
+        """Request cancellation of any running operation (checkpoint-stopped)."""
+        try:
+            self._stop_event.set()
+        except Exception:
+            pass
+        try:
+            btn = getattr(self, "_global_cancel_btn", None)
+            if btn is not None:
+                btn.set_sensitive(False)
+        except Exception:
+            pass
+        self._append("Stopping after the current step…\n")
+        return True
 
     def _on_scan_button(self, btn, handler):
         if not self.running:
@@ -1563,29 +1681,32 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _rebuild_purge_tree(self, deleted=None):
         # Phase 3: coalesce bursts of toggles into one idle rebuild.
         if getattr(self, "_rebuilding_tree", False):
-            return
-        if getattr(self, "_rebuild_scheduled", False):
-            return
+            return False
         """(Re)build Gtk.TreeListModel root from purge_groups.
 
         ``deleted`` (set of values) filters out removed kind=package /
-        kind=leftover / kind=dependency children; empty groups dropped.
+        kind=leftover / kind=dependency children; empty groups dropped; also
+        pruned from source ``purge_groups`` so selection stays consistent.
 
         Re-entrancy guard: ``set_model`` re-binds checks -> ``toggled`` ->
         ``_purge_toggle``; must not rebuild recursively (would loop/OOM).
         """
-        if getattr(self, "_rebuilding_tree", False):
-            return False
+        deleted = set(deleted or [])
         self._rebuilding_tree = True
         try:
-            deleted = set(deleted or [])
             root = Gio.ListStore.new(PurgeGroup)
+            kept_groups = []
             for g in getattr(self, "purge_groups", None) or []:
                 package_item = g.package_item
                 if package_item is not None and package_item.value in deleted:
                     package_item = None
                 deps = [d for d in g.dependencies if d.value not in deleted]
-                leftovers = [l for l in g.leftovers if l.value not in deleted]
+                leftovers = [lft for lft in g.leftovers if lft.value not in deleted]
+                # prune source group in place when items were deleted/cleared
+                if deleted:
+                    g.package_item = package_item
+                    g.dependencies = deps
+                    g.leftovers = leftovers
                 node = PurgeGroup(
                     package=g.package,
                     package_item=package_item,
@@ -1595,12 +1716,26 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 )
                 if not node.children:
                     continue  # drop empty groups
+                kept_groups.append(g)
                 root.append(node)
+            if deleted:
+                self.purge_groups = kept_groups
             tree = Gtk.TreeListModel.new(root, False, True, self._tree_create_children)
             self.purge_list.set_model(Gtk.NoSelection.new(tree))
         finally:
             self._rebuilding_tree = False
         return False
+
+    def _schedule_purge_rebuild(self):
+        """Coalesce bursts of toggles into one idle rebuild."""
+        if getattr(self, "_rebuild_scheduled", False):
+            return
+        self._rebuild_scheduled = True
+        GLib.idle_add(self._rebuild_purge_tree_scheduled)
+
+    def _rebuild_purge_tree_scheduled(self):
+        self._rebuild_scheduled = False
+        return self._rebuild_purge_tree()
 
     def _purge_setup(self, factory, list_item):
         expander = Gtk.TreeExpander()
@@ -1794,8 +1929,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             obj.selected = active
         self._purge_update_select_button()
         # aggregate size recomputed on any toggle -> rebuild headers (deferred;
-        # can't reset model inside the toggled handler)
-        GLib.idle_add(self._rebuild_purge_tree)
+        # can't reset model inside the toggled handler); coalesced.
+        self._schedule_purge_rebuild()
         try:
             self.purge_list.queue_draw()
         except Exception:
@@ -1856,6 +1991,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 ):
                     appimage_store.remove(i)
                 i -= 1
+        self._rebuild_purge_tree(deleted_set)
         self._purge_update_select_button()
         try:
             self._leftovers_update_select_button()
@@ -1876,7 +2012,6 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 self.leftovers_status.set_text(ui_text.found_line(self.leftovers_store.get_n_items(), "leftover"))
         except Exception:
             pass
-        self._rebuild_purge_tree(deleted_set)
         n = self.purge_store.get_n_items()
         self.purge_status.set_text(ui_text.sentence(f"{ui_text.count(n, 'item')} to review") if n else "")
         self._update_empty_state("purge")
@@ -1905,12 +2040,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             self._purge_select_all(True)
 
     def _purge_any_selected(self):
-        if any(self.purge_store.get_item(i).selected for i in range(self.purge_store.get_n_items())):
-            return True
-        for g in getattr(self, "purge_groups", None) or []:
-            if any(bool(c.selected) for c in g.children if c.kind == "dependency"):
-                return True
-        return False
+        pkgs, leftovers = self._selected_purge_items()
+        return bool(pkgs or leftovers)
 
     def _purge_update_select_button(self):
         btn = getattr(self, "purge_select_all_btn", None)
@@ -2130,7 +2261,10 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._update_empty_state("purge")
 
     def _package_exists(self, name):
-        """Typed name accepted if installed, an AppImage, or a purge-uninstalled target."""
+        """Always True: purge accepts installed, AppImage, or uninstalled-leftover names.
+
+        Kept for call-site compatibility; rejection is intentionally not performed.
+        """
         try:
             if pacman.is_installed(name):
                 return True
@@ -2156,8 +2290,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # re-query `flatpak info` live; don't reuse stale cached results
         self._clear_flatpak_cache()
         # single source of truth: purge_store kind=package.
-        # typed entry names are ADDED to the store (deduped) if the package
-        # exists; nonexistent packages are not added (toast informs).
+        # typed entry names are ADDED to the store (deduped); nonexistent
+        # names are still allowed for leftover cleanup; scan reports nothing.
         typed = self._split(self._entry_text(self.purge_entry))
         existing = {
             self.purge_store.get_item(i).value
@@ -2167,9 +2301,9 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         for name in typed:
             if name in existing:
                 continue
-            if not self._package_exists(name):
-                self._toast(f"Package '{name}' does not exist.")
-                continue
+            # _package_exists never rejects: purge can target uninstalled
+            # names for leftover cleanup. Accept any non-empty token; scan
+            # reports if nothing is found.
             pr = PurgeRowItem()
             pr.selected = True
             pr.kind = "package"
@@ -2182,6 +2316,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         pkgs = sorted(existing)
         if not pkgs:
             self._append("No package names provided.\n")
+            self._toast("No package names provided.")
             return
         if self.purge_deep.get_active() and not self._deep_ack["purge"]:
             self._deep_warning(lambda ok: ok and self._start_purge_scan(pkgs))
@@ -2588,6 +2723,16 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     snapshot=snapshot_journal,
                 )
             self._append(f"\n[exit {rc}]\n")
+            if dry:
+                summary = "Dry run complete" + ("" if rc == 0 else f" (exit {rc})")
+                try:
+                    self._toast(summary)
+                except Exception:
+                    pass
+                try:
+                    self._notify_finished(summary)
+                except Exception:
+                    pass
             if not dry and rc == 0:
                 deleted = [str(p) for p in leftovers] + list(pkgs)
                 GLib.idle_add(self._purge_clear_deleted, deleted)
@@ -3499,11 +3644,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         else:
             self.recovery_stack.set_visible_child_name("list")
             self.recovery_status.set_text(ui_text.sentence(ui_text.count(n, "deletion entry")))
-        self.recovery_restore_btn.set_sensitive(False)
-        self.recovery_restore_all_btn.set_sensitive(False)
-        self.recovery_copy_btn.set_sensitive(False)
-        self.recovery_preview_btn.set_sensitive(False)
         self.recovery_paths_store.remove_all()
+        self._apply_recovery_sensitivity(self._recovery_selected_entry)
         self._update_recovery_capability()
 
     def _recovery_filter_func(self, item):
@@ -3705,6 +3847,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             )
             results = []
             for p in paths:
+                if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
+                    break
                 if policy == "ask" and os.path.lexists(p) and not dry_run:
                     replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
                 else:
@@ -3715,6 +3859,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             # C20: restore from trash (journal trash entries, snapshot=null)
             results = []
             for p in paths:
+                if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
+                    break
                 if policy == "ask" and os.path.lexists(p) and not dry_run:
                     replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
                 else:
@@ -3725,6 +3871,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             results = [(p, False, "No snapshot recorded.") for p in paths]
         for p, ok, msg in results:
             self._append(f"Restore {p}: {msg}\n")
+            if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
+                break
         if not dry_run:
             try:
                 src = (
@@ -3867,22 +4015,28 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         clipboard.set_text("\n".join(paths), -1)
         self._toast(ui_text.sentence(f"Copied {ui_text.count(len(paths), ui_text.PATH)}"))
 
+    def _apply_recovery_sensitivity(self, item):
+        has_entry = item is not None
+        # Restore-all operates on every filtered entry, not just selection.
+        try:
+            any_entries = self.recovery_store.get_n_items() > 0
+        except Exception:
+            any_entries = has_entry
+        self.recovery_restore_btn.set_sensitive(has_entry)
+        self.recovery_restore_all_btn.set_sensitive(any_entries)
+        self.recovery_copy_btn.set_sensitive(has_entry)
+        self.recovery_preview_btn.set_sensitive(has_entry)
+
     def _on_recovery_entry_selected(self, selection, *args):
         model = selection.get_model()
         pos = selection.get_selected()  # Gtk.SingleSelection: no get_position()
         item = model.get_item(pos) if pos != Gtk.INVALID_LIST_POSITION and pos >= 0 else None
         self._recovery_selected_entry = item
         if item is None:
-            self.recovery_restore_btn.set_sensitive(False)
-            self.recovery_restore_all_btn.set_sensitive(False)
-            self.recovery_copy_btn.set_sensitive(False)
-            self.recovery_preview_btn.set_sensitive(False)
+            self._apply_recovery_sensitivity(None)
             self.recovery_paths_store.remove_all()
             return
-        self.recovery_restore_btn.set_sensitive(True)
-        self.recovery_restore_all_btn.set_sensitive(True)
-        self.recovery_copy_btn.set_sensitive(True)
-        self.recovery_preview_btn.set_sensitive(True)
+        self._apply_recovery_sensitivity(item)
         self.recovery_paths_store.remove_all()
         e = item.entry_data
         for p in e.get("paths", []):
@@ -4225,6 +4379,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             app_config.save_mtp_settings(settings["port"], settings["username"], password)
         except Exception:
             return
+        # don't leave plaintext password in the field; blank keeps current hash
+        try:
+            row.set_text("")
+        except Exception:
+            pass
+        self._refresh_mtp_curl()
 
     def _set_mtp_status(self, text):
         self.mtp_status.set_subtitle(text)
@@ -4268,18 +4428,26 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._start_mtp_watchdog()
 
     def _on_mtp_port_changed(self, row, _pspec):
-        if self._mtp_toggling or not self.mtp_enable.get_active():
+        if self._mtp_toggling or getattr(self, "_mtp_syncing", False) or not self.mtp_enable.get_active():
             return
+        port = int(row.get_value())
         self.mtp.stop()
         try:
-            bound_port = self.mtp.start(int(row.get_value()))
+            bound_port = self.mtp.start(port)
         except Exception as exc:
             self._set_mtp_switch(False)
             self._set_mtp_status(f"Stopped: {exc}")
             self.mtp_password.set_text("")
             return
+        # persist port (and keep stored credentials) so it survives restart
+        try:
+            settings = app_config.mtp_settings()
+            app_config.save_mtp_settings(bound_port, settings["username"], None)
+        except Exception:
+            pass
         self._set_mtp_status(f"Listening on http://127.0.0.1:{bound_port}")
         self._start_mtp_watchdog()
+        self._refresh_mtp_curl()
 
     def _start_mtp_watchdog(self):
         if getattr(self, "_mtp_watchdog_id", None) is not None:
@@ -4925,8 +5093,10 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
     def _clear_purge_results(self, *_args):
         self.purge_store.remove_all()
+        self.purge_groups = []
         self.purge_provenance = {}
         self.purge_status.set_text("")
+        self._rebuild_purge_tree(set())
         self._update_empty_state("purge")
         self._purge_update_select_button()
         self._toast("Cleared purge results.")
@@ -5769,12 +5939,33 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
         self._add_settings_subtab(container, about, "about", "About", "help-about-symbolic")
 
-        trash_row.connect("notify::active", lambda row, pspec: _save("trash_mode", row.get_active()))
-        snapshot_row.connect("notify::active", lambda row, pspec: _save("snapshot_before_delete", row.get_active()))
+        def _save_and_sync(key, attr):
+            def handler(row, pspec):
+                _save(key, row.get_active())
+                target = getattr(self, attr, None)
+                if target is not None and target.get_active() != row.get_active():
+                    self._loading_settings = True
+                    try:
+                        target.set_active(row.get_active())
+                    finally:
+                        self._loading_settings = False
+            return handler
+
+        trash_row.connect("notify::active", _save_and_sync("trash_mode", "purge_trash"))
+        snapshot_row.connect("notify::active", _save_and_sync("snapshot_before_delete", "purge_snapshot"))
         ask_row.connect("notify::active", lambda row, pspec: _save("ask_before_delete", row.get_active()))
-        system_row.connect("notify::active", lambda row, pspec: _save("include_system_roots", row.get_active()))
+        def _sync_include_system(row, pspec):
+            _save("include_system_roots", row.get_active())
+            target = getattr(self, "purge_user", None)
+            if target is not None and target.get_active() == row.get_active():
+                self._loading_settings = True
+                try:
+                    target.set_active(not row.get_active())
+                finally:
+                    self._loading_settings = False
+        system_row.connect("notify::active", _sync_include_system)
         deep_row.connect("notify::active", lambda row, pspec: _save("deep_search", row.get_active()))
-        unknown_row.connect("notify::active", lambda row, pspec: _save("show_unknown", row.get_active()))
+        unknown_row.connect("notify::active", _save_and_sync("show_unknown", "leftovers_unknown"))
         preselect_row.connect("notify::active", lambda row, pspec: _save("preselect_packages", row.get_active()))
         auto_refresh_row.connect(
             "notify::active", lambda row, pspec: _save("auto_refresh_after_delete", row.get_active())
@@ -6065,11 +6256,19 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             pass
 
     def _apply_trash_retention(self):
-        """Apply explicit nonzero trash auto-empty policy (off by default)."""
+        """Apply explicit nonzero trash auto-empty policy (off by default).
+
+        Irreversible; notify (not silent) when trash entries are emptied.
+        """
         try:
             days = int(app_config.gui_settings().get("trash_auto_empty_days", 0))
             if days > 0:
-                trash.empty_trash_older_than(days)
+                ok, msg = trash.empty_trash_older_than(days)
+                self._append(f"Auto-empty trash older than {days} days: {msg}\n")
+                try:
+                    self._toast(f"Trash auto-emptied (>{days} days).")
+                except Exception:
+                    pass
         except Exception:
             pass
 
@@ -6821,6 +7020,10 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             try:
                 journal.clear()
                 self._toast("Journal cleared.")
+                try:
+                    self._refresh_recovery()
+                except Exception:
+                    pass
             except Exception as exc:
                 self._on_error(f"Could not clear journal: {exc}")
 
@@ -6875,7 +7078,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         connect("purge_force", "purge_force")
         connect("purge_user", "include_system_roots", lambda v: not v)
         # Scanning-limit persistence is wired in Settings > Scanning; `deep_search`
-        # sync is handled by `_wire_deep_switch` + Settings deep_row.
+        # `deep_search` persisted via Settings deep_row; `_wire_deep_switch` handles ack.
         connect("leftovers_unknown", "show_unknown")
         connect("leftovers_dead_desktop", "scan_dead_desktop")
         connect("leftovers_user_only", "include_system_roots", lambda v: not v)
