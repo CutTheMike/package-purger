@@ -468,6 +468,54 @@ class JournalTests(_EnvIsolation):
         journal.set_enabled(True)
 
 
+class LeftoverFilterTests(_EnvIsolation):
+    def test_unrelated_package_purger_extra_excluded(self):
+        inst = SelfInstall(kind="source")
+        extra = self.home / ".config" / "package-purger-extra"
+        extra.mkdir(parents=True)
+        with (
+            mock.patch.object(self_uninstall.scanner, "find_leftovers", return_value=[extra]),
+            mock.patch.object(self_uninstall.pacman, "installed_packages", return_value=set()),
+            mock.patch.object(self_uninstall.pacman, "prefetch_owner_cache"),
+            mock.patch.object(self_uninstall.pacman, "other_owner", return_value=None),
+        ):
+            out = self_uninstall.collect_leftovers(inst, include_system=False)
+        self.assertEqual(out, [], "unrelated package-purger-* user data must not be removed")
+
+    def test_app_owned_and_other_owned_excluded(self):
+        inst = SelfInstall(kind="native", package_manager="pacman", packages=["package-purger"])
+        app_owned = self.home / ".config" / "package-purger"
+        app_owned.mkdir(parents=True)
+        normal = self.home / ".config" / "package-purger-extra"
+        normal.mkdir(parents=True)
+        other_owned = self.home / ".local" / "share" / "package-purger-x"
+        other_owned.mkdir(parents=True)
+        found = [app_owned, normal, other_owned]
+        with (
+            mock.patch.object(self_uninstall.scanner, "find_leftovers", return_value=found),
+            mock.patch.object(self_uninstall.pacman, "installed_packages", return_value={"otherpkg"}),
+            mock.patch.object(self_uninstall.pacman, "prefetch_owner_cache"),
+            mock.patch.object(
+                self_uninstall.pacman,
+                "other_owner",
+                side_effect=lambda p: "otherpkg" if "package-purger-x" in p else None,
+            ),
+        ):
+            out = self_uninstall.collect_leftovers(inst, include_system=False)
+        out_s = {str(p) for p in out}
+        self.assertNotIn(str(app_owned), out_s)  # app-owned data is raw-removed separately
+        self.assertNotIn(str(other_owned), out_s)  # owned by another installed package
+        self.assertNotIn(str(normal), out_s)  # unrelated package-purger-* name is not app-owned
+        self.assertTrue(PROJECT_ROOT.exists())
+
+    def test_app_owned_desktop_recognized_but_app_data_excluded(self):
+        apps = self.home / ".local" / "share" / "applications"
+        apps.mkdir(parents=True)
+        desktop = apps / "com.packagepurger.Gui.desktop"
+        desktop.write_text("[Desktop Entry]\n")
+        self.assertTrue(self_uninstall._name_is_app_leftover(desktop))
+        self.assertTrue(self_uninstall._is_app_owned(desktop))
+
 class RunSelfUninstallTests(_EnvIsolation):
     def _native_install(self):
         return SelfInstall(kind="native", package_manager="pacman", packages=["package-purger", "package-purger-gui"])
@@ -477,6 +525,7 @@ class RunSelfUninstallTests(_EnvIsolation):
         calls = []
         with (
             mock.patch.object(self_uninstall, "detect_install", return_value=inst),
+            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
             mock.patch.object(
                 self_uninstall.pacman,
                 "remove_package",
@@ -498,6 +547,41 @@ class RunSelfUninstallTests(_EnvIsolation):
         # package removal happens before app-owned data removal
         self.assertLess(calls.index("remove_package"), calls.index("remove_app_data"))
         self.assertTrue(PROJECT_ROOT.exists())
+
+    def test_optional_scanner_leftovers_opt_in(self):
+        inst = self._native_install()
+        calls = []
+        with (
+            mock.patch.object(self_uninstall, "detect_install", return_value=inst),
+            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
+            mock.patch.object(self_uninstall.pacman, "remove_package", return_value=(True, "removed")),
+            mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
+            mock.patch.object(self_uninstall.pacman, "clear_pm_cache"),
+            mock.patch.object(self_uninstall.pacman, "clear_owner_cache"),
+            mock.patch.object(self_uninstall.operations, "clear_flatpak_cache"),
+            mock.patch.object(
+                self_uninstall, "collect_leftovers", side_effect=lambda *a, **k: calls.append("collect_leftovers") or []
+            ),
+            mock.patch.object(self_uninstall, "remove_app_data", side_effect=lambda dry_run, log: []),
+        ):
+            self_uninstall.run_self_uninstall(log=lambda m: None)
+        self.assertEqual(calls, [], "scanner leftovers are opt-in")
+        calls.clear()
+        with (
+            mock.patch.object(self_uninstall, "detect_install", return_value=inst),
+            mock.patch.object(self_uninstall, "capture_owned_before", return_value=[]),
+            mock.patch.object(self_uninstall.pacman, "remove_package", return_value=(True, "removed")),
+            mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
+            mock.patch.object(self_uninstall.pacman, "clear_pm_cache"),
+            mock.patch.object(self_uninstall.pacman, "clear_owner_cache"),
+            mock.patch.object(self_uninstall.operations, "clear_flatpak_cache"),
+            mock.patch.object(
+                self_uninstall, "collect_leftovers", side_effect=lambda *a, **k: calls.append("collect_leftovers") or []
+            ),
+            mock.patch.object(self_uninstall, "remove_app_data", side_effect=lambda dry_run, log: []),
+        ):
+            self_uninstall.run_self_uninstall(remove_leftovers=True, log=lambda m: None)
+        self.assertEqual(calls, ["collect_leftovers"])
 
     def test_dry_run_no_mutation_and_no_journal_disable(self):
         inst = self._native_install()

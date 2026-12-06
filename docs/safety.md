@@ -102,7 +102,8 @@ authenticated, dry-run by default.
 
 **Settings → About → Danger zone → Uninstall Package Purger…** or
 `python3 -m package_purger self-uninstall`. Removes app-owned data created by
-Package Purger itself; optional scanner leftovers are not removed; protected
+Package Purger itself; optional app-owned scanner leftovers are opt-in
+(`--leftovers` / separate GUI choice); protected
 paths and files owned by other packages are never touched; a source checkout
 is never deleted. AppImage installs keep the
 `.AppImage` file unless you opt in. Preview with `--dry-run`.

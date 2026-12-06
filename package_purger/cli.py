@@ -249,9 +249,9 @@ def cmd_self_uninstall(args) -> int:
     if kind == "appimage":
         print("AppImage file is kept unless --appimage (delete-appimage) is given.")
     elif kind == "source":
-        print("Source checkout: no package removal; app-owned data only.")
+        print("Source checkout: no package removal; app-owned data + optional leftovers only.")
     elif kind not in ("native", "pip", "pipx", "snap", "appimage", "source"):
-        print("Unknown installation type; will only clean app-owned data.")
+        print("Unknown installation type; will only clean app-owned data + leftovers.")
 
     if not dry and not yes:
         if not sys.stdin.isatty():
@@ -265,12 +265,27 @@ def cmd_self_uninstall(args) -> int:
     if kind == "appimage" and not delete_appimage and not dry and not yes and sys.stdin.isatty():
         delete_appimage = confirm("Also delete the AppImage file(s) you are using?")
 
+    remove_leftovers = bool(getattr(args, "leftovers", False))
+    if getattr(args, "no_leftovers", False):
+        remove_leftovers = False
+    if remove_leftovers is None:
+        remove_leftovers = False
+    if remove_leftovers is False and not dry and not yes and sys.stdin.isatty() and not getattr(args, "no_leftovers", False):
+        remove_leftovers = confirm("Also delete ALL app-owned scanner leftovers found by Package Purger?")
+    trash_mode = bool(getattr(args, "trash", False)) and not getattr(args, "permanent", False)
+
     result = self_uninstall.run_self_uninstall(
+        remove_leftovers=remove_leftovers,
         delete_appimage=delete_appimage,
         remove_orphans=args.remove_orphans,
+        include_system=not getattr(args, "user_only", False),
+        deep=getattr(args, "deep", False),
+        trash=trash_mode,
         snapshot=args.snapshot,
         sudo_password=None,
         dry_run=dry,
+        max_results=getattr(args, "max_results", 200),
+        max_depth=getattr(args, "max_depth", 3),
         log=print,
     )
 
@@ -788,10 +803,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_self = sub.add_parser(
         "self-uninstall",
-        help="Uninstall Package Purger itself; app-owned data; no optional scanner leftovers; closes on success",
+        help="Uninstall Package Purger itself; app-owned data; optional scanner leftovers; closes on success",
     )
     p_self.add_argument("--dry-run", action="store_true", help="show what would happen; change nothing")
     p_self.add_argument("--yes", "-y", action="store_true", help="non-interactive; required when not a TTY")
+    leftovers = p_self.add_mutually_exclusive_group()
+    leftovers.add_argument(
+        "--leftovers",
+        dest="leftovers",
+        action="store_true",
+        default=None,
+        help="also delete app-owned scanner leftovers found by Package Purger",
+    )
+    leftovers.add_argument("--no-leftovers", dest="no_leftovers", action="store_true", help="do not delete scanner leftovers (default)")
     appimage_choice = p_self.add_mutually_exclusive_group()
     appimage_choice.add_argument(
         "--appimage",
@@ -808,7 +832,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_self.set_defaults(appimage=False)
     p_self.add_argument("--remove-orphans", action="store_true", help="also remove orphaned packages (native only)")
+    p_self.add_argument("--user-only", action="store_true", help="only user directories for scanner leftovers")
+    p_self.add_argument("--deep", action="store_true", help="recursively search home for additional scanner leftovers")
     p_self.add_argument("--snapshot", action="store_true", help="create a system snapshot before removing anything")
+    p_self.add_argument("--max-results", type=int, default=200, help="maximum number of scanner leftovers to report")
+    p_self.add_argument("--max-depth", type=int, default=3, help="maximum directory depth for deep scanner leftovers")
+    _add_trash_options(p_self)
     _add_logging_options(p_self)
     p_self.set_defaults(func=cmd_self_uninstall)
 
