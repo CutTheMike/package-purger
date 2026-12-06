@@ -131,6 +131,6 @@ All actions and errors go to a rotating log
 ## Uninstalling Package Purger
 
 **Settings → About → Danger zone → Uninstall Package Purger…**. Confirmation
-explains it is irreversible; optionally also delete leftovers Package Purger
-itself created; AppImage installs keep the `.AppImage` unless you opt in.
+explains it is irreversible; app-owned data is removed; optional scanner
+leftovers are not removed; AppImage installs keep the `.AppImage` unless you opt in.
 CLI equivalent: `python3 -m package_purger self-uninstall`.

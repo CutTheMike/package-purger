@@ -1,4 +1,4 @@
-"""Self-uninstall: remove Package Purger itself, plus optional leftovers.
+"""Self-uninstall: remove Package Purger itself + app-owned data.
 
 GTK-free core shared by the GUI (Settings -> About) and the CLI
 (``python3 -m package_purger self-uninstall``). Reuses the app's own safety stack:
@@ -9,8 +9,7 @@ GTK-free core shared by the GUI (Settings -> About) and the CLI
 * AppImage self case (``APPIMAGE`` env): app-owned data removed; the
   AppImage *file* is only removed when explicitly requested,
 * pip ``sys.executable -m pip uninstall -y package-purger`` / pipx,
-* leftovers through :mod:`candidates`, :mod:`scanner`, :mod:`purger`
-  (protected paths, allowed roots, ownership filtering, optional trash),
+* app-owned data removal last; no optional scanner leftovers are removed,
 * snapshots through :mod:`snapshots`,
 * recovery journal through :mod:`journal`, disabled before app-owned
   data removal so nothing re-creates ``~/.local/share/package-purger``,
@@ -18,11 +17,10 @@ GTK-free core shared by the GUI (Settings -> About) and the CLI
   scrubbed askpass, ``sudo`` fallback; ``SUDO_ASKPASS`` never leaks).
 
 Self-uninstall is destructive; callers must obtain explicit user
-confirmation (and ask separately about leftovers and, for AppImage,
-about deleting the AppImage file) *before* calling
-:func:`run_self_uninstall`. Package Purger's own source checkout is
-never deleted, nor is the project root, protected roots, or any path
-owned by another package. When *dry_run* is true nothing is changed.
+confirmation (and, for AppImage, about deleting the AppImage file)
+*before* calling :func:`run_self_uninstall`. Package Purger's own source
+checkout is never deleted, nor is the project root, protected roots, or
+any path owned by another package. When *dry_run* is true nothing is changed.
 """
 
 from __future__ import annotations
@@ -31,12 +29,13 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path
 from typing import Callable
 
-from . import appimage, candidates, journal, operations, os_detect, paths, purger, scanner, snapshots
+from . import appimage, candidates, journal, operations, os_detect, paths, snapshots
 from . import pacman
 from . import trash as trash_mod
 from .logging import get_logger, log_action, log_error
@@ -55,8 +54,7 @@ REMOVABLE_PACKAGES: tuple[str, ...] = (APP_PACKAGE_NAME, GUI_PACKAGE_NAME)
 
 APP_DATA_NAME = "package-purger"
 
-# Package-purger distribution names; never treated as "leftovers" owned by
-# other packages.
+# Package-purger distribution names used for self-package/app-data matching.
 SELF_NAMES: frozenset[str] = frozenset(
     {
         "package-purger",
@@ -70,32 +68,6 @@ SELF_NAMES: frozenset[str] = frozenset(
         "com.packagepurger.Purger".lower(),
     }
 )
-
-# Normalized names a leftover path may match. Unlike generic app scanning
-# (`scanner._matches` user-prefix rule), self-uninstall requires an EXACT
-# app-owned name so unrelated `package-purger-*` user data is never removed.
-SELF_NORMS: frozenset[str] = frozenset(candidates.norm(n) for n in SELF_NAMES) | {
-    candidates.norm("package-purger.desktop"),
-    candidates.norm("package-purger-gui.desktop"),
-    candidates.norm("package-purger.AppImage"),
-    candidates.norm("package-purger-gui.AppImage"),
-}
-
-
-def _name_is_app_leftover(p: Path) -> bool:
-    """Leftover name must be exactly an app-owned name (not `package-purger-*`)."""
-    name = p.name
-    norm = candidates.norm(name)
-    if norm in SELF_NORMS:
-        return True
-    # `<appimage>.home` / `<appimage>.config` sidecars + `.desktop` variants
-    stem = name
-    for suf in (".home", ".config", ".desktop", ".AppImage", ".appimage"):
-        if stem.lower().endswith(suf.lower()):
-            stem = stem[: -len(suf)]
-            break
-    base = candidates.norm(stem)
-    return base in SELF_NORMS or norm in SELF_NORMS
 
 
 # XDG base dirs + user data we own. `PACKAGE_PURGER_THEMES` (user theme root)
@@ -386,6 +358,7 @@ def app_data_paths() -> list[Path]:
         xdg_state / APP_DATA_NAME,
         # system trash quarantine (root-owned; removed with sudo fallback)
         _QUARANTINE_DEFAULT,
+        _QUARANTINE_DEFAULT.parent,
         Path(_env("PACKAGE_PURGER_TRASH_DIR")) if _env("PACKAGE_PURGER_TRASH_DIR") else _QUARANTINE_DEFAULT,
     ]
     # .desktop + icons we own (user + system handled by package manager; user ones here)
@@ -394,10 +367,15 @@ def app_data_paths() -> list[Path]:
     for stem in ("package-purger", GUI_PACKAGE_NAME, PY_PACKAGE_NAME):
         out.append(apps / f"{stem}.desktop")
         out.append(apps / f"{stem}.Desktop".lower())
+    # canonical GTK app id `.desktop` created by icons.ensure_user_install()
+    out.append(apps / "com.packagepurger.Gui.desktop")
     try:
         if apps.is_dir():
             for f in apps.iterdir():
-                if f.name.startswith(("package-purger", "package_purger")) and f.suffix == ".desktop":
+                if (
+                    f.name.startswith(("package-purger", "package_purger", "com.packagepurger.Gui"))
+                    and f.suffix == ".desktop"
+                ):
                     out.append(f)
     except OSError:
         pass
@@ -406,6 +384,8 @@ def app_data_paths() -> list[Path]:
             for f in icons_root.rglob("package-purger*"):
                 out.append(f)
             for f in icons_root.rglob("package_purger*"):
+                out.append(f)
+            for f in icons_root.rglob("com.packagepurger.Gui*"):
                 out.append(f)
     except OSError:
         pass
@@ -427,12 +407,21 @@ def app_data_paths() -> list[Path]:
             out.append(d / f"package-purger.log.{i}")
 
     # transient privilege scratch + askpass (also scrubbed by privilege)
-    tmp_bases = [Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile_dir()), Path(tempfile_dir())]
+    tmp_bases = [
+        Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile_dir()),
+        Path(tempfile_dir()),
+        Path(tempfile.gettempdir()),
+    ]
     for base in tmp_bases:
         try:
             if base.is_dir():
                 for f in base.iterdir():
-                    if f.name.startswith("package-purger-askpass-") or f.name.startswith("package-purger-priv-"):
+                    if (
+                        f.name.startswith("package-purger-askpass-")
+                        or f.name.startswith("package-purger-priv-")
+                        or f.name.startswith("package-purger-trash-")
+                        or f.name == "package-purger-icons"
+                    ):
                         out.append(f)
         except OSError:
             pass
@@ -473,135 +462,6 @@ def _is_project_path(p: Path) -> bool:
     except Exception:
         return True
     return False
-
-
-# ---------------------------------------------------------------------------
-# Leftover discovery (app's own scanner + candidates)
-# ---------------------------------------------------------------------------
-
-
-def self_candidates(install: SelfInstall, owned_before: list[str]) -> set[str]:
-    cands: set[str] = set(SELF_NAMES)
-    names = list(install.packages)
-    if install.snap_name:
-        names.append(install.snap_name)
-    if install.appimage_path:
-        names.append(install.appimage_path.stem)
-    if install.pip_distribution:
-        names.append(install.pip_distribution)
-    for extra in install.appimage_files:
-        names.append(extra.stem)
-    names += [APP_PACKAGE_NAME, GUI_PACKAGE_NAME, PY_PACKAGE_NAME]
-    for name in names:
-        if not name:
-            continue
-        try:
-            cands |= candidates.simple_candidates(name)
-            cands |= candidates.expand(name)
-            cands |= candidates.candidates_for_removed(name)
-        except Exception:
-            pass
-        cands.add(name)
-    # package-owned metadata captured *before* removal
-    for owned in owned_before:
-        # only keep leftover-name candidates, never treat owned paths as names
-        base = Path(owned.rstrip("/")).name
-        if base and len(candidates.norm(base)) >= 2 and candidates.norm(base) not in candidates.DANGEROUS:
-            try:
-                cands |= candidates.expand(base)
-            except Exception:
-                pass
-    return {
-        c
-        for c in cands
-        if candidates.norm(c) not in candidates.DANGEROUS and len(candidates.norm(c)) >= 2 or c in SELF_NAMES
-    }
-
-
-def _is_app_owned(p: Path) -> bool:
-    s = str(p)
-    try:
-        rp = p.resolve(strict=False)
-    except OSError:
-        rp = p
-    for owned in app_data_paths():
-        try:
-            if rp == owned or owned in rp.parents or rp == owned.resolve(strict=False):
-                return True
-        except OSError:
-            if s == str(owned):
-                return True
-    return False
-
-
-def capture_owned_before(install: SelfInstall) -> list[str]:
-    """Package-manager-owned files, captured BEFORE uninstall."""
-    owned: list[str] = []
-    if install.kind == "native":
-        for name in install.packages:
-            try:
-                owned.extend(pacman.package_files(name) or [])
-            except Exception:
-                pass
-            try:
-                owned.extend(pacman.owned_paths(name) or [])
-            except Exception:
-                pass
-    return owned
-
-
-def collect_leftovers(
-    install: SelfInstall,
-    *,
-    include_system: bool = True,
-    deep: bool = False,
-    max_results: int = 200,
-    max_depth: int = 3,
-    owned_before: list[str] | None = None,
-    should_stop: Callable[[], bool] | None = None,
-) -> list[Path]:
-    """Find app leftovers with app scanner; app-owned data excluded here."""
-    roots = paths.all_roots(include_system)
-    cands = self_candidates(install, owned_before or [])
-    found = scanner.find_leftovers(
-        cands, roots, deep=deep, max_results=max_results, max_depth=max_depth, should_stop=should_stop
-    )
-    out: list[Path] = []
-    seen: set[str] = set()
-    # ownership snapshot of currently installed packages
-    try:
-        installed = pacman.installed_packages()
-    except Exception:
-        installed = set()
-    try:
-        pacman.prefetch_owner_cache([str(p) for p in found])
-    except Exception:
-        pass
-    for p in found:
-        key = str(p)
-        if key in seen:
-            continue
-        # app-owned data is handled separately, raw, at the end
-        if _is_app_owned(p):
-            continue
-        # require exact app-owned name; never remove unrelated `package-purger-*`
-        if not _name_is_app_leftover(p):
-            continue
-        # never delete a path owned by another installed package
-        try:
-            owner = pacman.other_owner(key)
-        except Exception:
-            owner = None
-        if (
-            owner is not None
-            and owner in installed
-            and candidates.norm(owner)
-            not in {candidates.norm(APP_PACKAGE_NAME), candidates.norm(GUI_PACKAGE_NAME), PY_PACKAGE_NAME.lower()}
-        ):
-            continue
-        seen.add(key)
-        out.append(p)
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -883,7 +743,6 @@ class SelfUninstallResult:
     ok: bool
     kind: str
     removed_packages: list[str] = field(default_factory=list)
-    removed_leftovers: list[Path] = field(default_factory=list)
     removed_app_data: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     dry_run: bool = False
@@ -893,7 +752,6 @@ class SelfUninstallResult:
         bits = [
             f"kind={self.kind}",
             f"packages={len(self.removed_packages)}",
-            f"leftovers={len(self.removed_leftovers)}",
             f"app_data={len(self.removed_app_data)}",
         ]
         if self.errors:
@@ -903,27 +761,20 @@ class SelfUninstallResult:
 
 def run_self_uninstall(
     *,
-    remove_leftovers: bool = False,
     delete_appimage: bool = False,
     remove_orphans: bool = False,
-    include_system: bool = True,
-    deep: bool = False,
-    trash: bool = False,
     snapshot: bool = False,
     snapshot_manager: str | None = None,
     sudo_password: str | None = None,
     dry_run: bool = False,
-    max_results: int = 200,
-    max_depth: int = 3,
-    should_stop: Callable[[], bool] | None = None,
     log: LogFn = print,
     logger=None,
 ) -> SelfUninstallResult:
     """Execute self-uninstall. Caller MUST have obtained explicit confirmation.
 
-    Ordering: snapshot -> capture owned-before -> stop-ordering -> remove app
-    -> clear caches -> leftovers -> app-owned data LAST -> disable journal
-    before app-data removal -> scrub privilege scratch.
+    Ordering: snapshot -> remove app -> clear caches -> app-owned data LAST
+    -> disable journal before app-data removal -> scrub privilege scratch.
+    Optional scanner leftovers are intentionally not removed.
     """
     logger = logger or _LOGGER
     log = log or print
@@ -931,18 +782,15 @@ def run_self_uninstall(
     result = SelfUninstallResult(ok=False, kind=install.kind, dry_run=dry_run)
 
     if install.kind == "unknown":
-        log("could not detect installation type; will only clean app-owned data + leftovers")
+        log("could not detect installation type; will only clean app-owned data")
 
     log_action(
         "self_uninstall",
         kind=install.kind,
         packages=install.packages,
-        remove_leftovers=remove_leftovers,
         delete_appimage=delete_appimage,
         dry_run=dry_run,
     )
-
-    operation_id = journal._op_id()  # noqa: SLF001 - reuse op id scheme
 
     snap_journal = None
     try:
@@ -963,10 +811,7 @@ def run_self_uninstall(
                     "python3 -m package_purger self-uninstall", dry_run=True, manager=snapshot_manager, log=log
                 )
 
-            # 2. capture package-owned files BEFORE uninstall
-            owned_before = capture_owned_before(install)
-
-            # 3. uninstall the application itself
+            # 2. uninstall the application itself
             removed_pkgs, pkg_errors = remove_application(
                 install,
                 dry_run,
@@ -996,56 +841,7 @@ def run_self_uninstall(
                 except Exception:
                     pass
 
-            # 5. optional leftovers, app's own scanner + purger
-            leftover_paths: list[Path] = []
-            if remove_leftovers:
-                leftover_paths = collect_leftovers(
-                    install,
-                    include_system=include_system,
-                    deep=deep,
-                    max_results=max_results,
-                    max_depth=max_depth,
-                    owned_before=owned_before,
-                    should_stop=should_stop,
-                )
-                log(f"leftovers found: {len(leftover_paths)}")
-                for p in leftover_paths:
-                    log(f"  {p} ({paths.size_label(p)})")
-                sizes = [paths.estimate_size(p) for p in leftover_paths]
-                total = sum(s for s, _ in sizes)
-                suffix = "" if all(c for _, c in sizes) else "+"
-                if leftover_paths:
-                    log(f"leftover estimate: {paths.format_size(total)}{suffix}")
-                for p in leftover_paths:
-                    if should_stop is not None and should_stop():
-                        log("stopped")
-                        break
-                    if dry_run:
-                        ok, msg = purger.delete_path(
-                            p,
-                            dry_run=True,
-                            owner_pkg=APP_PACKAGE_NAME,
-                            trash=trash,
-                            snapshot=snap_journal,
-                            operation_id=operation_id,
-                        )
-                    else:
-                        ok, msg = purger.delete_path(
-                            p,
-                            dry_run=False,
-                            owner_pkg=APP_PACKAGE_NAME,
-                            trash=trash,
-                            snapshot=snap_journal,
-                            operation_id=operation_id,
-                        )
-                    log(f"  {p}: {msg}")
-                    if ok and not dry_run:
-                        result.removed_leftovers.append(p)
-                    elif not ok:
-                        result.errors.append(f"leftover {p}: {msg}")
-                        log_error(msg, context="self_uninstall.leftover", path=str(p))
-
-            # 6. app-owned data LAST; stop journaling + logging first so
+            # 5. app-owned data LAST; stop journaling + logging first so
             # nothing re-creates `~/.local/share/package-purger`.
             if not dry_run:
                 try:
