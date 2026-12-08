@@ -17,7 +17,7 @@ from urllib.parse import quote, unquote
 
 from . import paths
 from . import text as ui_text
-from .logging import get_logger, log_error
+from .log_setup import get_logger, log_error
 from .privilege import env_for_cmd, sudo_prefix
 
 _LOGGER = get_logger("trash")
@@ -642,9 +642,8 @@ def restore_trashed(
                 bak.chmod(0o700)
             except OSError:
                 pass
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "restore_trashed", _exc)
     try:
         tp.parent.mkdir(parents=True, exist_ok=True)
     except OSError:

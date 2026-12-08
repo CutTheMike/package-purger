@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from . import candidates, pacman, paths
-from .logging import get_logger
+from .log_setup import get_logger
 
 _LOGGER = get_logger("scanner")
 
@@ -281,8 +281,8 @@ def scan_removed(
         filtered = []
         try:
             pacman.prefetch_owner_cache([str(p) for p in leftovers])
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "scan_removed", _exc)
         for pth in leftovers:
             owner = pacman.other_owner(str(pth))
             if owner is not None and owner in installed and owner != name:
@@ -360,8 +360,8 @@ def scan_removed_appimages(include_system: bool = True, should_stop=None) -> dic
         try:
             if base_path.exists() and appimage.is_appimage_file(base_path):
                 return
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_add", _exc)
         result.setdefault(base, []).append(path)
 
     for root in roots:

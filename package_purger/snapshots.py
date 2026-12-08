@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .logging import get_logger, log_error
+from .log_setup import get_logger, log_error
 from .privilege import env_for_cmd, sudo_prefix
 from .paths import is_protected, is_within_allowed, all_roots
 
@@ -123,8 +123,8 @@ def _privileged() -> bool:
             cp = subprocess.run(["sudo", "-n", "true"], check=False, capture_output=True, timeout=5)
             if cp.returncode == 0:
                 return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_privileged", _exc)
     return False
 
 
@@ -215,8 +215,8 @@ def _run_root(
         cp_sudo = _run(alt_sudo, capture=capture)
         if cp_sudo.returncode == 0:
             return cp_sudo
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_run_root", _exc)
     # pkexec (polkit) fallback
     if _which("pkexec"):
         try:
@@ -224,8 +224,8 @@ def _run_root(
             cp2 = _run(alt, capture=capture)
             if cp2.returncode == 0:
                 return cp2
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_run_root", _exc)
     return cp
 
 
@@ -497,8 +497,8 @@ def _timeshift_snapshot_base_dir() -> list[Path]:
             mp = Path(m)
             for sub in ("timeshift-btrfs/snapshots", "timeshift/snapshots", "snapshots", "timeshift-btrfs", ""):
                 dirs.append(mp / sub if sub else mp)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_timeshift_snapshot_base_dir", _exc)
     # also scan mounted backups from /proc/self/mounts
     try:
         with open("/proc/self/mounts", "r", encoding="utf-8", errors="replace") as fh:
@@ -521,8 +521,8 @@ def _timeshift_snapshot_base_dir() -> list[Path]:
                 if isinstance(v, str) and v.startswith("/"):
                     dirs.append(Path(v) / "timeshift" / "snapshots")
                     dirs.append(Path(v) / "snapshots")
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_timeshift_snapshot_base_dir", _exc)
     # dedup
     out, seen = [], set()
     for d in dirs:
@@ -544,8 +544,8 @@ def _path_exists(p: Path) -> bool:
             return True
         if _run_root(["test", "-L", str(p)]).returncode == 0:
             return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_path_exists", _exc)
     return False
 
 
@@ -670,8 +670,8 @@ def _fs_type_for(path: Path) -> str | None:
             best = None
         if best:
             return best[1]
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_fs_type_for", _exc)
     try:
         cp = subprocess.run(
             ["findmnt", "-no", "FSTYPE", "--target", str(path)], check=False, capture_output=True, text=True, timeout=5
@@ -679,8 +679,8 @@ def _fs_type_for(path: Path) -> str | None:
         out = (cp.stdout or "").strip()
         if cp.returncode == 0 and out:
             return out.splitlines()[0].strip()
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_fs_type_for", _exc)
     return None
 
 
@@ -703,8 +703,8 @@ def _delete_snapshot(snap: Snapshot) -> bool:
             return _run_root(["snapper", "-c", cfg, "delete", snap.id]).returncode == 0
         if snap.manager == "timeshift":
             return _run_root(["timeshift", "--delete", "--snapshot", snap.id]).returncode == 0
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_delete_snapshot", _exc)
     return False
 
 

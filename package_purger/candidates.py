@@ -213,8 +213,8 @@ def candidates_for_removed(name: str) -> set[str]:
             if base.endswith(".desktop"):
                 cands.add(base[:-8])
         cands |= desktop_aliases_from_files(files)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "candidates_for_removed", _exc)
     filtered = {c for c in cands if norm(c) not in DANGEROUS}
     # Keep the exact requested name even when short; drop short derived names.
     return {c for c in filtered if c == name or len(norm(c)) >= 3}

@@ -29,7 +29,7 @@ import sys
 
 from . import appimage, operations, os_detect, pacman, snapshots, trash, journal, paths
 from . import text as ui_text
-from .logging import setup_logging, get_logger, log_action, install_excepthook, tail_log, clear_log, get_log_file
+from .log_setup import setup_logging, get_logger, log_action, install_excepthook, tail_log, clear_log, get_log_file
 
 
 def confirm(prompt: str) -> bool:
@@ -586,8 +586,8 @@ def cmd_recover(args) -> int:
         from .config import gui_settings
 
         restore_system_paths = restore_system_paths or bool(gui_settings().get("restore_system_paths", False))
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "cmd_recover", _exc)
     # restore_overwrite policy
     replace = bool(getattr(args, "replace", False))
     _ow = "ask"
@@ -713,9 +713,8 @@ def cmd_recover(args) -> int:
             if not dry:
                 try:
                     journal.record_restore(src, [target], mode, ok, msg, operation_id=e.get("operation_id"))
-                except Exception:
-                    pass
-
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "cmd_recover", _exc)
         if getattr(args, "json", False):
             print(json.dumps([{"path": p, "ok": ok, "message": msg} for p, ok, msg in all_results], indent=2))
         else:

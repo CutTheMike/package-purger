@@ -1,10 +1,16 @@
-"""Pacman integration helpers (now a multi-distro package-manager shim)."""
+"""Compatibility shim for historical ``package_purger.pacman`` imports.
+
+The implementation lives in :mod:`package_purger.pkgman`.  This module re-exports
+the public names instead of rebinding ``sys.modules``, so existing
+``from package_purger import pacman`` callers keep working unchanged.
+"""
 
 from __future__ import annotations
 
-import sys
+from . import pkgman as _pkgman
+from .pkgman import *  # noqa: F401,F403
 
-from . import pkgman
 
-# Make this module an alias of the generic package manager module.
-sys.modules[__name__] = pkgman
+def __getattr__(name: str):
+    # Delegate dynamic attributes (e.g. CRITICAL_PACKAGES) to pkgman.
+    return getattr(_pkgman, name)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import paths, pacman
 from .privilege import env_for_cmd, sudo_prefix
-from .logging import get_logger, log_error
+from .log_setup import get_logger, log_error
 from . import journal
 
 

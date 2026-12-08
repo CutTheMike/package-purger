@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from package_purger import config, privilege
-from package_purger.logging import log_calls
+from package_purger.log_setup import log_calls
 
 
 class AskpassScrubTests(unittest.TestCase):

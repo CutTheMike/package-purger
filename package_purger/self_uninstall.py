@@ -41,7 +41,7 @@ from typing import Callable
 from . import appimage, candidates, journal, operations, os_detect, paths, purger, scanner, snapshots
 from . import pacman
 from . import trash as trash_mod
-from .logging import get_logger, log_action, log_error
+from .log_setup import get_logger, log_action, log_error
 from .privilege import env_for_cmd, privileged
 
 _LOGGER = get_logger("self_uninstall")
@@ -188,8 +188,8 @@ def appimage_files() -> list[Path]:
         try:
             if appimage._protected(rp):  # noqa: SLF001 - reuse app's own guard
                 return
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "add", _exc)
         seen.add(key)
         out.append(rp)
 
@@ -198,8 +198,8 @@ def appimage_files() -> list[Path]:
         try:
             for found in appimage.find_appimages(name):
                 add(found)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "add", _exc)
     # match self-contained builds whose file name lacks "package-purger"
     cur = _current_appimage()
     if cur is not None:
@@ -212,8 +212,8 @@ def _native_packages(pm: str) -> list[str]:
     pkgs: list[str] = []
     try:
         pacman.clear_is_installed_cache()
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_native_packages", _exc)
     try:
         installed = pacman.installed_packages()
     except Exception:
@@ -310,8 +310,8 @@ def _pipx_install() -> str | None:
     try:
         if "pipx" in venv_path.lower() or "pipx" in (prefix or "").lower():
             return APP_PACKAGE_NAME
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_pipx_install", _exc)
     return None
 
 
@@ -472,8 +472,8 @@ def app_data_paths() -> list[Path]:
         try:
             if paths.is_protected(p):
                 continue
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "app_data_paths", _exc)
         clean.append(p)
     return clean
 
@@ -521,8 +521,8 @@ def self_candidates(install: SelfInstall, owned_before: list[str]) -> set[str]:
             cands |= candidates.simple_candidates(name)
             cands |= candidates.expand(name)
             cands |= candidates.candidates_for_removed(name)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "self_candidates", _exc)
         cands.add(name)
     # package-owned metadata captured *before* removal
     for owned in owned_before:
@@ -531,8 +531,8 @@ def self_candidates(install: SelfInstall, owned_before: list[str]) -> set[str]:
         if base and len(candidates.norm(base)) >= 2 and candidates.norm(base) not in candidates.DANGEROUS:
             try:
                 cands |= candidates.expand(base)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "self_candidates", _exc)
     return {
         c
         for c in cands
@@ -563,12 +563,12 @@ def capture_owned_before(install: SelfInstall) -> list[str]:
         for name in install.packages:
             try:
                 owned.extend(pacman.package_files(name) or [])
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "capture_owned_before", _exc)
             try:
                 owned.extend(pacman.owned_paths(name) or [])
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "capture_owned_before", _exc)
     return owned
 
 
@@ -597,8 +597,8 @@ def collect_leftovers(
         installed = set()
     try:
         pacman.prefetch_owner_cache([str(p) for p in found])
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "collect_leftovers", _exc)
     for p in found:
         key = str(p)
         if key in seen:
@@ -739,8 +739,8 @@ def remove_application(
                     if appimage._protected(t) or _is_project_path(t):  # noqa: SLF001
                         errors.append(f"refused (protected): {t}")
                         continue
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "remove_application", _exc)
                 if dry_run:
                     log(f"dry-run: remove AppImage {t}")
                     removed.append(str(t))
@@ -770,8 +770,8 @@ def remove_appimage_sidecars(install: SelfInstall, dry_run: bool, log: LogFn) ->
             try:
                 if appimage._protected(side):  # noqa: SLF001
                     continue
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "remove_appimage_sidecars", _exc)
             if dry_run:
                 log(f"dry-run: remove sidecar {side}")
                 removed.append(str(side))
@@ -823,8 +823,8 @@ def _raw_remove(p: Path, log: LogFn) -> bool:
         if paths.is_protected(p):
             log(f"  refused (protected): {p}")
             return False
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_raw_remove", _exc)
     if _is_project_path(p) and not _is_app_artifact(p):
         log(f"  refused (project root): {p}")
         return False
@@ -1016,9 +1016,8 @@ def run_self_uninstall(
             ):
                 try:
                     clear()
-                except Exception:
-                    pass
-
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "run_self_uninstall", _exc)
             # 5. optional scanner leftovers; app-owned data excluded here
             leftover_paths: list[Path] = []
             if remove_leftovers:
@@ -1066,11 +1065,11 @@ def run_self_uninstall(
                 except AttributeError:
                     pass
                 try:
-                    from .logging import shutdown_logging
+                    from .log_setup import shutdown_logging
 
                     shutdown_logging()
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "run_self_uninstall", _exc)
             try:
                 result.removed_app_data.extend(remove_app_data(dry_run, log))
             except Exception as exc:
@@ -1084,16 +1083,16 @@ def run_self_uninstall(
         result.errors.append(str(exc))
         try:
             log_error(exc, context="self_uninstall")
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "run_self_uninstall", _exc)
     finally:
         # scrub transient sudo askpass + private tmp; never touches app data
         try:
             from . import privilege
 
             privilege._cleanup_all()  # noqa: SLF001
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "run_self_uninstall", _exc)
         # do NOT re-enable journal into a tree we just removed
 
     result.ok = not result.errors

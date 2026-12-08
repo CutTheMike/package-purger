@@ -23,7 +23,7 @@ from . import flatpak
 from . import config as app_config
 from . import mtp
 from .privilege import privileged, child_env
-from .logging import setup_logging, get_logger, install_excepthook, get_log_dir, get_log_file
+from .log_setup import setup_logging, get_logger, install_excepthook, get_log_dir, get_log_file
 
 
 THEME_SYSTEM = "system"
@@ -325,10 +325,8 @@ def install_icons() -> None:
         existing = [p for p in (theme.get_search_path() or []) if p not in extra]
         # always keep bundled dir first, plus XDG/system dirs already present
         theme.set_search_path([*extra, *existing])
-    except Exception:
-        pass
-
-
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "install_icons", _exc)
 def install_wm_class() -> None:
     """Set WM_CLASS on X11 so desktops match the window to its .desktop entry."""
     display = Gdk.Display.get_default()
@@ -351,23 +349,21 @@ def install_wm_class() -> None:
         func.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
         func.restype = None
         func(ptr, WM_CLASS.encode())
-    except Exception:
-        pass
-
-
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "install_wm_class", _exc)
 class PackagePurgerApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id=app_icons.APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
         try:
             GLib.set_prgname(app_icons.WM_INSTANCE)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
         app_icons.set_process_name(app_icons.WM_INSTANCE)
         # Automatic icon setup; best-effort, never blocks startup.
         try:
             app_icons.ensure_user_install()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
         install_icons()
         install_wm_class()
         Gtk.Window.set_default_icon_name(app_icons.ICON_NAME)
@@ -385,8 +381,8 @@ class PackagePurgerApp(Adw.Application):
         win = PackagePurgerWindow(application=app)
         try:
             win.set_icon_name(app_icons.ICON_NAME)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "on_activate", _exc)
         win.present()
 
 
@@ -575,10 +571,8 @@ def _apply_about_header_css() -> None:
         provider = Gtk.CssProvider()
         provider.load_from_string(_ABOUT_HEADER_CSS)
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    except Exception:
-        pass
-
-
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_apply_about_header_css", _exc)
 def _asset_path(name: str):
     """Find a bundled asset (packaged data first, then repo assets)."""
     return app_icons.asset_path(name)
@@ -600,21 +594,21 @@ def _open_uri(url, parent=None) -> bool:
     try:
         Gtk.show_uri(parent, url, Gdk.CURRENT_TIME)
         return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_open_uri", _exc)
     # 3. GIO: launch default handler for the URI scheme.
     try:
         if Gio.AppInfo.launch_default_for_uri(url, None):
             return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_open_uri", _exc)
     # 4. GTK async URI launcher.
     try:
         launcher = Gtk.UriLauncher.new(url)
         launcher.launch(parent, None, None)
         return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_open_uri", _exc)
     return False
 
 
@@ -645,8 +639,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         try:
             paths.set_extra_protected_paths(self.gui_settings.get("extra_protected_paths", []))
             paths.set_relax_systemd_units(bool(self.gui_settings.get("relax_systemd_units", False)))
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
         self.set_default_size(
             int(self.gui_settings.get("window_width", 1180)),
             int(self.gui_settings.get("window_height", 760)),
@@ -724,8 +718,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self.stack.connect("notify::visible-child-name", self._on_tab_changed)
         try:
             self._apply_theme()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
         try:
             Adw.StyleManager.get_default().connect(
                 "notify::dark",
@@ -735,8 +729,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     else None
                 ),
             )
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
         self._wire_entry_shortcuts()
         self._wire_gui_settings()
         self._apply_gui_settings_to_ui()
@@ -761,9 +755,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # restore remembered tabs only after lists are built.
         try:
             self._apply_remembered_tab()
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "__init__", _exc)
     # ---------- helpers ----------
 
     def _build_output_panel(self):
@@ -843,8 +836,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             rect.width = 1
             rect.height = 1
             popover.set_pointing_to(rect)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "do_open", _exc)
         widget._path_popover = popover  # keep reference
         popover.popup()
 
@@ -865,17 +858,16 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 launcher = Gtk.FileLauncher.new(Gio.File.new_for_path(str(p)))
                 launcher.open_containing_folder(self, None, None)
                 return
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_open_in_file_manager", _exc)
             subprocess.Popen(
                 ["xdg-open", str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True
             )
         except Exception as exc:
             try:
                 self._append(f"Open in file manager failed: {exc}\n")
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_open_in_file_manager", _exc)
     def _set_button_icon(self, button, icon_name):
         """Prepend a symbolic icon to a button with a label."""
         label_text = button.get_label() or ""
@@ -901,22 +893,22 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         img = Gtk.Image()
         try:
             img.set_pixel_size(px)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_icon_image_for", _exc)
         try:
             img.set_size_request(px, px)
             img.set_hexpand(False)
             img.set_vexpand(False)
             img.set_halign(Gtk.Align.CENTER)
             img.set_valign(Gtk.Align.CENTER)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_icon_image_for", _exc)
         try:
             resolved = icon or self._resolve_package_icon(name, package_type, source_path, include_owned=include_owned)
             if resolved:
                 self._set_image_icon(img, resolved, px)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_icon_image_for", _exc)
         return img
 
     def _set_image_icon(self, img: Gtk.Image, resolved: str, px: int) -> None:
@@ -928,8 +920,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 try:
                     img.set_from_paintable(tex)
                     return
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "_set_image_icon", _exc)
             try:
                 img.set_from_file(resolved)
                 return
@@ -1004,9 +996,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if arrow is not None:
             try:
                 arrow.set_from_icon_name(icon_name)
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_find_arrow", _exc)
     def _add_switch(self, group, attr_name, title, subtitle=None, active=False):
         row = Adw.SwitchRow(title=title)
         if subtitle:
@@ -1116,8 +1107,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 if threading.current_thread() is not threading.main_thread():
                     GLib.idle_add(self.toast_overlay.add_toast, toast)
                     return
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_toast", _exc)
             self.toast_overlay.add_toast(toast)
         return toast
 
@@ -1145,8 +1136,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if app is not None:
                 app.send_notification("operation-finished", notification)
                 return True
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_notify_finished", _exc)
         return False
 
     def _show_banner(self, message, banner_type="error"):
@@ -1491,8 +1482,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             self._show_banner(f"Error: {e}")
             try:
                 get_logger("gui").exception("GUI worker failed: %s", e)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_thread_wrapper", _exc)
         finally:
             GLib.idle_add(self._finish)
 
@@ -1525,24 +1516,24 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _restore_scroll_pos(self, adj, pos):
         try:
             adj.set_value(pos)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_scroll_pos", _exc)
         return False
 
     def _restore_installed_scroll(self):
         try:
             adj = self.installed_scroll.get_vadjustment()
             adj.set_value(getattr(self, "_installed_scroll_pos", adj.get_value()))
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_installed_scroll", _exc)
         return False
 
     def _restore_appimage_scroll(self):
         try:
             adj = self.appimage_scroll.get_vadjustment()
             adj.set_value(getattr(self, "_appimage_scroll_pos", adj.get_value()))
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_appimage_scroll", _exc)
         return False
 
     def _ask_password(self, callback):
@@ -1562,8 +1553,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             pwd = entry.get_text() if response == "ok" else None
             try:
                 entry.set_text("")  # do not leave sudo password in the widget
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "on_response", _exc)
             callback(pwd)
 
         dialog.connect("response", on_response)
@@ -1816,8 +1807,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if obj is None:
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_purge_bind", _exc)
             return
         if isinstance(obj, PurgeGroup):
             # per-group header check + dropdown header
@@ -1833,8 +1824,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             # no icon on rows under the expander; header carries it
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_purge_bind", _exc)
             label.set_text(obj.label)
             label.set_tooltip_text(getattr(obj, "tooltip", "") or obj.label)
             check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select {obj.label}"])
@@ -1853,17 +1844,16 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             img.set_size_request(px, px)
             try:
                 img.set_from_paintable(None)  # clear recycled cell
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_set_purge_row_icon", _exc)
             resolved = self._purge_row_icon(obj)
             if resolved:
                 self._set_image_icon(img, resolved, px)
         except Exception:
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_set_purge_row_icon", _exc)
     def _purge_row_icon(self, obj):
         """Resolve icon for a PurgeGroup header or PurgeRowItem. Never raises."""
         try:
@@ -1960,9 +1950,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._schedule_purge_rebuild()
         try:
             self.purge_list.queue_draw()
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_purge_toggle", _exc)
     def _purge_complete_message(self) -> str:
         message = "Purge complete"
         space_summary = getattr(self, "_purge_space_summary", "")
@@ -2022,23 +2011,23 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._purge_update_select_button()
         try:
             self._leftovers_update_select_button()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_purge_clear_deleted", _exc)
         try:
             self._installed_update_select_button()
             self._installed_filter_changed()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_purge_clear_deleted", _exc)
         try:
             self._appimage_update_select_button()
             self._appimage_filter_changed()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_purge_clear_deleted", _exc)
         try:
             if hasattr(self, "leftovers_status"):
                 self.leftovers_status.set_text(ui_text.found_line(self.leftovers_store.get_n_items(), "leftover"))
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_purge_clear_deleted", _exc)
         n = self.purge_store.get_n_items()
         self.purge_status.set_text(ui_text.sentence(f"{ui_text.count(n, 'item')} to review") if n else "")
         self._update_empty_state("purge")
@@ -2295,19 +2284,19 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         try:
             if pacman.is_installed(name):
                 return True
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_package_exists", _exc)
         try:
             if self._flatpak_installed(name):
                 return True
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_package_exists", _exc)
         # `purge` supports uninstalled packages (leftovers) + AppImages.
         try:
             if appimage.find_appimages(name):
                 return True
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_package_exists", _exc)
         # not rejected: purge can target uninstalled names for leftover cleanup
         return True
 
@@ -2680,9 +2669,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 critical = sorted(name for name in pkgs if name in pacman.CRITICAL_PACKAGES)
                 if critical:
                     msg += "\nCritical packages selected: " + ", ".join(critical)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_confirm_delete", _exc)
         def start(password):
             self._start_purge_delete(pkgs, leftovers, opts, password, snapshot)
 
@@ -2756,12 +2744,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 summary = "Dry run complete" + ("" if rc == 0 else f" (exit {rc})")
                 try:
                     self._toast(summary)
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "progress", _exc)
                 try:
                     self._notify_finished(summary)
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "progress", _exc)
             if not dry and rc == 0:
                 deleted = [str(p) for p in leftovers] + list(pkgs)
                 GLib.idle_add(self._purge_clear_deleted, deleted)
@@ -3046,16 +3034,15 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             # clear previous (cells are recycled)
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_installed_name_bind", _exc)
             if resolved:
                 self._set_image_icon(img, resolved, self.PKG_ICON_SIZE)
         except Exception:
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_installed_name_bind", _exc)
     def _installed_text_bind(self, factory, list_item, prop):
         item = list_item.get_item()
         label = list_item.get_child()
@@ -3237,13 +3224,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if getattr(self, "_installed_pacman_supported", False):
                 try:
                     details.extend(pacman.installed_details(should_stop=self._stop_event.is_set))
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "target", _exc)
             # Flatpak apps reuse same Installed -> Purge workflow; app-id is name.
             try:
                 details.extend(flatpak.installed_details(should_stop=self._stop_event.is_set))
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "target", _exc)
             try:
                 orphans = set(pacman.orphans())
             except Exception:
@@ -3749,9 +3736,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             item = getattr(cb, "_item", None)
             if item is not None:
                 item.selected = bool(cb.get_active())
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_recovery_path_toggled", _exc)
     def _recovery_restorable_cb_setup(self, factory, list_item):
         label = Gtk.Label()
         label.set_halign(Gtk.Align.START)
@@ -3842,8 +3828,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 chosen = {it.path for it in self.recovery_paths_store if it.selected}
                 # P1-G1: empty per-path selection restores NOTHING, not everything.
                 paths = [p for p in paths if p in chosen]
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_paths_for_entry", _exc)
         # C20: honor persisted restore_system_paths; default user-paths only.
         if not app_config.gui_settings().get("restore_system_paths", False):
             paths = [p for p in paths if self._is_user_path(p)]
@@ -3861,8 +3847,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         try:
             GLib.idle_add(self.recovery_progress_bar.set_visible, True)
             GLib.idle_add(self.recovery_progress_bar.pulse)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
         if snapshot and snapshot.get("id"):
             # snapshot restore takes precedence (C17/C20)
             snap_obj = snapshots.Snapshot(
@@ -3924,20 +3910,19 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 journal.record_restore(
                     src, [p for p, _, _ in results], mode, all(ok for _, ok, _ in results), "gui restore"
                 )
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
         if not dry_run:
             try:
                 self._toast(
                     "Restore complete." if (results and all(ok for _, ok, _ in results)) else "Restore had failures."
                 )
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
         try:
             GLib.idle_add(self.recovery_progress_bar.set_visible, False)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
     def _on_recovery_restore_selected(self, *_args):
         item = self._recovery_selected_entry
         if item is None:
@@ -3962,14 +3947,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._restore_cancel = threading.Event()
         try:
             self._stop_event.clear()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_async", _exc)
         try:
             self.recovery_progress_bar.set_visible(True)
             self.recovery_cancel_btn.set_sensitive(True)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_async", _exc)
         def worker():
             try:
                 callback()
@@ -3982,8 +3966,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                         self.recovery_progress_bar.set_visible(False)
                         self.recovery_cancel_btn.set_sensitive(False)
                         self._refresh_recovery()
-                    except Exception:
-                        pass
+                    except Exception as _exc:
+                        get_logger(__name__).debug("%s: %s", "done", _exc)
                     return False
 
                 GLib.idle_add(done)
@@ -4002,9 +3986,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             pass
         try:
             self._toast("Cancelling restore…")
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_recovery_cancel", _exc)
     def _on_recovery_restore_all(self, *_args):
         # C20 + UX: restore every (filtered) entry, after confirmation + preview.
         items = [self.recovery_store.get_item(i) for i in range(self.recovery_store.get_n_items())]
@@ -4035,9 +4018,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         try:
             self._recovery_filter_query = entry.get_text()
             self.recovery_filter.changed(Gtk.FilterChange.DIFFERENT)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_recovery_filter_changed", _exc)
     def _update_recovery_capability(self):
         try:
             cap = snapshots.snapshot_support()
@@ -4180,8 +4162,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         group = self.system_info_group
         try:
             page.remove(group)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_build_system_info_group", _exc)
         return group
 
     def _build_system_info_page(self):
@@ -4434,8 +4416,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # don't leave plaintext password in the field; blank keeps current hash
         try:
             row.set_text("")
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_mtp_password", _exc)
         self._refresh_mtp_curl()
 
     def _set_mtp_status(self, text):
@@ -4495,8 +4477,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         try:
             settings = app_config.mtp_settings()
             app_config.save_mtp_settings(bound_port, settings["username"], None)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_mtp_port_changed", _exc)
         self._set_mtp_status(f"Listening on http://127.0.0.1:{bound_port}")
         self._start_mtp_watchdog()
         self._refresh_mtp_curl()
@@ -4510,8 +4492,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if getattr(self, "_mtp_watchdog_id", None) is not None:
             try:
                 GLib.source_remove(self._mtp_watchdog_id)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_stop_mtp_watchdog", _exc)
             self._mtp_watchdog_id = None
 
     def _mtp_watchdog_tick(self):
@@ -4565,8 +4547,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if distro_id:
                 for n in (f"distributor-logo-{distro_id}", f"start-here-{distro_id}", f"{distro_id}-logo", distro_id):
                     candidates.append(n)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_resolve_distro_icon", _exc)
         if not candidates:
             candidates = ["computer-symbolic"]
         # resolve against icon theme if possible
@@ -4575,8 +4557,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             for c in candidates:
                 if theme.has_icon(c):
                     return c
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_resolve_distro_icon", _exc)
         return candidates[0]
 
     def _setup_appimage_list(self):
@@ -4727,8 +4709,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             img.set_size_request(px, px)
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_appimage_name_bind", _exc)
             resolved = explicit or self._resolve_package_icon(name, "appimage", src or None, include_owned=False)
             if not resolved and src:
                 resolved = src if _is_supported_image_file(src) else resolved
@@ -4737,9 +4719,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         except Exception:
             try:
                 img.set_from_paintable(None)
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_appimage_name_bind", _exc)
     def _appimage_text_setup(self, factory, list_item):
         label = Gtk.Label()
         label.set_halign(Gtk.Align.START)
@@ -4811,8 +4792,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             # pure icon discovery off the main thread (sibling files, .DirIcon extraction, ...)
             try:
                 pkg_icons.appimage_icon_candidates.cache_clear()
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "target", _exc)
             icons = {}
             for p in apps:
                 try:
@@ -5194,8 +5175,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if self._pulse_id is not None:
             try:
                 GLib.source_remove(self._pulse_id)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_set_progress", _exc)
             self._pulse_id = None
         if pb is not None:
             pb.set_visible(True)
@@ -5345,8 +5326,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         query = ""
         try:
             query = self.settings_search.get_text().strip().lower()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
         names = (
             "appearance",
             "behavior",
@@ -5367,8 +5348,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             try:
                 page = stack.get_page(child)
                 title = page.get_title() or name
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
             haystack = " ".join((name, str(title), self._settings_widget_text(child))).lower()
             child.set_visible(not query or query in haystack)
 
@@ -5379,8 +5360,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 value = getattr(widget, method_name)()
                 if value:
                     parts.append(str(value))
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_settings_widget_text", _exc)
         child = widget.get_first_child() if widget is not None else None
         while child is not None:
             parts.append(self._settings_widget_text(child))
@@ -5406,9 +5387,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 pg = stack.get_page(child)
                 if pg is not None and hasattr(pg, "set_icon_name"):
                     pg.set_icon_name(icon)
-            except Exception:
-                pass
-
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_add_settings_subtab", _exc)
     def _build_preferences_pages(self, settings, container):
         """Organized Settings tab; ordered groups per docs/gui-settings-draft.md:
 
@@ -5928,8 +5908,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 logo_button.connect("clicked", lambda *_: self._open_link(PACKAGE_GITHUB_URL))
                 logo_row.set_child(logo_button)
                 about_header.add(logo_row)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_on_custom_accent_changed", _exc)
         about.add(about_header)
         _apply_about_header_css()
 
@@ -6089,8 +6069,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         button.set_tooltip_text("Support me on Ko-fi")
         try:
             button.update_property([Gtk.AccessibleProperty.LABEL], ["Support me on Ko-fi"])
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_build_kofi_button", _exc)
         kofi_path = _asset_path("ko-fi-button.svg")
         if kofi_path is not None:
             try:
@@ -6167,16 +6147,14 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         """Apply persisted user protected paths to the safety checks."""
         try:
             paths.set_extra_protected_paths(self._user_protected_paths())
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_sync_extra_protected_paths", _exc)
     def _sync_relax_systemd(self):
         """Apply persisted systemd relaxation to the safety checks."""
         try:
             paths.set_relax_systemd_units(bool(app_config.gui_settings().get("relax_systemd_units", False)))
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_sync_relax_systemd", _exc)
     def _apply_relax_systemd(self, enabled):
         """Persist systemd relaxation and apply it to the safety checks."""
         enabled = bool(enabled)
@@ -6231,8 +6209,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self.gui_settings = app_config.save_gui_settings({"extra_protected_paths": cleaned})
         try:
             paths.set_extra_protected_paths(cleaned)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_apply_extra_protected_paths", _exc)
         return cleaned
 
     def _add_user_protected_path(self, raw):
@@ -6256,8 +6234,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if add_row is not None:
             try:
                 add_row.set_text("")
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_add_user_protected_path", _exc)
         self._refresh_user_protected_rows()
         self._toast(f"Protected: {normalized}")
 
@@ -6275,15 +6253,15 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         for row in getattr(self, "_user_protected_rows", []):
             try:
                 group.remove(row)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_refresh_user_protected_rows", _exc)
         self._user_protected_rows = []
         add_row = getattr(self, "_user_protected_add_row", None)
         if add_row is not None:
             try:
                 group.remove(add_row)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_refresh_user_protected_rows", _exc)
         user_paths = self._user_protected_paths()
         if user_paths:
             for user_path in user_paths:
@@ -6315,9 +6293,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                         folder_path = folder.get_path()
                         if folder_path:
                             entry.set_text(folder_path)
-                except Exception:
-                    pass
-
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "chosen", _exc)
             dialog.select_folder(self, None, chosen)
         except Exception:
             # Fallback for GTK builds without FileDialog and for headless tests.
@@ -6345,8 +6322,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             self._append(f"Auto-empty trash older than {days} days: {msg}\n")
             try:
                 self._toast(f"Trash auto-emptied (>{days} days).")
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_apply_trash_retention", _exc)
         except (OSError, RuntimeError, ValueError):
             pass
 
@@ -6556,8 +6533,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if provider is not None and display is not None:
             try:
                 Gtk.StyleContext.remove_provider_for_display(display, provider)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_apply_theme", _exc)
         self._css_provider = None
         # single theme name; variant chosen by color mode (dark/light).
         # 'theme' wins; fall back to legacy dark_theme/light_theme keys.
@@ -6636,8 +6613,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         if old_provider is not None and display is not None:
             try:
                 Gtk.StyleContext.remove_provider_for_display(display, old_provider)
-            except Exception:
-                pass
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_apply_accessibility", _exc)
         self._settings_css_provider = None
         if display is not None and css:
             provider = Gtk.CssProvider()
@@ -6658,9 +6635,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     gtk_settings.set_property("gtk-enable-animations", True)
                 else:
                     gtk_settings.set_property("gtk-enable-animations", self._original_animations)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_apply_accessibility", _exc)
     def _clear_settings_container(self, container):
         child = container.get_first_child()
         while child is not None:
@@ -6900,8 +6876,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 if value == THEME_SYSTEM_LABEL:
                     return THEME_SYSTEM
                 return value
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_combo_row_string", _exc)
         return default
 
     def _set_combo_row_string(self, row, value):
@@ -6979,8 +6955,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                     if not rgba.parse(settings.get("custom_accent_color", "#3584e4") or "#3584e4"):
                         rgba.parse("#3584e4")
                     accent_color_btn.set_rgba(rgba)
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "_apply_gui_settings_to_ui", _exc)
             remember_row = getattr(self, "settings_remember_row", None)
             if remember_row is not None:
                 remember_row.set_active(bool(settings.get("remember_window", True)))
@@ -7008,12 +6984,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # Apply side effects after releasing the re-entrancy guard.
         try:
             self._apply_theme()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_apply_gui_settings_to_ui", _exc)
         try:
             self._apply_mtp()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_apply_gui_settings_to_ui", _exc)
         self._apply_logging()
         self._apply_snapshot_sensitivity()
 
@@ -7099,8 +7075,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 self._toast("Journal cleared.")
                 try:
                     self._refresh_recovery()
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    get_logger(__name__).debug("%s: %s", "clear", _exc)
             except Exception as exc:
                 self._on_error(f"Could not clear journal: {exc}")
 
@@ -7181,9 +7157,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 settings["window_height"] = h
         try:
             self.gui_settings = app_config.save_gui_settings(settings)
-        except Exception:
-            pass
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_save_window_state", _exc)
     def _on_remember_window(self, remember: bool):
         remember = bool(remember)
         self.gui_settings = app_config.save_gui_settings({"remember_window": remember})
@@ -7362,8 +7337,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         """Success only closes; failure keeps app open + reports."""
         try:
             self._set_running(False)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_self_uninstall_finished", _exc)
         if not result.ok:
             msg = "Uninstall did not fully complete. See output.\n" + "\n".join(result.errors[:10])
             self._on_error(msg)
@@ -7372,8 +7347,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         # success confirmation popup, then close
         try:
             self.mtp.stop()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_on_self_uninstall_finished", _exc)
         dialog = Adw.AlertDialog(
             heading="Uninstall complete",
             body=(
@@ -7393,8 +7368,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _quit_after_self_uninstall(self):
         try:
             self.mtp.stop()
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_quit_after_self_uninstall", _exc)
         # `PackagePurgerWindow` has no `quit`; quit the Gtk application.
         app = None
         try:
@@ -7405,28 +7380,26 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if app is not None:
                 app.quit()
                 return
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_quit_after_self_uninstall", _exc)
         try:
             self.close()  # fallback
-        except Exception:
-            pass
-
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_quit_after_self_uninstall", _exc)
 def _show_unsupported(app):
     # Unsupported distros still get correct app icon (no silent icon loss).
     try:
         app_icons.ensure_user_install()
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_show_unsupported", _exc)
     install_icons()
     install_wm_class()
     Gtk.Window.set_default_icon_name(app_icons.ICON_NAME)
     win = Adw.ApplicationWindow(application=app)
     try:
         win.set_icon_name(app_icons.ICON_NAME)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_show_unsupported", _exc)
     win.set_title("Package Purger")
     win.set_default_size(560, 360)
     page = Adw.StatusPage(
@@ -7448,8 +7421,8 @@ def main(argv=None) -> int:
         from gi.repository import GLib
 
         GLib.set_prgname(app_icons.WM_INSTANCE)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "main", _exc)
     # process name `python3` -> `package-purger` (GNOME System Monitor Processes/Resources)
     app_icons.set_process_name(app_icons.WM_INSTANCE)
     if not os_detect.is_supported():

@@ -56,8 +56,8 @@ def _detect_appimage() -> dict | None:
         argv0 = sys.argv[0] or ""
         if argv0.lower().endswith(".appimage"):
             return {"method": "AppImage", "detail": str(Path(argv0).resolve())}
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_detect_appimage", _exc)
     return None
 
 
@@ -137,8 +137,8 @@ def _detect_pip() -> dict | None:
             if project_root not in location:
                 version = dist.version or ""
                 return {"method": "Python package (pip)", "detail": version or name}
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_detect_pip", _exc)
     return None
 
 
@@ -147,8 +147,8 @@ def _detect_source_checkout() -> dict | None:
         root = Path(__file__).resolve().parent.parent
         if (root / ".git").exists() or (root / "pyproject.toml").exists():
             return {"method": "Source checkout", "detail": str(root)}
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_detect_source_checkout", _exc)
     return None
 
 

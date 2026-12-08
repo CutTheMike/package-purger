@@ -32,7 +32,7 @@ import tempfile
 import threading
 from contextlib import contextmanager
 
-from .logging import get_logger
+from .log_setup import get_logger
 
 _LOGGER = get_logger("privilege")
 

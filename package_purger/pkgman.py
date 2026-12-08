@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import os_detect
-from .logging import get_logger, log_command, log_error
+from .log_setup import get_logger, log_command, log_error
 from .privilege import env_for_cmd, sudo_prefix
 
 PREFIXES = (
@@ -1002,12 +1002,6 @@ def is_supported() -> bool:
 
 def os_family() -> str:
     return os_detect.os_family()
-
-
-import sys as _sys
-
-for _alias in ("pacman", "pkg", "packages", "package_manager", "pm", "dpkg", "rpm", "apt", "dnf", "zypper", "apk"):
-    _sys.modules.setdefault(f"package_purger.{_alias}", _sys.modules[__name__])
 
 
 def other_owner(path: str) -> str | None:

@@ -196,18 +196,14 @@ def ensure_user_install() -> bool:
 def _copy(src, dst) -> None:
     try:
         shutil.copyfile(str(src), str(dst))
-    except Exception:
-        pass
-
-
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_copy", _exc)
 def _write(path, text: str) -> None:
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
-    except Exception:
-        pass
-
-
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_write", _exc)
 def _system_python() -> str:
     """System python3 with PyGObject/GTK (prefer /usr/bin/python3 over venv)."""
     for c in ("/usr/bin/python3", "/usr/local/bin/python3", shutil.which("python3") or "python3"):
@@ -243,8 +239,8 @@ def _exec_command() -> str:
     try:
         if repo_script.exists():
             return f"{_system_python()} {_desktop_quote(str(repo_script))}"
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_exec_command", _exc)
     # 3. module form with system python3
     return f"{_system_python()} -m package_purger.gui"
 
@@ -271,14 +267,14 @@ def _refresh_caches(icons_root: str, apps_dir: str) -> None:
             subprocess.run(
                 [exe, "-f", "-t", icons_root], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
             )
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
     try:
         exe = shutil.which("update-desktop-database")
         if exe:
             subprocess.run([exe, "-q", apps_dir], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
     # KDE service cache
     for k in ("kbuildsycoca6", "kbuildsycoca5"):
         try:
@@ -286,10 +282,8 @@ def _refresh_caches(icons_root: str, apps_dir: str) -> None:
             if exe:
                 subprocess.run([exe], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 break
-        except Exception:
-            pass
-
-
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
 # Linux process name (/proc/<pid>/comm); GNOME System Monitor "Process" shows this.
 # `python3` -> `package-purger`. Kernel limit 15 chars; "package-purger" is 14.
 PROCESS_NAME = "package-purger"

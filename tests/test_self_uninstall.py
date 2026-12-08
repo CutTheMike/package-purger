@@ -453,7 +453,7 @@ class AppDataTests(_EnvIsolation):
 class LoggingShutdownTests(_EnvIsolation):
     def test_shutdown_logging_no_reopen_after_remove(self):
         import shutil
-        from package_purger import logging as pp_logging
+        from package_purger import log_setup as pp_logging
 
         data = self.home / ".local" / "share" / "package-purger"
         pp_logging.setup_logging(log_dir=data / "logs", force=True)

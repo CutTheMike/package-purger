@@ -261,8 +261,8 @@ def _name_variants(name: str, package_type: str) -> list[str]:
     try:
         for v in sorted(_expand_names(name)):
             add(v)
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "add", _exc)
     if package_type == "flatpak":
         add(name.lower())
     return keys

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import paths
-from .logging import get_logger, log_error
+from .log_setup import get_logger, log_error
 
 _LOGGER = get_logger("appimage")
 

@@ -36,7 +36,8 @@ build = ["build", "wheel", "setuptools>=61"]
 dev = ["pytest", "pyflakes", "ruff", "PyGObject>=3.42", "build", "wheel", "setuptools>=61"]
 
 [tool.setuptools]
-packages = ["package_purger"]
+packages = { find = { include = ["package_purger*"] } }
+license-files = ["LICENSE"]
 
 [tool.setuptools.package-data]
 package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/*.metainfo.xml", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg"]

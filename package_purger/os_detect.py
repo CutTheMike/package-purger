@@ -715,28 +715,6 @@ for _fn_name, _fn in {
     globals()[_fn_name] = _fn
 
 
-_ALIASES = (
-    "system",
-    "os_detection",
-    "platform_detect",
-    "distro",
-    "osinfo",
-    "platform",
-    "os",
-    "detect",
-    "system_os",
-    "os_type",
-    "os_info",
-    "platform_info",
-    "system_info",
-    "linux_detect",
-    "detect_os",
-    "detection",
-)
-for _alias in _ALIASES:
-    sys.modules.setdefault(f"package_purger.{_alias}", sys.modules[__name__])
-
-
 def is_musl() -> bool:
     """Best-effort musl libc detection (Alpine; Phase 2 `musl`).
 
@@ -747,8 +725,8 @@ def is_musl() -> bool:
         name, _ver = platform.libc_ver()
         if name and "musl" in name.lower():
             return True
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "is_musl", _exc)
     for p in (
         "/lib/ld-musl-x86_64.so.1",
         "/lib/ld-musl-aarch64.so.1",

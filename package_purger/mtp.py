@@ -23,7 +23,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from . import config
-from .logging import get_logger
+from .log_setup import get_logger
 from .privilege import _LOCK as _PRIVILEGE_LOCK, child_env
 
 logger = get_logger("mtp")
@@ -33,6 +33,10 @@ MAX_BODY_BYTES = 64 * 1024
 MAX_OUTPUT_CHARS = 200_000
 MAX_NAMES = 50
 RUN_TIMEOUT = 900
+# Per-request timeout for the HTTP bridge (connect/read/write). Bounded so a
+# slow or stuck client cannot pin a worker thread; task execution is still
+# bounded by RUN_TIMEOUT via subprocess timeout.
+REQUEST_TIMEOUT = 30
 LOG_HISTORY = 500
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._+-]{0,127}$")
 
@@ -271,6 +275,15 @@ class MTPHTTPServer(ThreadingHTTPServer):
 class MTPHandler(BaseHTTPRequestHandler):
     server_version = "PackagePurgerMTP/1.0"
     sys_version = ""
+
+    def handle(self) -> None:
+        # Bounds each request: if the client stalls mid-read while holding the
+        # connection, we return instead of pinning the thread forever.
+        try:
+            self.connection.settimeout(REQUEST_TIMEOUT)
+            super().handle()
+        except (TimeoutError, OSError) as exc:
+            logger.debug("request aborted: %s", exc)
 
     def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
         logger.debug("mtp %s - %s", self.address_string(), fmt % args)

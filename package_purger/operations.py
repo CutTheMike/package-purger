@@ -10,7 +10,7 @@ from . import appimage, candidates, pacman, paths, purger, scanner, journal
 from . import flatpak
 from . import text as ui_text
 from .privilege import child_env, privileged
-from .logging import get_logger, log_action, log_error
+from .log_setup import get_logger, log_action, log_error
 
 
 LogFn = Callable[[str], None]
@@ -64,8 +64,8 @@ def _flatpak_remove(
     if not dry_run:
         try:
             journal.record_package_removal(app_id, kind="flatpak", snapshot=snapshot, operation_id=operation_id)
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_flatpak_remove", _exc)
     data_dir = Path.home() / ".var" / "app" / app_id
     if data_dir.exists():
         # `flatpak uninstall --delete-data` normally removes app data; if it
@@ -212,8 +212,8 @@ def remove_packages(
                         journal.record_package_removal(
                             pkg, kind="package", snapshot=snapshot, operation_id=operation_id
                         )
-                    except Exception:
-                        pass
+                    except Exception as _exc:
+                        get_logger(__name__).debug("%s: %s", "remove_packages", _exc)
                 if not ok:
                     rc = 1
             elif _flatpak_installed(pkg):
@@ -241,8 +241,8 @@ def remove_packages(
         filtered = []
         try:
             pacman.prefetch_owner_cache([str(p) for p in final_leftovers])
-        except Exception:
-            pass
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "remove_packages", _exc)
         for pth in final_leftovers:
             owner = pacman.other_owner(str(pth))
             if owner is not None and owner in installed and owner not in other_pkgs:
@@ -292,8 +292,8 @@ def remove_packages(
                                 journal.record_package_removal(
                                     o, kind="orphan", snapshot=snapshot, operation_id=operation_id
                                 )
-                            except Exception:
-                                pass
+                            except Exception as _exc:
+                                get_logger(__name__).debug("%s: %s", "remove_packages", _exc)
                         if not ok:
                             rc = 1
             # Phase 6: Flatpak unused-runtime cleanup (not `--delete-data`).
@@ -308,8 +308,8 @@ def remove_packages(
                             journal.record_package_removal(
                                 "flatpak-unused", kind="flatpak-unused", snapshot=snapshot, operation_id=operation_id
                             )
-                        except Exception:
-                            pass
+                        except Exception as _exc:
+                            get_logger(__name__).debug("%s: %s", "remove_packages", _exc)
                     if not ok:
                         rc = 1
     return rc
@@ -432,8 +432,8 @@ def purge_names(
     filtered = []
     try:
         pacman.prefetch_owner_cache([str(p) for p in all_paths])
-    except Exception:
-        pass
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "purge_names", _exc)
     for pth in all_paths:
         owner = pacman.other_owner(str(pth))
         if owner is not None and owner in installed and owner not in remaining_names:

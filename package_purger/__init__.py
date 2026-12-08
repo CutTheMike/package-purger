@@ -14,8 +14,8 @@ except PackageNotFoundError:
     __version__ = _FALLBACK_VERSION
 
 from . import os_detect as os_detect
-from . import logging as logging
-from .logging import (
+from . import log_setup as log_setup
+from .log_setup import (
     setup_logging,
     get_logger,
     get_log_file,
@@ -39,3 +39,18 @@ from .os_detect import (
     os_info,
     get_os,
 )
+
+
+def __getattr__(name):
+    # Deprecated re-export shim: `package_purger.logging` used to be the
+    # custom logging module. Delegate to log_setup with a deprecation warning.
+    if name == "logging":
+        import warnings
+        from . import log_setup as _ls
+        warnings.warn(
+            "package_purger.logging is deprecated; import log_setup instead",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return _ls
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
