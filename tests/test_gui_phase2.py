@@ -27,8 +27,17 @@ try:
     from gi.repository import Adw
 
     GUI_AVAILABLE = True
-except Exception:
-    GUI_AVAILABLE = False
+except Exception as _exc:
+    try:
+        import gi  # noqa: F401
+    except Exception:
+        GUI_AVAILABLE = False
+    else:
+        raise RuntimeError(
+            'gi is importable but the GUI import failed; ignoring this would silently '
+            'skip GUI tests (B9 strict mode) ' + repr(_exc)
+        ) from _exc
+
 
 
 class TrashHome(unittest.TestCase):
