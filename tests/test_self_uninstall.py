@@ -99,8 +99,8 @@ class DetectInstallTests(_EnvIsolation):
             mock.patch.object(self_uninstall.os_detect, "detect_package_manager", return_value="pacman"),
             mock.patch.object(
                 self_uninstall.pacman,
-                "is_installed",
-                side_effect=lambda n: n in ("package-purger", "package-purger-gui"),
+                "installed_packages",
+                return_value={"package-purger", "package-purger-gui"},
             ),
             mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
         ):
@@ -110,18 +110,44 @@ class DetectInstallTests(_EnvIsolation):
         self.assertEqual(sorted(inst.packages), ["package-purger", "package-purger-gui"])
 
     def test_native_only_removable_names(self):
+        for pm in ("pacman", "apt", "dnf", "yum", "zypper", "apk"):
+            with self.subTest(pm=pm):
+                with (
+                    mock.patch.object(
+                        self_uninstall.pacman,
+                        "installed_packages",
+                        return_value=set(self_uninstall.SELF_PACKAGES),
+                    ),
+                    mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
+                ):
+                    pkgs = self_uninstall._native_packages(pm)
+                self.assertEqual(sorted(pkgs), sorted(self_uninstall.REMOVABLE_PACKAGES))
+                self.assertNotIn(self_uninstall.PY_PACKAGE_NAME, pkgs)
+
+    def test_native_does_not_queue_provided_aliases(self):
         with (
-            mock.patch.object(self_uninstall.os_detect, "detect_package_manager", return_value="apt"),
+            mock.patch.object(
+                self_uninstall.pacman,
+                "installed_packages",
+                return_value={"package-purger-git"},
+            ),
             mock.patch.object(self_uninstall.pacman, "is_installed", return_value=True),
             mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
         ):
-            pkgs = self_uninstall._native_packages("apt")
-        self.assertNotIn(
-            "package_purger",
-            [p for p in pkgs if p not in self_uninstall.REMOVABLE_PACKAGES + (self_uninstall.PY_PACKAGE_NAME,)],
-        )
-        for p in pkgs:
-            self.assertIn(p, self_uninstall.REMOVABLE_PACKAGES + (self_uninstall.PY_PACKAGE_NAME,))
+            pkgs = self_uninstall._native_packages("pacman")
+        self.assertEqual(pkgs, [])
+
+    def test_native_gui_only_package(self):
+        with (
+            mock.patch.object(
+                self_uninstall.pacman,
+                "installed_packages",
+                return_value={"package-purger-gui"},
+            ),
+            mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
+        ):
+            pkgs = self_uninstall._native_packages("pacman")
+        self.assertEqual(pkgs, ["package-purger-gui"])
 
     def test_pip_detected(self):
         home = self.home
@@ -240,7 +266,7 @@ class DetectInstallTests(_EnvIsolation):
     def test_source_checkout_detected_and_never_removal_target(self):
         with (
             mock.patch.object(self_uninstall.os_detect, "detect_package_manager", return_value="pacman"),
-            mock.patch.object(self_uninstall.pacman, "is_installed", return_value=False),
+            mock.patch.object(self_uninstall.pacman, "installed_packages", return_value=set()),
             mock.patch.object(self_uninstall.pacman, "clear_is_installed_cache"),
             mock.patch.object(self_uninstall.shutil, "which", return_value=None),
             mock.patch.object(

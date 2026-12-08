@@ -214,15 +214,16 @@ def _native_packages(pm: str) -> list[str]:
         pacman.clear_is_installed_cache()
     except Exception:
         pass
-    for name in SELF_PACKAGES:
-        try:
-            if pacman.is_installed(name) and name not in pkgs:
-                pkgs.append(name)
-        except Exception:
-            continue
+    try:
+        installed = pacman.installed_packages()
+    except Exception:
+        installed = set()
+    for name in REMOVABLE_PACKAGES:
+        if name in installed and name not in pkgs:
+            pkgs.append(name)
     # restrict to packages this package manager can actually remove
     if pm in ("pacman", "apt", "dnf", "yum", "zypper", "apk"):
-        return [p for p in pkgs if p in REMOVABLE_PACKAGES or p == PY_PACKAGE_NAME]
+        return [p for p in pkgs if p in REMOVABLE_PACKAGES]
     return []
 
 
