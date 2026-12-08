@@ -27,8 +27,10 @@ real runs without the dialog. Scan + review still happens.
 - **Flatpak `--delete-data`** removes app data permanently; a snapshot does
   not restore it. Unused-runtime cleanup (`flatpak uninstall -y --unused`)
   does not remove app data.
-- **Permanent mode** (trash off) deletes leftovers outright. There is no
-  silent permanent delete: if trash can't be used, nothing is silently
+- **Permanent mode** (`--permanent`) deletes leftovers outright. **Trash is
+  the default** for `remove`/`purge`/`orphans`/`self`/`appimage purge` — the
+  CLI never deletes leftovers permanently without the explicit flag. There is
+  no silent permanent delete: if trash can't be used, nothing is silently
   deleted; you choose trash or permanent.
 - **Clearing the recovery journal** destroys restore info.
 

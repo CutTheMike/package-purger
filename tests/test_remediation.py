@@ -328,7 +328,7 @@ class DryRunTotalTests(unittest.TestCase):
         env = dict(os.environ)
         env["PACKAGE_PURGER_LOG_DIR"] = str(Path(self._tmp.name) / "logs")
         cp = subprocess.run(
-            [sys.executable, "-m", "package_purger", "purge", "--yes", "--user-only", "total-pkg"],
+            [sys.executable, "-m", "package_purger", "purge", "--yes", "--user-only", "--permanent", "total-pkg"],
             cwd=ROOT,
             env=env,
             stdin=subprocess.DEVNULL,

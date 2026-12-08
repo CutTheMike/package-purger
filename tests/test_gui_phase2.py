@@ -220,11 +220,19 @@ class CLITrashFlagTests(unittest.TestCase):
         self.assertEqual(args.max_depth, 2)
 
     def test_purge_accepts_permanent(self):
-        from package_purger.cli import build_parser
+        from package_purger.cli import build_parser, _trash_mode
 
         args = build_parser().parse_args(["purge", "firefox", "--permanent"])
         self.assertTrue(args.permanent)
-        self.assertFalse(args.trash)
+        self.assertFalse(_trash_mode(args), "--permanent opts out of trash mode")
+
+    def test_default_is_trash_and_explicit_trash_opts_in(self):
+        from package_purger.cli import build_parser, _trash_mode
+
+        bare = build_parser().parse_args(["remove", "firefox"])
+        self.assertTrue(_trash_mode(bare), "trash is the default for mutating commands")
+        with_flag = build_parser().parse_args(["remove", "firefox", "--trash"])
+        self.assertTrue(_trash_mode(with_flag))
 
 
 @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")

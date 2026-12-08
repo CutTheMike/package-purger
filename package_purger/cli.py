@@ -79,7 +79,7 @@ def cmd_remove(args) -> int:
                 dry_run=args.dry_run,
                 yes=True,
                 deep=args.deep,
-                trash=bool(getattr(args, "trash", False)),
+                trash=_trash_mode(args),
                 snapshot=snapshot_journal,
             )
             if r:
@@ -109,7 +109,7 @@ def cmd_remove(args) -> int:
             force_system=args.force_system,
             log=print,
             confirm=confirm,
-            trash=bool(getattr(args, "trash", False)),
+            trash=_trash_mode(args),
             max_results=args.max_results,
             max_depth=args.max_depth,
             snapshot=snapshot_journal,
@@ -185,7 +185,7 @@ def cmd_purge(args) -> int:
                 dry_run=args.dry_run,
                 yes=True,
                 deep=args.deep,
-                trash=bool(getattr(args, "trash", False)),
+                trash=_trash_mode(args),
                 snapshot=snapshot_journal,
             )
             if r:
@@ -213,7 +213,7 @@ def cmd_purge(args) -> int:
             force_system=args.force_system,
             log=print,
             confirm=confirm,
-            trash=bool(getattr(args, "trash", False)),
+            trash=_trash_mode(args),
             max_results=args.max_results,
             max_depth=args.max_depth,
             snapshot=snapshot_journal,
@@ -272,7 +272,7 @@ def cmd_self_uninstall(args) -> int:
         remove_leftovers = False
     if remove_leftovers is False and not dry and not yes and sys.stdin.isatty() and not getattr(args, "no_leftovers", False):
         remove_leftovers = confirm("Also delete ALL app-owned scanner leftovers found by Package Purger?")
-    trash_mode = bool(getattr(args, "trash", False)) and not getattr(args, "permanent", False)
+    trash_mode = _trash_mode(args)
 
     result = self_uninstall.run_self_uninstall(
         remove_leftovers=remove_leftovers,
@@ -308,7 +308,7 @@ def cmd_self_uninstall(args) -> int:
 def cmd_orphans(args) -> int:
     log_action("orphans", dry_run=args.dry_run, yes=args.yes)
     force_system = bool(getattr(args, "force_system", False))
-    trash = bool(getattr(args, "trash", False))
+    trash = _trash_mode(args)
     orphaned = pacman.orphans()
     unused_flatpak = operations.flatpak.unused_runtimes()
     if not orphaned and not unused_flatpak:
@@ -725,9 +725,16 @@ def cmd_recover(args) -> int:
 
 
 def _add_trash_options(parser: argparse.ArgumentParser) -> None:
+    # Trash is the safe default; --permanent opts out explicitly.
+    parser.set_defaults(trash=True)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--trash", action="store_true", help="move leftover files to the trash instead of deleting them")
-    group.add_argument("--permanent", action="store_true", help="delete leftover files permanently (default)")
+    group.add_argument("--trash", action="store_true", help="move leftover files to the trash (default)")
+    group.add_argument("--permanent", action="store_true", help="delete leftover files permanently (opt-in)")
+
+
+def _trash_mode(args) -> bool:
+    """Effective trash mode: trash is the default; --permanent opts out."""
+    return bool(getattr(args, "trash", True)) and not (getattr(args, "permanent", False) is True)
 
 
 def _add_logging_options(parser: argparse.ArgumentParser) -> None:
