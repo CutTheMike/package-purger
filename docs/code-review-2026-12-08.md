@@ -14,12 +14,12 @@
 | B8 | `mtp.py` per-request deadline | ✅ done (30s socket timeout wrapper) |
 | B11 | Version consistency test | ✅ done (`tests/test_version_consistency.py`) |
 | B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
-| I4 | CI (lint + test + packaging) | ✅ partial (new `.github/workflows/ci.yml`: pyflakes, unittest matrix 3.10–3.13, sdist/wheel build; GUI smoke not yet wired) |
+| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes, unittest matrix 3.10–3.13, sdist/wheel build; `tests/self_check.py` wired into default run; GUI smoke still not wired) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ⏳ not done |
 | I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
 | I5 | Type safety | ⏳ not done |
-| I2/I3/I6/I7 | Docs/install/structure cleanup | ⏳ not done |
+| I2/I3/I6/I7 | Docs/install/structure cleanup | ✅ I6 done (CHANGELOG.md, release checklist, GUI package requirement list); I2/I3 done via B1–B3/B6; I7 not done |
 | F1–F10 | New features | ⏳ not done |
 
 Snapshot at review time:
@@ -202,6 +202,6 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B10** — **not done.** Theme tests still mock GTK state; no HOME/tmp isolation added.
 - **B11** — `tests/test_version_consistency.py` added.
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared. Remaining (`[project.gui-scripts]`, icon-cache/`update-desktop-database` hook, installer) not done — low value.
-- **I4** — `.github/workflows/ci.yml` added: `lint` (pyflakes), `test` (matrix py3.10–3.13), `packaging` (build + artifact). GUI-smoke job not added; pyflakes lint not yet validated on a runner.
-- **I1** (split `gui.py`), **I5** (type safety), **I2/I3/I6/I7** and **F1–F10** — **not done.** Suggested priority order puts these after the hygiene/CI items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
+- **I4** — `.github/workflows/ci.yml` added; `tests/self_check.py` wired into the default test run via `tests/test_self_check.py`; `[tool.pytest.ini_options]` already configured. GUI-smoke job still not wired; pyflakes lint not yet validated on a runner.
+- **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene/CI items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
 

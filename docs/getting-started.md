@@ -6,6 +6,34 @@ clean removal. Linux only.
 
 ## Requirements
 
+The GUI needs these Python packages / runtime libraries, installed from your
+distro (not pip-installed):
+
+- **PyGObject** (`python3-gobject` / `python3-gi` / `python-gobject` /
+  `py3-gobject3`)
+- **GTK4** (`gtk4` >= 4.10) with `gobject-introspection`
+- **libadwaita** (>= 1.5)
+
+Per-distro install examples:
+
+```bash
+# Arch (pacman)
+sudo pacman -S python-gobject gtk4 libadwaita gobject-introspection
+
+# Debian / Ubuntu (apt)
+sudo apt install python3-gi gir1.2-gtk-4.0 libadwaita-1-0 libgtk-4-1
+
+# Fedora (dnf)
+sudo dnf install python3-gobject gtk4 libadwaita
+
+# openSUSE (zypper)
+sudo zypper install python3-gobject gtk4 libadwaita
+
+# Alpine (apk)
+sudo apk add py3-gobject3 gtk4 libadwaita gobject-introspection
+```
+
+
 - **GUI**: GTK4 ≥ 4.10, libadwaita ≥ 1.5, PyGObject (`python3-gobject`/`python3-gi`/`python-gobject`/`py3-gobject3`), gobject-introspection, Python ≥ 3.10. System GTK runtime; not sandboxed.
 - **Package manager**: pacman (Arch), apt (Debian/Ubuntu), dnf (Fedora/RHEL),
   zypper (openSUSE), or apk (Alpine). Flatpak apps need `flatpak`.
