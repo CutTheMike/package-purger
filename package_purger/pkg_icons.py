@@ -28,6 +28,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .candidates import expand as _expand_names
+from .log_setup import get_logger
 from .icons import system_desktop_dirs, system_icon_dirs
 
 ICON_SUFFIXES = (".png", ".svg", ".xpm", ".svgz")

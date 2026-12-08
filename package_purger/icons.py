@@ -17,6 +17,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from .log_setup import get_logger
+
 # Application id (Gio.Application); matches desktop filename on Wayland.
 APP_ID = "com.packagepurger.Gui"
 

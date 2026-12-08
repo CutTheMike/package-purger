@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from . import pacman
+from .log_setup import get_logger
 
 PREFIXES = pacman.PREFIXES
 

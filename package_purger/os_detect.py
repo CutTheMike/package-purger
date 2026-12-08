@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
+from .log_setup import get_logger
+
 
 _OS_RELEASE = Path("/etc/os-release")
 _USR_OS_RELEASE = Path("/usr/lib/os-release")

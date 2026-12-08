@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .log_setup import get_logger
+
 # Package names used across packaging/ (deb, rpm, pacman, apk) and pip.
 APP_PACKAGE_NAMES = (
     "package-purger",

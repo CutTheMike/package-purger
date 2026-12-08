@@ -138,7 +138,7 @@ class TestC8CriticalGuard(unittest.TestCase):
     def test_cmd_orphans_routes_through_operations(self):
         args = mock.Mock(dry_run=False, yes=True, force_system=False, trash=False)
         with (
-            mock.patch.object(pacman := pkgman, "orphans", return_value=["o"]),
+            mock.patch.object(pkgman, "orphans", return_value=["o"]),
             mock.patch.object(operations.flatpak, "unused_runtimes", return_value=[]),
             mock.patch.object(operations, "remove_orphans", return_value=0) as ro,
             mock.patch.object(pkgman, "remove_package") as rp,

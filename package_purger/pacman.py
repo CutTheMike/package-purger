@@ -8,7 +8,6 @@ the public names instead of rebinding ``sys.modules``, so existing
 from __future__ import annotations
 
 from . import pkgman as _pkgman
-from .pkgman import *  # noqa: F401,F403
 
 
 def __getattr__(name: str):

@@ -14,7 +14,7 @@
 | B8 | `mtp.py` per-request deadline | ✅ done (30s socket timeout wrapper) |
 | B11 | Version consistency test | ✅ done (`tests/test_version_consistency.py`) |
 | B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
-| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes; pytest suite 3.10–3.13; GUI smoke under xvfb + GTK4/Adw; sdist/wheel build; `tests/self_check.py` wired into default run; jobs not yet exercised on a runner) |
+| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes; pytest suite 3.10–3.13; GUI smoke under xvfb + GTK4/Adw; sdist/wheel build; `tests/self_check.py` wired into default run; pyflakes lint validated locally (clean; shims refactored to explicit delegation); jobs not yet exercised on a runner) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
 | I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
@@ -27,7 +27,7 @@ Snapshot at review time:
 - Test suite at review time: **569 tests, OK** (all run; GTK/Adw stack present). After the applied fixes: **572 tests, OK**.
 - Known state at review time: `main` empty tracked file; untracked `.cache/`, `.local/` (runtime data, not gitignored). **All three are now resolved** (`main` deleted, `.cache/`/`.local/`/`.config/` gitignored).
 
-Verdict: **solid, careful codebase with real safety properties** (dry-run default, trash, snapshots, protected paths, privileged-op guards, journal + MTP). The main weaknesses are structural (one huge GUI module, heavy eager imports) and hygiene (coverage/lint config still missing; `gui.py` still large; type safety absent). CI and lint were added in `18b13f6` (pyflakes + unittest matrix 3.10–3.13 + sdist/wheel build; GUI smoke not yet wired).
+Verdict: **solid, careful codebase with real safety properties** (dry-run default, trash, snapshots, protected paths, privileged-op guards, journal + MTP). The main weaknesses are structural (one huge GUI module, heavy eager imports) and hygiene (coverage/lint config still missing; `gui.py` still large; type safety absent). CI and lint were added in `18b13f6`; a follow-up pass (pytest as canonical test runner, new gui-smoke job under xvfb, pyflakes-clean shim refactor — all validated locally).
 
 ---
 
@@ -183,7 +183,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - `python3 -m compileall package_purger` clean.
 - `git status --short` after the fixes: only `docs/code-review-2026-12-08.md` (kept untracked) and new untracked files; `main` deleted, `.cache/`/`.local/`/`.config/` gitignored.
 - `pyproject.toml` version 1.0.0; `__init__.py` fallback `1.0.0`; `RELEASE-1.0.0.md` present — now asserted by `tests/test_version_consistency.py` (pyproject vs `__init__.py` fallback vs installed metadata when present).
-- CI: `.github/workflows/ci.yml` added (pyflakes lint, unittest matrix on Python 3.10–3.13 via `pip install -e .[test]`, sdist/wheel build) — not yet exercised on a runner.
+- CI: `.github/workflows/ci.yml` added (pyflakes lint, pytest matrix on Python 3.10–3.13 via `pip install -e .[test]`, gui-smoke under xvfb, sdist/wheel build) — not yet exercised on a runner.
 - **Post-commit polish pass (2026-12-08):** the 13 remaining pass-only `except` sites (8 in `log_setup.py`, 5 in `gui.py`) now log at `debug` instead of falling back silently; no behaviour change. Test suite re-run after the polish: **572 tests, OK**. The review doc is intentionally kept untracked (`docs/code-review-2026-12-08.md`) and will be deleted once the job is done.
 
 *Findings 1–12 above are from repository inspection and static analysis. The fixes in this working tree were applied and the test suite re-run afterward; nothing was run against a live system beyond the suite and compileall.*
