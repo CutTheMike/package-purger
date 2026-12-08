@@ -19,3 +19,7 @@ packaging/rpm/staging/
 .cache/
 .local/
 .config/
+
+# uv (not the project toolchain)
+uv.lock
+.venv-gui/
