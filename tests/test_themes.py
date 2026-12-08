@@ -40,11 +40,27 @@ VALID_CSS = ":root { --window-bg-color: #ffffff; --window-fg-color: #000000; }"
 @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
 class ThemeTests(unittest.TestCase):
     def setUp(self):
-        self.window = PackagePurgerWindow()
+        # Isolate theme-resolution state: tmp HOME / XDG_DATA_HOME and a clean
+        # env (B10) so tests never read or leak the real desktop environment.
         self.tmp = tempfile.TemporaryDirectory(prefix="pp-themes-")
         self.root = Path(self.tmp.name)
+        self._env_patch = mock.patch.dict(
+            os.environ,
+            {
+                "PACKAGE_PURGER_THEMES": "",
+                "XDG_DATA_HOME": str(self.root),
+                "HOME": str(self.root),
+            },
+            clear=False,
+        )
+        self._env_patch.start()
+        self._home_patch = mock.patch.object(Path, "home", classmethod(lambda cls: self.root))
+        self._home_patch.start()
+        self.window = PackagePurgerWindow()
 
     def tearDown(self):
+        self._home_patch.stop()
+        self._env_patch.stop()
         self.tmp.cleanup()
 
     def _make_theme(self, variant, name, css=VALID_CSS):
