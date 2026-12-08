@@ -16,7 +16,7 @@
 | B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
 | I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes, unittest matrix 3.10–3.13, sdist/wheel build; `tests/self_check.py` wired into default run; GUI smoke still not wired) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
-| B9/B10 | Tests skip/fragility | ⏳ partial (B9 done) |
+| B9/B10 | Tests skip/fragility | ✅ (both done) |
 | I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
 | I5 | Type safety | ⏳ not done |
 | I2/I3/I6/I7 | Docs/install/structure cleanup | ✅ I6 done (CHANGELOG.md, release checklist, GUI package requirement list); I2/I3 done via B1–B3/B6; I7 not done |
@@ -164,7 +164,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 | B5 | `package-purger-gui` shebang | trivial | high (venv support) | ✅ |
 | B6 | Silent `except` swallows | medium | high | ✅ |
 | B1–B3 | Alias module removal / stdlib shadowing | medium | high (import hygiene) | ✅ |
-| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ✅ partial |
+| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ✅ partial (self_check wired; GUI smoke unwired) |
 | I1 | Split `gui.py` | very high | medium-high (long-term) | ⏳ |
 | I5 | Type safety | high | medium-high | ⏳ |
 | F1/F5 | Batch journal + watch mode | medium | high (feature) | ⏳ |
@@ -199,7 +199,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B7** — **done.** `--trash` is now the default for `remove`/`purge`/`orphans`/`self`/`appimage purge`; `--permanent` explicitly opts out (`_trash_mode`). Docs + tests updated. Remaining consideration (out of scope): add a `--yes`-only UX rework; not needed for this default.
 - **B8** — `mtp.py`: per-request 30-second socket timeout wrapper around the handler; bind is unaffected (localhost + auth + body caps already present). History persistence still memory-only (documented note, low priority).
 - **B9** — **done.** GUI test modules now raise (strict) instead of silently skipping when gi/Adw is importable but broken (verified: 574 tests OK).
-- **B10** — **not done.** Theme tests still mock GTK state; no HOME/tmp isolation added.
+- **B10** — **done.** ThemeTests now run with a tmp HOME/XDG_DATA_HOME and a cleared env (tmp dirs), verified 574 OK.
 - **B11** — `tests/test_version_consistency.py` added.
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared. Remaining (`[project.gui-scripts]`, icon-cache/`update-desktop-database` hook, installer) not done — low value.
 - **I4** — `.github/workflows/ci.yml` added; `tests/self_check.py` wired into the default test run via `tests/test_self_check.py`; `[tool.pytest.ini_options]` already configured. GUI-smoke job still not wired; pyflakes lint not yet validated on a runner.
