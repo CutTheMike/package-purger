@@ -22,4 +22,3 @@ packaging/rpm/staging/
 
 # uv (not the project toolchain)
 uv.lock
-.venv-gui/

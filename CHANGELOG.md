@@ -3,6 +3,11 @@
 All notable changes to Package Purger are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Chore
+- GitHub Actions workflows removed (maintainer decision, 2026-12-08) — CI was never exercised on a runner and the release pipeline is local via `scripts/ready-to-ship.sh`. Tests/lint run locally (`python3 -m pytest`, `pyflakes`); releases stay local/scripted. See `docs/distribution/plan.md`.
+
 ## [1.0.0] - 2026-12-08
 
 First stable release.

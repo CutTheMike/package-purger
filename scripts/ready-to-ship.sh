@@ -409,7 +409,7 @@ JUNK_EXCLUDES=(
     --exclude='packaging/rpm/staging'
     --exclude='.mypy_cache' --exclude='.ruff_cache'
 )
-# NOTE: `tests`, `scripts`, `packaging`, `docs`, `.github`, `.gitignore`, `MANIFEST.in`,
+# NOTE: `tests`, `scripts`, `packaging`, `docs`, `.gitignore`, `MANIFEST.in`,
 # `LICENSE`, `README`, `setup.cfg`, `pyproject.toml`, package `data` are KEPT in source artifacts.
 
 clean_tree() { # dir

@@ -68,10 +68,12 @@ Native `Requires` auto-pulls package deps **only if repo+names+network+root+trus
 
 Applied: **GUI-only self-contained rework**; **Option B AppImage `appimage` kind + `scripts/build-appimage.sh`**; `xdg-open`-first; RPM noarch-only + `AutoReqProv no`; no `Recommends flatpak`; `bash -n`; tests; Flatpak packaging removed; **source `.zip`**; **AppStream metainfo**; per-format GUI-only self-contained audit; `ARM_TEST`.
 
-Not automated here (documented; user/CI): actual GNOME Software repo hosting + signing infra; **Fedora COPR** upload; `createrepo_c` repo generation; OBS/AUR submission; apt repo signing; apk key generation (`abuild-keygen`); **real arm64 hardware test** (arm test runs only when native aarch64 or podman+qemu binfmt is available; otherwise `SKIPPED`); CI. `docs/distribution/plan.md` = target.
+Not automated here (documented; user-run, **no CI** — workflows removed by maintainer decision, 2026-12-08): actual GNOME Software repo hosting + signing infra; **Fedora COPR** upload; `createrepo_c` repo generation; OBS/AUR submission; apt repo signing; apk key generation (`abuild-keygen`); **real arm64 hardware test** (arm test runs only when native aarch64 or podman+qemu binfmt is available; otherwise `SKIPPED`); GitHub Actions CI (intentionally not wired). `docs/distribution/plan.md` = target.
 
-`.github/workflows` removed. `scripts/build-appimage.sh` restored. `scripts/build-rpm.sh`+`nfpm` kept (auxiliary, GUI-only noarch; canonical = rpmbuild). `packaging/suse` kept. `package_purger/flatpak.py` kept. `package_purger/appimage.py` kept.
+`.github/workflows` removed (maintainer decision, 2026-12-08 — the release pipeline is local via `scripts/ready-to-ship.sh`; CI was intentionally not wired). `scripts/build-appimage.sh` restored. `scripts/build-rpm.sh`+`nfpm` kept (auxiliary, GUI-only noarch; canonical = rpmbuild). `packaging/suse` kept. `package_purger/flatpak.py` kept. `package_purger/appimage.py` kept.
 
 ## History
 
 GUI-only self-contained rework + native + Option B AppImage. v1.0.0. Prior CLI/CLI-split removed. `python3-gobject`↔`python3-gi`↔`python-gobject`↔`py3-gobject3` per-distro names honest.
+
+2026-12-08: `.github/workflows` deleted (maintainer decision) — no GitHub Actions workflow remains; tests/lint run via `python3 -m pytest` / `pyflakes` locally and releases stay local/scripted.

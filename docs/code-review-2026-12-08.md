@@ -14,7 +14,7 @@
 | B8 | `mtp.py` per-request deadline | ✅ done (30s socket timeout wrapper) |
 | B11 | Version consistency test | ✅ done (`tests/test_version_consistency.py`) |
 | B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
-| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes; pytest suite 3.10–3.13; GUI smoke under xvfb + GTK4/Adw; sdist/wheel build; `tests/self_check.py` wired into default run; pyflakes lint validated locally (clean; shims refactored to explicit delegation); jobs not yet exercised on a runner) |
+| I4 | CI (lint + test + packaging) | ❌ **removed** (2026-12-08 — maintainer decision; workflow was added then deleted without ever running on a runner; see distribution plan: releases stay local/scripted) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
 | I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
@@ -27,7 +27,7 @@ Snapshot at review time:
 - Test suite at review time: **569 tests, OK** (all run; GTK/Adw stack present). After the applied fixes: **572 tests, OK**.
 - Known state at review time: `main` empty tracked file; untracked `.cache/`, `.local/` (runtime data, not gitignored). **All three are now resolved** (`main` deleted, `.cache/`/`.local/`/`.config/` gitignored).
 
-Verdict: **solid, careful codebase with real safety properties** (dry-run default, trash, snapshots, protected paths, privileged-op guards, journal + MTP). The main weaknesses are structural (one huge GUI module, heavy eager imports) and hygiene (coverage/lint config still missing; `gui.py` still large; type safety absent). CI and lint were added in `18b13f6`; a follow-up pass (pytest as canonical test runner, new gui-smoke job under xvfb, pyflakes-clean shim refactor — all validated locally).
+Verdict: **solid, careful codebase with real safety properties** (dry-run default, trash, snapshots, protected paths, privileged-op guards, journal + MTP). The main weaknesses are structural (one huge GUI module, heavy eager imports) and hygiene (coverage/lint config still missing; `gui.py` still large; type safety absent). CI was added in `18b13f6` and a follow-up pass (pytest as canonical test runner, gui-smoke job under xvfb, pyflakes-clean shim refactor — all validated locally), then **removed on 2026-12-08** by maintainer decision: the release pipeline is local (`scripts/ready-to-ship.sh`), the GUI-smoke job was never exercised on a runner, and `.github/workflows` was deleted. Tests/lint run locally (`python3 -m pytest`, `pyflakes`).
 
 ---
 
@@ -70,7 +70,7 @@ The HTTP server (`MTPHTTPServer`, localhost-only, basic auth, body cap) is solid
 **Suggestion:** per-request timeouts, explicit history-persistence note (or write runs to the journal), and rate-limiting if exposed further than localhost.
 
 ### B9. Tests silently regress to skip when optional deps are absent — *coverage gap*
-The suite includes a `tests/self_check.py` helper and GTK-import guards (`pkg_resources`-style try/except), so some tests may silently pass-or-skip. **Verified:** the full discovery run reports **569 OK, 0 skipped** with this environment, so no silent skip is currently active. But the guard logic means CI would pass silently even on a GTK-less runner.
+The suite includes a `tests/self_check.py` helper and GTK-import guards (`pkg_resources`-style try/except), so some tests may silently pass-or-skip. **Verified:** the full discovery run reports **569 OK, 0 skipped** with this environment, so no silent skip is currently active. But the guard logic can pass silently on a GTK-less runner (local `python3 -m pytest` runs only as strong as the environment's GTK stack; there is no CI gate).
 **Suggestion:** make the GUI tests *fail* (not skip) when `gi`/`Adw` are importable-but-broken; add a `pytest -W error`-style strict mode.
 
 ### B10. `test_themes.py`-style tests depend on the global GTK theme provider state — *test fragility*
@@ -78,7 +78,7 @@ Theme tests mock `package_purger.gui.Gtk.CssProvider` (functions exercised via `
 **Suggestion:** isolate tests via `unittest.mock.patch.dict(os.environ)` and tmp HOME; verify no `set_system_theme`-like global leaks.
 
 ### B11. Version/source inconsistency — *hygiene*
-`package_purger/__init__.py` reads `importlib.metadata.version("package-purger")` with a literal fallback `"1.0.0"`; `pyproject.toml` says `version = "1.0.0"`; `docs/RELEASE-1.0.0.md` says 1.0.0. Consistent today, but no CI check asserts the git tag/pyproject/metadata agree. `scripts/set-version.sh` exists — unreferenced by any test/CI.
+`package_purger/__init__.py` reads `importlib.metadata.version("package-purger")` with a literal fallback `"1.0.0"`; `pyproject.toml` says `version = "1.0.0"`; `docs/RELEASE-1.0.0.md` says 1.0.0. Consistent today, but no CI check asserts the git tag/pyproject/metadata agree. `scripts/set-version.sh` exists — unreferenced by any test or CI (no CI; run it manually at release time).
 **Suggestion:** add a version-consistency test (tag vs pyproject vs `__version__`).
 
 ### B12. `pyproject.toml` — missing metadata for release — *packaging*
@@ -101,9 +101,9 @@ Make `pacman.py` a real re-export; delete the 11 `os_detect`/`logging` aliases a
 Standard `logger = get_logger(__name__)` in every module; no bare `except: pass`; route all stderr via `log_action`/`log_error` for machine-readable journaling.
 
 ### I4. Testing & CI
-- Wire up GitHub Actions workflow(s): lint (`ruff`), unit tests on Arch/Debian/Fedora/Alpine, GUI smoke (xvfb), packaging smoke (sdist/wheel build + `pip install` + `--help`).
+- ~~Wire up GitHub Actions workflow(s): lint (`ruff`), unit tests on Arch/Debian/Fedora/Alpine, GUI smoke (xvfb), packaging smoke (sdist/wheel build + `pip install` + `--help`).~~ — **removed 2026-12-08** (maintainer decision; see distribution plan — releases stay local/scripted).
 - `pyproject.toml` → add `[tool.pytest.ini_options]` (`testpaths = ["tests"]`, `addopts = "-q --tb=short"`); add `coverage` config; add `ruff`/`mypy` config.
-- Add the currently-orphaned `tests/self_check.py` to the default test run (or wire it into CI explicitly).
+- Add the currently-orphaned `tests/self_check.py` to the default test run (wired via `tests/test_self_check.py`; **not** via CI — no Actions CI remains, 2026-12-08).
 - Add a version-consistency test (B11).
 
 ### I5. Type safety
@@ -164,7 +164,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 | B5 | `package-purger-gui` shebang | trivial | high (venv support) | ✅ |
 | B6 | Silent `except` swallows | medium | high | ✅ |
 | B1–B3 | Alias module removal / stdlib shadowing | medium | high (import hygiene) | ✅ |
-| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ✅ partial (self_check wired; gui-smoke job added locally-verified; jobs not yet run on a runner) |
+| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ❌ removed (2026-12-08) — workflow deleted by maintainer decision; no GitHub Actions remains |
 | I1 | Split `gui.py` | very high | medium-high (long-term) | ⏳ |
 | I5 | Type safety | high | medium-high | ⏳ |
 | F1/F5 | Batch journal + watch mode | medium | high (feature) | ⏳ |
@@ -183,7 +183,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - `python3 -m compileall package_purger` clean.
 - `git status --short` after the fixes: only `docs/code-review-2026-12-08.md` (kept untracked) and new untracked files; `main` deleted, `.cache/`/`.local/`/`.config/` gitignored.
 - `pyproject.toml` version 1.0.0; `__init__.py` fallback `1.0.0`; `RELEASE-1.0.0.md` present — now asserted by `tests/test_version_consistency.py` (pyproject vs `__init__.py` fallback vs installed metadata when present).
-- CI: `.github/workflows/ci.yml` added (pyflakes lint, pytest matrix on Python 3.10–3.13 via `pip install -e .[test]`, gui-smoke under xvfb, sdist/wheel build) — not yet exercised on a runner.
+- CI: `.github/workflows/ci.yml` was added then **removed 2026-12-08** (maintainer decision) — no GitHub Actions workflow remains; tests/lint run locally (`python3 -m pytest`, `pyflakes`), releases are local via `scripts/ready-to-ship.sh`.
 - **Post-commit polish pass (2026-12-08):** the 13 remaining pass-only `except` sites (8 in `log_setup.py`, 5 in `gui.py`) now log at `debug` instead of falling back silently; no behaviour change. Test suite re-run after the polish: **572 tests, OK**. The review doc is intentionally kept untracked (`docs/code-review-2026-12-08.md`) and will be deleted once the job is done.
 
 *Findings 1–12 above are from repository inspection and static analysis. The fixes in this working tree were applied and the test suite re-run afterward; nothing was run against a live system beyond the suite and compileall.*
@@ -202,6 +202,6 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B10** — **done.** ThemeTests now run with a tmp HOME/XDG_DATA_HOME and a cleared env (tmp dirs), verified 574 OK.
 - **B11** — `tests/test_version_consistency.py` added.
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared. Remaining (`[project.gui-scripts]`, icon-cache/`update-desktop-database` hook, installer) not done — low value.
-- **I4** — `.github/workflows/ci.yml` added: `lint` (pyflakes), `test` (pytest matrix 3.10–3.13; canonical runner now matches `[tool.pytest.ini_options]` in pyproject), `gui-smoke` (apt GTK4/libadwaita + xvfb-run; runs `tests/test_gui_smoke.py` + `tests/test_gui.py` under a virtual display), `packaging` (sdist/wheel build + artifact upload). `tests/self_check.py` wired into the default run via `tests/test_self_check.py`. Jobs not yet exercised on a runner — first push to a branch is the real validation.
-- **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene/CI items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
+- **I4** — **removed (2026-12-08, maintainer decision).** The workflow that added `lint` (pyflakes), `test` (pytest matrix 3.10–3.13), `gui-smoke` (xvfb + GTK4/libadwaita), and `packaging` (sdist/wheel build) was deleted; it was never exercised on a runner and the project's distribution plan keeps releases local/scripted. `tests/self_check.py` remains wired into the default run via `tests/test_self_check.py` (independent of CI).
+- **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
 
