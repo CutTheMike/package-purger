@@ -107,7 +107,7 @@ def setup_logging(
             try:
                 handler.close()
             except Exception:
-                pass
+                get_logger(__name__).debug("dropping handler %s failed", handler, exc_info=True)
     logger.setLevel(_coerce_level(level))
     logger.propagate = bool(propagate)
 
@@ -144,7 +144,7 @@ def setup_logging(
         globals()["LOG_DIR"] = get_log_dir()
         globals()["LOG_FILE"] = get_log_file()
     except Exception:
-        pass
+        get_logger(__name__).debug("setting LOG_DIR/LOG_FILE failed", exc_info=True)
 
     return logger
 
@@ -296,7 +296,7 @@ def install_excepthook(logger_name: str = "uncaught") -> None:
                 "Uncaught exception:\n%s", "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
             )
         except Exception:
-            pass
+            get_logger(__name__).debug("excepthook logging failed", exc_info=True)
         original(exc_type, exc_value, exc_tb)
 
     sys.excepthook = hook
@@ -327,7 +327,7 @@ def shutdown_logging() -> None:
     try:
         _stdlib_logging.shutdown()
     except Exception:
-        pass
+        get_logger(__name__).debug("logging shutdown failed", exc_info=True)
     try:
         loggers = [_stdlib_logging.getLogger()]
         manager = _stdlib_logging.Logger.manager
@@ -337,13 +337,13 @@ def shutdown_logging() -> None:
                 try:
                     lg.removeHandler(handler)
                 except Exception:
-                    pass
+                    get_logger(__name__).debug("removeHandler failed for %s", handler, exc_info=True)
                 try:
                     handler.close()
                 except Exception:
-                    pass
+                    get_logger(__name__).debug("handler.close failed for %s", handler, exc_info=True)
     except Exception:
-        pass
+        get_logger(__name__).debug("clear_log handler cleanup failed", exc_info=True)
 
 
 def clear_log(log_file: Any = None) -> bool:
@@ -435,4 +435,4 @@ class Logging:  # simple namespace-like helper for tests expecting a class
 try:
     setup_logging()
 except Exception:
-    pass
+    _stdlib_logging.getLogger(__name__).debug("default setup_logging failed", exc_info=True)

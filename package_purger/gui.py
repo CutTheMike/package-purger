@@ -5880,7 +5880,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             system_info_page.add(self._build_system_info_group())
         except Exception:
             # System info must not make Settings unusable on unusual platforms.
-            pass
+            get_logger(__name__).debug("settings system-info group build failed", exc_info=True)
         self._add_settings_subtab(container, system_info_page, "system-info", "System Info", "computer-symbolic")
 
         # 10. About
@@ -5926,7 +5926,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             about_group.add(Adw.ActionRow(title="Installed via", subtitle=install_subtitle))
         except Exception:
             # Install-method detection must not make About unusable.
-            pass
+            get_logger(__name__).debug("about install-method detection failed", exc_info=True)
         # Local project links; no invented remote project URL.
         license_row = Adw.ActionRow(title="License", subtitle="GPL-2.0-only")
         license_button = Gtk.Button(label="Open LICENSE")
@@ -5969,7 +5969,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             about.add(self._build_uninstall_group())
         except Exception:
             # Self-uninstall UI must not make About unusable.
-            pass
+            get_logger(__name__).debug("about uninstall-group build failed", exc_info=True)
 
         self._add_settings_subtab(container, about, "about", "About", "help-about-symbolic")
 
@@ -6298,7 +6298,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             dialog.select_folder(self, None, chosen)
         except Exception:
             # Fallback for GTK builds without FileDialog and for headless tests.
-            pass
+            get_logger(__name__).debug("folder picker fallback used", exc_info=True)
 
     def _apply_trash_retention(self, _confirmed: bool = False):
         """Apply explicit nonzero trash auto-empty policy (off by default).
@@ -6334,7 +6334,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             setup_logging(level=level, force=True)
         except Exception:
             # Logging must never make Settings unusable.
-            pass
+            get_logger(__name__).debug("applying log level failed", exc_info=True)
 
     def _theme_search_paths(self):
         """Return existing theme roots; env/user setting entries may be colon-separated."""
