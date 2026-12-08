@@ -14,7 +14,7 @@
 | B8 | `mtp.py` per-request deadline | ✅ done (30s socket timeout wrapper) |
 | B11 | Version consistency test | ✅ done (`tests/test_version_consistency.py`) |
 | B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
-| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes, unittest matrix 3.10–3.13, sdist/wheel build; `tests/self_check.py` wired into default run; GUI smoke still not wired) |
+| I4 | CI (lint + test + packaging) | ✅ partial (workflow: pyflakes; pytest suite 3.10–3.13; GUI smoke under xvfb + GTK4/Adw; sdist/wheel build; `tests/self_check.py` wired into default run; jobs not yet exercised on a runner) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
 | I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
@@ -164,7 +164,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 | B5 | `package-purger-gui` shebang | trivial | high (venv support) | ✅ |
 | B6 | Silent `except` swallows | medium | high | ✅ |
 | B1–B3 | Alias module removal / stdlib shadowing | medium | high (import hygiene) | ✅ |
-| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ✅ partial (self_check wired; GUI smoke unwired) |
+| I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ✅ partial (self_check wired; gui-smoke job added locally-verified; jobs not yet run on a runner) |
 | I1 | Split `gui.py` | very high | medium-high (long-term) | ⏳ |
 | I5 | Type safety | high | medium-high | ⏳ |
 | F1/F5 | Batch journal + watch mode | medium | high (feature) | ⏳ |
@@ -202,6 +202,6 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B10** — **done.** ThemeTests now run with a tmp HOME/XDG_DATA_HOME and a cleared env (tmp dirs), verified 574 OK.
 - **B11** — `tests/test_version_consistency.py` added.
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared. Remaining (`[project.gui-scripts]`, icon-cache/`update-desktop-database` hook, installer) not done — low value.
-- **I4** — `.github/workflows/ci.yml` added; `tests/self_check.py` wired into the default test run via `tests/test_self_check.py`; `[tool.pytest.ini_options]` already configured. GUI-smoke job still not wired; pyflakes lint not yet validated on a runner.
+- **I4** — `.github/workflows/ci.yml` added: `lint` (pyflakes), `test` (pytest matrix 3.10–3.13; canonical runner now matches `[tool.pytest.ini_options]` in pyproject), `gui-smoke` (apt GTK4/libadwaita + xvfb-run; runs `tests/test_gui_smoke.py` + `tests/test_gui.py` under a virtual display), `packaging` (sdist/wheel build + artifact upload). `tests/self_check.py` wired into the default run via `tests/test_self_check.py`. Jobs not yet exercised on a runner — first push to a branch is the real validation.
 - **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene/CI items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
 
