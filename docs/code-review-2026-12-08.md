@@ -17,7 +17,7 @@
 | I4 | CI (lint + test + packaging) | ❌ **removed** (2026-12-08 — maintainer decision; workflow was added then deleted without ever running on a runner; see distribution plan: releases stay local/scripted) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
-| I1 | Split `gui.py` | ⏳ not done (very high effort; needs dedicated planning) |
+| I1 | Split `gui.py` | ✅ done (`gui/` package; app, tabs, widgets, themes, icons, helpers; compatible facade) |
 | I5 | Type safety | ⏳ not done |
 | I2/I3/I6/I7 | Docs/install/structure cleanup | ✅ I6 done (CHANGELOG.md, release checklist, GUI package requirement list); I2/I3 done via B1–B3/B6; I7 not done |
 | F1–F10 | New features | ⏳ not done |
@@ -165,7 +165,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 | B6 | Silent `except` swallows | medium | high | ✅ |
 | B1–B3 | Alias module removal / stdlib shadowing | medium | high (import hygiene) | ✅ |
 | I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ❌ removed (2026-12-08) — workflow deleted by maintainer decision; no GitHub Actions remains |
-| I1 | Split `gui.py` | very high | medium-high (long-term) | ⏳ |
+| I1 | Split `gui.py` | very high | medium-high (long-term) | ✅ |
 | I5 | Type safety | high | medium-high | ⏳ |
 | F1/F5 | Batch journal + watch mode | medium | high (feature) | ⏳ |
 | F2/F4 | Provenance + sidecar conflict detection | medium | high | ⏳ |
@@ -203,5 +203,6 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B11** — `tests/test_version_consistency.py` added.
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared; `LICENSE` + `MANIFEST.in` inclusion checked. GUI launcher uses `[project.gui-scripts]`. Reusable `package-purger-gui-refresh-desktop-caches` hook runs `gtk-update-icon-cache` + `update-desktop-database`, accepts `--data-dir`, and reuses `_refresh_caches`; `ensure_user_install()` also refreshes caches. Native Linux package hooks invoke the same cache refreshes. Optional plugin entry points remain unnecessary. Desktop + metainfo + icon `data-files`, package discovery, and built sdist/wheel contents are verified.
 - **I4** — **removed (2026-12-08, maintainer decision).** The workflow that added `lint` (pyflakes), `test` (pytest matrix 3.10–3.13), `gui-smoke` (xvfb + GTK4/libadwaita), and `packaging` (sdist/wheel build) was deleted; it was never exercised on a runner and the project's distribution plan keeps releases local/scripted. `tests/self_check.py` remains wired into the default run via `tests/test_self_check.py` (independent of CI).
-- **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
+- **I1** — **done.** `package_purger/gui.py` → `package_purger/gui/`; `gui/__init__.py` backward-compatible facade preserves original top-level names and legacy `package_purger.gui.X` patching. Extracted `app.py`; `tabs/` (purge, installed, appimages, leftovers, recovery, settings, uninstall); `widgets/` (rows, output, banner/progress, path menus, expanders); `themes.py`; `icons.py`; `helpers.py`. Shared `_legacy.py` holds `PackagePurgerWindow` core + shared runtime state; extracted functions are rebound to it without behavior changes. Full suite + GUI smoke + pyflakes + packaging verification.
+- **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene items above.
 

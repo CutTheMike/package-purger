@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Refactor
+- Split monolithic `package_purger.gui` into `gui/` app, tab, widget, theme, icon, and helper modules while preserving the `package_purger.gui` facade, public names, runtime behavior, and legacy patch targets.
+
 ### Packaging
 - Register `package-purger-gui` as a GUI script and add `package-purger-gui-refresh-desktop-caches` for Freedesktop icon and launcher cache refreshes. Verify package discovery, license/desktop data, sdist/wheel contents, and native cache hooks.
 

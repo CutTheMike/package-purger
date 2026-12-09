@@ -23,7 +23,7 @@ Native packages + **Option B AppImage**. **Not sandboxed.** **Not Flatpak-packag
 - **No redundant versions:** RPM **`.noarch.rpm` only**, no `.x86_64`/`.aarch64` renames; Debian `_all`; `arch=('any')`; Alpine `noarch`; pure-Python noarch. `AutoReqProv no`. no `python(abi)`. Fedora `Release: 1` (no `.fcXX`).
 - **No false claims:** `SKIPPED` nonzero; **not arm-tested unless arm-tested**; **not signed unless signed**; native **not self-contained GTK** (system GTK required); AppImage kind self-contained GTK but **not sandboxed**; **not Flatpak**.
 - **Order:** `bash -n`, tests, stamp `v1.0.0`, build per-distro in **clean target container**, verify `SKIPPED=0`, install + smoke **on intended distro**, AppStream `appstreamcli validate`, `SHA256SUMS`. CLI-in-module smoke. `appstreamcli` + `desktop-file-validate`.
-- **Artifact self-check:** package name `package-purger-gui`; `package-purger-gui` entry; full `package_purger` module + `gui.py`; `com.packagepurger.Gui.desktop`; `com.packagepurger.Gui.metainfo.xml`; **no** standalone `package-purger`; **no compiled `.so`**; no junk; no tests in binary.
+- **Artifact self-check:** package name `package-purger-gui`; `package-purger-gui` entry; full `package_purger` module + `gui/`; `com.packagepurger.Gui.desktop`; `com.packagepurger.Gui.metainfo.xml`; **no** standalone `package-purger`; **no compiled `.so`**; no junk; no tests in binary.
 
 ## Formats (GUI-only self-contained; noarch pure-Python; 5 native + source `.zip`)
 

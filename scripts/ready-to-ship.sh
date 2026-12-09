@@ -502,7 +502,7 @@ audit_gui_only() { # artifact format
     # no CLI-only `package-purger` artifact produced alongside
     # payload contains full python module + GUI entry + data
     printf '%s\n' "$listing" | grep -Eq 'package_purger/__init__\.py' || { err "gui-only audit FAILED: no package_purger module in $base"; return 1; }
-    printf '%s\n' "$listing" | grep -Eq 'package_purger/gui\.py' || { err "gui-only audit FAILED: no package_purger/gui.py in $base"; return 1; }
+    printf '%s\n' "$listing" | grep -Eq 'package_purger/gui/__init__\.py' || { err "gui-only audit FAILED: no package_purger/gui/__init__.py in $base"; return 1; }
     printf '%s\n' "$listing" | grep -Eq '(package-purger-gui($|[" ])|/package-purger-gui$)' || { err "gui-only audit FAILED: no package-purger-gui entry in $base"; return 1; }
     printf '%s\n' "$listing" | grep -Eq 'com\.packagepurger\.Gui\.desktop' || { err "gui-only audit FAILED: no desktop entry in $base"; return 1; }
     printf '%s\n' "$listing" | grep -Eq 'com\.packagepurger\.Gui\.metainfo\.xml' || { err "gui-only audit FAILED: no AppStream metainfo in $base"; return 1; }

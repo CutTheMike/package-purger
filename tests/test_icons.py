@@ -133,7 +133,7 @@ def test_refresh_caches_invokes_freedesktop_tools(tmp_path, monkeypatch):
 
 
 def test_gui_uses_canonical_icon():
-    gui = (ROOT / "package_purger" / "gui.py").read_text()
+    gui = (ROOT / "package_purger" / "gui" / "_legacy.py").read_text()
     assert "set_default_icon_name(app_icons.ICON_NAME)" in gui
     assert "set_icon_name(app_icons.ICON_NAME)" in gui
     assert "application_id=app_icons.APP_ID" in gui

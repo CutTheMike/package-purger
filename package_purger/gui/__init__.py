@@ -1,0 +1,37 @@
+"""GTK GUI package with a backward-compatible ``package_purger.gui`` facade."""
+
+from __future__ import annotations
+
+import sys
+import types
+
+from . import _legacy
+
+_MODULE_DUNDERS = {
+    "__builtins__",
+    "__cached__",
+    "__doc__",
+    "__file__",
+    "__loader__",
+    "__name__",
+    "__package__",
+    "__spec__",
+}
+
+for _name, _value in vars(_legacy).items():
+    if _name not in _MODULE_DUNDERS:
+        globals()[_name] = _value
+
+del _name, _value
+
+
+class _GuiModule(types.ModuleType):
+    """Keep legacy ``package_purger.gui.X`` patching connected to the implementation."""
+
+    def __setattr__(self, name: str, value: object) -> None:
+        super().__setattr__(name, value)
+        if name in vars(_legacy):
+            setattr(_legacy, name, value)
+
+
+sys.modules[__name__].__class__ = _GuiModule
