@@ -154,6 +154,13 @@ class SettingsImplementationTests(unittest.TestCase):
         self.window._apply_theme()
         self.assertTrue(self.window.has_css_class("compact"))
 
+    def test_settings_sidebar_side_border_removed(self):
+        switcher = self.window.settings_view_switcher
+        switcher.realize()
+        border = switcher.get_style_context().get_border()
+        self.assertEqual(border.left, 0)
+        self.assertEqual(border.right, 0)
+
     def test_settings_export_has_no_secrets(self):
         config.save_mtp_settings(8099, "user", "secret")
         payload = self.window._export_settings_payload()

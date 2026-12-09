@@ -4116,6 +4116,14 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
         # LEFT: vertical sidebar, scrolls only if groups don't fit
         switcher = Gtk.StackSidebar()
+        switcher.add_css_class("settings-view-sidebar")
+        settings_sidebar_css = Gtk.CssProvider()
+        settings_sidebar_css.load_from_string(
+            ".settings-view-sidebar.sidebar:not(separator):dir(ltr) { border-right: none; }\n"
+            ".settings-view-sidebar.sidebar:not(separator):dir(rtl) { border-left: none; }"
+        )
+        switcher.get_style_context().add_provider(settings_sidebar_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        self._settings_sidebar_css_provider = settings_sidebar_css
         switcher.set_stack(view_stack)
         self.settings_view_switcher = switcher
         settings_search = Gtk.SearchEntry(placeholder_text="Search settings")
