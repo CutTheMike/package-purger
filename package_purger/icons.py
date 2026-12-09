@@ -12,6 +12,7 @@ native packages, AppImage, repo checkout) on X11 + Wayland. No silent failure.
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -286,6 +287,41 @@ def _refresh_caches(icons_root: str, apps_dir: str) -> None:
                 break
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
+
+
+def refresh_desktop_caches(
+    icons_root: str | os.PathLike[str] | None = None,
+    apps_dir: str | os.PathLike[str] | None = None,
+) -> None:
+    """Refresh Freedesktop icon and launcher caches; missing tools are skipped."""
+    data_home = Path(_xdg_data_home())
+    icon_dir = Path(icons_root) if icons_root is not None else data_home / "icons" / "hicolor"
+    desktop_dir = Path(apps_dir) if apps_dir is not None else data_home / "applications"
+    _refresh_caches(os.fspath(icon_dir), os.fspath(desktop_dir))
+
+
+def refresh_desktop_caches_main(argv: list[str] | None = None) -> int:
+    """Console/package-manager hook for refreshing installed desktop caches."""
+    parser = argparse.ArgumentParser(description="Refresh Freedesktop icon and launcher caches.")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        metavar="DIR",
+        help="shared data directory containing applications/ and icons/hicolor/ "
+        "(default: XDG_DATA_HOME or ~/.local/share)",
+    )
+    args = parser.parse_args(argv)
+    data_dir = args.data_dir
+    if data_dir is None:
+        refresh_desktop_caches()
+    else:
+        refresh_desktop_caches(
+            icons_root=data_dir / "icons" / "hicolor",
+            apps_dir=data_dir / "applications",
+        )
+    return 0
+
+
 # Linux process name (/proc/<pid>/comm); GNOME System Monitor "Process" shows this.
 # `python3` -> `package-purger`. Kernel limit 15 chars; "package-purger" is 14.
 PROCESS_NAME = "package-purger"

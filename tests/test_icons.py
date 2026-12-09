@@ -78,6 +78,60 @@ def test_ensure_user_install_skippable(tmp_path, monkeypatch):
     assert icons.ensure_user_install() is False
 
 
+def test_refresh_desktop_caches_uses_xdg_data_dirs(tmp_path, monkeypatch):
+    data_home = tmp_path / "data"
+    monkeypatch.setenv("XDG_DATA_HOME", str(data_home))
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(icons, "_refresh_caches", lambda icons_root, apps_dir: calls.append((icons_root, apps_dir)))
+
+    icons.refresh_desktop_caches()
+
+    assert calls == [
+        (
+            str(data_home / "icons" / "hicolor"),
+            str(data_home / "applications"),
+        )
+    ]
+
+
+def test_refresh_desktop_caches_cli_accepts_shared_data_dir(tmp_path, monkeypatch):
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(icons, "_refresh_caches", lambda icons_root, apps_dir: calls.append((icons_root, apps_dir)))
+
+    result = icons.refresh_desktop_caches_main(["--data-dir", str(tmp_path / "share")])
+
+    assert result == 0
+    assert calls == [
+        (
+            str(tmp_path / "share" / "icons" / "hicolor"),
+            str(tmp_path / "share" / "applications"),
+        )
+    ]
+
+
+def test_refresh_caches_invokes_freedesktop_tools(tmp_path, monkeypatch):
+    tool_paths = {
+        "gtk-update-icon-cache": "/usr/bin/gtk-update-icon-cache",
+        "update-desktop-database": "/usr/bin/update-desktop-database",
+    }
+    commands: list[list[str]] = []
+    monkeypatch.setattr(icons.shutil, "which", tool_paths.get)
+    monkeypatch.setattr(
+        icons.subprocess,
+        "run",
+        lambda command, **kwargs: commands.append(command),
+    )
+    icons_root = str(tmp_path / "icons" / "hicolor")
+    apps_dir = str(tmp_path / "applications")
+
+    icons._refresh_caches(icons_root, apps_dir)
+
+    assert commands == [
+        ["/usr/bin/gtk-update-icon-cache", "-f", "-t", icons_root],
+        ["/usr/bin/update-desktop-database", "-q", apps_dir],
+    ]
+
+
 def test_gui_uses_canonical_icon():
     gui = (ROOT / "package_purger" / "gui.py").read_text()
     assert "set_default_icon_name(app_icons.ICON_NAME)" in gui

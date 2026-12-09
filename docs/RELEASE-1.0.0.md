@@ -7,7 +7,7 @@
 
 ## GUI-only, self-contained `package-purger-gui`
 
-Single pure-Python native package `package-purger-gui`. **No separate `package-purger` CLI-only package.** Full `package_purger` module shipped inside. **CLI in module** (`python3 -m package_purger`; only `package-purger-gui` console script); no CLI-only artifact. System GTK runtime required (not bundled): `python3>=3.10`, `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`. Install via **pipx/venv** OR **dnf/zypper/apt/pacman/apk**. Not sandboxed. **No AppImage. No Flatpak.** AppStream `com.packagepurger.Gui.metainfo.xml`. Signed + signed repo for GNOME Software. Fedora COPR `.noarch.rpm`. `AutoReqProv no`.
+Single pure-Python native package `package-purger-gui`. **No separate `package-purger` CLI-only package.** Full `package_purger` module shipped inside. **CLI in module** (`python3 -m package_purger`; `package-purger-gui` app launcher + cache-refresh helper); no CLI-only artifact. System GTK runtime required (not bundled): `python3>=3.10`, `python3-gobject`, `gtk4>=4.10`, `libadwaita>=1.5`, `gobject-introspection`. Install via **pipx/venv** OR **dnf/zypper/apt/pacman/apk**. Not sandboxed. **No AppImage. No Flatpak.** AppStream `com.packagepurger.Gui.metainfo.xml`. Signed + signed repo for GNOME Software. Fedora COPR `.noarch.rpm`. `AutoReqProv no`.
 
 **noarch pure-Python: no arm64 rebuild; arm-tested on aarch64 when arm test runs.** 5 distros: Arch, Debian/Ubuntu, Fedora/RHEL, openSUSE, Alpine (musl).
 

@@ -57,6 +57,10 @@ package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/
 "share/icons/hicolor/scalable/apps" = ["package_purger/data/icons/hicolor/scalable/apps/package-purger.svg", "package_purger/data/icons/hicolor/scalable/apps/com.packagepurger.Gui.svg"]
 
 [project.scripts]
+# Refresh Freedesktop launcher and icon caches after desktop/icon files are installed.
+package-purger-gui-refresh-desktop-caches = "package_purger.icons:refresh_desktop_caches_main"
+
+[project.gui-scripts]
 # GUI-only `package-purger-gui`; no separate `package-purger` CLI-only artifact.
 # CLI included in module: `python3 -m package_purger` (and repo-root `./package-purger`).
 package-purger-gui = "package_purger.gui:main"

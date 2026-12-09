@@ -13,7 +13,7 @@
 | B1–B3 | Alias module removal / stdlib shadowing | ✅ done (12 aliases deleted, `logging.py`→`log_setup.py` + deprecated shim, `pacman.py` real re-export) |
 | B8 | `mtp.py` per-request deadline | ✅ done (30s socket timeout wrapper) |
 | B11 | Version consistency test | ✅ done (`tests/test_version_consistency.py`) |
-| B12 | `pyproject.toml` metadata | ✅ partial (auto-discovery + license-files; `[project.gui-scripts]`/icon-cache hooks still missing — low value) |
+| B12 | `pyproject.toml` metadata | ✅ done (auto-discovery + license-files; `[project.gui-scripts]`; Freedesktop cache hooks; packaging checks) |
 | I4 | CI (lint + test + packaging) | ❌ **removed** (2026-12-08 — maintainer decision; workflow was added then deleted without ever running on a runner; see distribution plan: releases stay local/scripted) |
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
@@ -201,7 +201,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B9** — **done.** GUI test modules now raise (strict) instead of silently skipping when gi/Adw is importable but broken (verified: 574 tests OK).
 - **B10** — **done.** ThemeTests now run with a tmp HOME/XDG_DATA_HOME and a cleared env (tmp dirs), verified 574 OK.
 - **B11** — `tests/test_version_consistency.py` added.
-- **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared. Remaining (`[project.gui-scripts]`, icon-cache/`update-desktop-database` hook, installer) not done — low value.
+- **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared; `LICENSE` + `MANIFEST.in` inclusion checked. GUI launcher uses `[project.gui-scripts]`. Reusable `package-purger-gui-refresh-desktop-caches` hook runs `gtk-update-icon-cache` + `update-desktop-database`, accepts `--data-dir`, and reuses `_refresh_caches`; `ensure_user_install()` also refreshes caches. Native Linux package hooks invoke the same cache refreshes. Optional plugin entry points remain unnecessary. Desktop + metainfo + icon `data-files`, package discovery, and built sdist/wheel contents are verified.
 - **I4** — **removed (2026-12-08, maintainer decision).** The workflow that added `lint` (pyflakes), `test` (pytest matrix 3.10–3.13), `gui-smoke` (xvfb + GTK4/libadwaita), and `packaging` (sdist/wheel build) was deleted; it was never exercised on a runner and the project's distribution plan keeps releases local/scripted. `tests/self_check.py` remains wired into the default run via `tests/test_self_check.py` (independent of CI).
 - **I1** (split `gui.py`), **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene items above; splitting `gui.py` first would make the B6/B1–B3 follow-ups cheaper.
 
