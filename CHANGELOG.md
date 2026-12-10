@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Codebase Structure
+- Consolidate byte-identical `assets/` + `package_purger/data/` + scalable icon sources into one canonical source per asset with relative symlinks; retain public paths + packaged outputs.
+- Remove stale `docs/gui-settings-draft.md`; preserve current Settings + recovery + restore-policy guidance in `docs/gui-guide.md`; update packaging + code references.
+- Correct + complete release checklist for `set-version`, `sha256sums`, `sign-release`, checksum + GPG verification, artifact builds, smoke tests, tagging + publication; document actual side effects.
+- Add release-tag version consistency checks (`RELEASE_TAG`, v-prefixed `GITHUB_REF_NAME`) against `pyproject.toml`, `__version__`, + installed metadata when present.
+
 ### Type Safety
 - Fully type-check `package_purger`, apply strict-ish mypy checks to `operations`, `pkgman`, and `gui._compat`, and add complete annotations + shared types in `operations` + `pkgman`. Add `mypy` to development extras. Fix type-discovered runtime defects in scanning, config normalization, desktop discovery, trash privilege setup, self-uninstall, and split-GUI imports.
 

@@ -82,7 +82,7 @@ if [ -d "$ROOT/package_purger/data/icons/hicolor" ]; then
 fi
 cp "$ROOT/LICENSE" "$STAGE/LICENSE"
 cp "$ROOT/README.md" "$STAGE/README.md"
-cp "$ROOT/docs/gui-settings-draft.md" "$STAGE/docs-gui-settings-draft.md"
+cp "$ROOT/docs/gui-guide.md" "$STAGE/docs-gui-guide.md"
 
 echo "==> Building RPM with nfpm -> $OUTPUT"
 ( cd "$RPM_DIR" && NFPM_ARCH="${NFPM_ARCH:-noarch}" VERSION="$VERSION" "$NFPM" package -f nfpm.yaml -p rpm -t "$OUTPUT" --packager rpm )

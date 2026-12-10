@@ -96,8 +96,8 @@ Left sidebar with **Search settings**. Subtabs:
   retention, warn about critical packages, relax systemd unit cleanup,
   **Your protected paths**, built-in **Protected paths**.
 - **Backup & Recovery** — snapshot manager, create snapshot now, restore
-  overwrite policy, show system paths in restore, auto-empty trash, open
-  trash/journal, clear journal.
+  overwrite policy (**ask** / **never** / **always**), show system paths in
+  restore, auto-empty trash, open trash/journal, clear journal.
 - **Remote Control** — local HTTP API for scripts; see below.
 - **Notifications**, **Diagnostics**, **System Info**.
 - **About** — app info, environment, **Danger zone → Uninstall Package

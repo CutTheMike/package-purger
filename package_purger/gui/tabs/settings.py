@@ -524,7 +524,7 @@ def _add_settings_subtab(stack, child, name, title, icon=None):
 
 
 def _build_preferences_pages(self, settings, container):
-    """Organized Settings tab; ordered groups per docs/gui-settings-draft.md:
+    """Organized Settings tab; ordered groups per docs/gui-guide.md:
 
     Appearance, Behavior, Scanning, Safety, Backup & Recovery,
     Remote Control, Notifications, Diagnostics, System Info, About.

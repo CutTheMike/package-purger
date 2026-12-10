@@ -2,17 +2,34 @@
 
 Use this checklist for each release. It references the scripts in `scripts/`.
 
-1. Bump version: `scripts/set-version.sh X.Y.Z` (updates `pyproject.toml`,
-   `package_purger/__init__.py` metadata fallback, docs, and the README badge).
-2. Run the full test suite: `python3 -m unittest discover -s tests -q` and
-   `python3 -m compileall package_purger`.
-3. Build artifacts: `scripts/build-appimage.sh` and the packaging scripts under
-   `packaging/` (see `packaging/README.md`).
-4. Smoke-test the built artifacts (`--help`, `--version`, GUI launch) per
-   `docs/getting-started.md`.
-5. Tag the release: `git tag -a vX.Y.Z -m "vX.Y.Z"` and push with the artifacts.
-6. Sign the release: `scripts/sign-release.sh` (GPG/ssh signing of release
-   artifacts); publish checksums with `scripts/sha256sums.sh`.
-7. Update `CHANGELOG.md` and `docs/RELEASE-X.Y.Z.md` with the release notes.
-8. Publish the release (GitHub Releases), noting in the release notes that it is
-   a GUI-only artifact with CLI included in the module.
+1. Bump version: `scripts/set-version.sh X.Y.Z`.
+   `set-version.sh` stamps `pyproject.toml`, `package_purger/__init__.py`,
+   `packaging/`, and AppStream metadata; it does not update release prose,
+   `CHANGELOG.md`, README, or tags. Strip a leading `v`; versions must match
+   semver-like `X.Y.Z`. Update `CHANGELOG.md` and `docs/RELEASE-X.Y.Z.md`.
+2. Run the full test suite: `python3 -m pytest`, then
+   `python3 -m compileall package_purger`. With version X.Y.Z, verify
+   `RELEASE_TAG=vX.Y.Z python3 -m pytest tests/test_version_consistency.py`.
+   The consistency test checks `RELEASE_TAG` first; v-prefixed
+   `GITHUB_REF_NAME` is accepted when `RELEASE_TAG` is unset. The release-tag
+   check checks tag vs `pyproject.toml`; companion checks verify `__version__`
+   and installed metadata when present.
+3. Build artifacts: `scripts/ready-to-ship.sh` for release packages, or
+   `scripts/build-appimage.sh` + packaging scripts (see `packaging/README.md`).
+   Build from a clean checkout and inspect generated artifacts.
+4. Smoke-test built artifacts (`--help`, `--version`, GUI launch) per
+   `docs/getting-started.md`. `python3 -m package_purger` provides CLI; GUI is
+   launched with `package-purger-gui`.
+5. Tag `git tag -a vX.Y.Z -m "vX.Y.Z"`; push tag + artifacts. Re-run version
+   consistency with `RELEASE_TAG=vX.Y.Z`.
+6. Create checksums: `scripts/sha256sums.sh [artifact-dir]` (default `dist`).
+   Input is all top-level release artifacts except `SHA256SUMS`, `SHA256SUMS.sig`,
+   hidden files; output is `<artifact-dir>/SHA256SUMS`.
+7. Sign checksums: `scripts/sign-release.sh [artifact-dir]`.
+   `sign-release.sh` uses GPG detached armor; output `SHA256SUMS.sig`.
+   Optional `GPG_KEY_ID`, `GPG_PASSPHRASE`, `GPG_PRIVATE_KEY`; private keys and
+   passphrases are never committed. Do not use SSH signing with this script.
+8. Verify locally in artifact directory: `sha256sum -c SHA256SUMS`, then
+   `gpg --verify SHA256SUMS.sig SHA256SUMS`.
+9. Publish GUI-only release + CLI-in-module artifacts; checksums `SHA256SUMS`,
+   GPG signature `SHA256SUMS.sig`, release notes, tag.

@@ -2,7 +2,9 @@ include LICENSE
 include README.md
 recursive-include docs *.md
 recursive-include package_purger/data *
+include assets/com.packagepurger.Gui.desktop
 include assets/package-purger-icon.svg
+include assets/package-purger-logo.svg
 include assets/package-purger-logo.png
 include assets/ko-fi-button.svg
 recursive-include assets/screenshots *.png

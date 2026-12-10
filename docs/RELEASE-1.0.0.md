@@ -35,4 +35,4 @@ dry-run; protected/allowed roots + symlink/owner checks; `force_system` + confir
 
 ## Docs
 
-README per-distro install; `docs/distribution/plan.md`; `docs/gui-settings-draft.md`.
+README per-distro install; `docs/distribution/plan.md`; `docs/gui-guide.md`.

@@ -54,7 +54,7 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %files
 %license LICENSE
 %doc README.md
-%doc docs/gui-settings-draft.md
+%doc docs/gui-guide.md
 %{_bindir}/package-purger-gui
 %{_bindir}/package-purger-gui-refresh-desktop-caches
 %{_prefix}/lib*/python3*/site-packages/package_purger/

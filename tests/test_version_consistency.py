@@ -7,6 +7,7 @@ in ``package_purger/__init__.py``.  Nothing enforced agreement between them.
 
 from __future__ import annotations
 
+import os
 import re
 import unittest
 from importlib.metadata import PackageNotFoundError, version
@@ -39,6 +40,16 @@ class VersionConsistencyTests(unittest.TestCase):
 
     def test_fallback_version_is_semver_like(self):
         self.assertRegex(_pyproject_version(), r"^\d+\.\d+\.\d+")
+
+    def test_release_tag_matches_pyproject_when_set(self):
+        raw_tag = os.environ.get("RELEASE_TAG", "").strip()
+        if not raw_tag:
+            git_ref = os.environ.get("GITHUB_REF_NAME", "").strip()
+            raw_tag = git_ref if git_ref.startswith("v") else ""
+        if not raw_tag:
+            self.skipTest("RELEASE_TAG (or v-prefixed GITHUB_REF_NAME) not set")
+        tag_version = raw_tag.removeprefix("v")
+        self.assertEqual(tag_version, _pyproject_version())
 
 
 if __name__ == "__main__":
