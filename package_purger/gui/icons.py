@@ -203,7 +203,7 @@ def _set_expander_arrow(self, expander, icon_name="disclose-arrow-down-symbolic"
 def _resolve_distro_icon(self, info=None):
     candidates = []
     try:
-        from . import os_detect as _os_detect
+        from package_purger import os_detect as _os_detect
 
         if info is None:
             info = _os_detect.detect_os()

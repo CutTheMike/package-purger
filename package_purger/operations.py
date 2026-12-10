@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import subprocess
+from logging import Logger
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable, Iterable
+from typing import TypeVar
 
 from . import appimage, candidates, pacman, paths, purger, scanner, journal
 from . import flatpak
@@ -14,11 +16,14 @@ from .log_setup import get_logger, log_action, log_error
 
 
 LogFn = Callable[[str], None]
+SnapshotDict = dict[str, object]
+
+T = TypeVar("T")
 
 
-def _dedup(items):
-    seen = set()
-    out = []
+def _dedup(items: Iterable[T]) -> list[T]:
+    seen: set[str] = set()
+    out: list[T] = []
     for p in items:
         if str(p) not in seen:
             seen.add(str(p))
@@ -51,7 +56,7 @@ def _flatpak_installed(app_id: str) -> bool:
 
 
 def _flatpak_remove(
-    app_id: str, dry_run: bool, trash: bool = False, snapshot: dict | None = None, operation_id: str | None = None
+    app_id: str, dry_run: bool, trash: bool = False, snapshot: SnapshotDict | None = None, operation_id: str | None = None
 ) -> tuple[bool, str]:
     cmd = ["flatpak", "uninstall", "-y", "--delete-data", app_id]
     if dry_run:
@@ -111,17 +116,18 @@ def remove_packages(
     force_system: bool = False,
     sudo_password: str | None = None,
     confirm: Callable[[str], bool] | None = None,
-    log: LogFn = print,
-    logger=None,
+    log: LogFn | None = print,
+    logger: Logger | None = None,
     trash: bool = False,
     should_stop: Callable[[], bool] | None = None,
     max_results: int = 200,
     max_depth: int = 3,
-    leftover_paths: list | None = None,
+    leftover_paths: list[Path | str] | None = None,
     progress: Callable[[int, int, str], None] | None = None,
-    snapshot: dict | None = None,
+    snapshot: SnapshotDict | None = None,
 ) -> int:
-    log = log or print
+    if log is None:
+        log = print
     logger = logger or get_logger("operations")
     logger.info(
         "remove_packages packages=%r include_system=%s dry_run=%s deep=%s", packages, include_system, dry_run, deep
@@ -154,8 +160,8 @@ def remove_packages(
         if r:
             rc = rc or r
 
-    candidate_map: dict = {}
-    all_leftovers: list = []
+    candidate_map: dict[str, set[str]] = {}
+    all_leftovers: list[Path] = []
     if leftover_paths is not None:
         all_leftovers = [Path(p) for p in leftover_paths]
         log(f"leftovers found: {len(all_leftovers)}")
@@ -322,9 +328,9 @@ def remove_orphans(
     trash: bool = False,
     sudo_password: str | None = None,
     confirm: Callable[[str], bool] | None = None,
-    log: LogFn = print,
-    logger=None,
-    snapshot: dict | None = None,
+    log: LogFn | None = print,
+    logger: Logger | None = None,
+    snapshot: SnapshotDict | None = None,
 ) -> int:
     """Remove orphaned packages through ``operations`` (C8; no ``pacman`` bypass).
 
@@ -332,7 +338,8 @@ def remove_orphans(
     critical-package guard; nothing is removed for an orphan in
     ``CRITICAL_PACKAGES`` unless ``force_system`` is set.
     """
-    log = log or print
+    if log is None:
+        log = print
     logger = logger or get_logger("operations")
     orphaned = pacman.orphans()
     if not orphaned:
@@ -365,16 +372,17 @@ def purge_names(
     force_system: bool = False,
     sudo_password: str | None = None,
     confirm: Callable[[str], bool] | None = None,
-    log: LogFn = print,
-    logger=None,
+    log: LogFn | None = print,
+    logger: Logger | None = None,
     trash: bool = False,
     should_stop: Callable[[], bool] | None = None,
     max_results: int = 200,
     max_depth: int = 3,
     progress: Callable[[int, int, str], None] | None = None,
-    snapshot: dict | None = None,
+    snapshot: SnapshotDict | None = None,
 ) -> int:
-    log = log or print
+    if log is None:
+        log = print
     logger = logger or get_logger("operations")
     logger.info("purge_names names=%r include_system=%s dry_run=%s deep=%s", names, include_system, dry_run, deep)
     log_action("purge_names", names=names, dry_run=dry_run, deep=deep)
@@ -409,7 +417,7 @@ def purge_names(
                 rc = rc or r
             continue
         remaining_names.append(name)
-    all_paths = []
+    all_paths: list[Path] = []
     for name in remaining_names:
         if should_stop is not None and should_stop():
             log("stopped")
@@ -476,20 +484,21 @@ def purge_names(
 
 
 def delete_paths(
-    paths_to_delete,
+    paths_to_delete: Iterable[Path | str],
     dry_run: bool = False,
     trash: bool = False,
     sudo_password: str | None = None,
     owner_pkg: str | None = None,
     confirm: Callable[[str], bool] | None = None,
     yes: bool = False,
-    log: LogFn = print,
-    logger=None,
+    log: LogFn | None = print,
+    logger: Logger | None = None,
     progress: Callable[[int, int, str], None] | None = None,
-    snapshot: dict | None = None,
+    snapshot: SnapshotDict | None = None,
 ) -> int:
     """Delete or trash explicit paths, with the same size reporting as the CLI."""
-    log = log or print
+    if log is None:
+        log = print
     logger = logger or get_logger("operations")
     items = _dedup([Path(p) for p in paths_to_delete])
     if not items:
@@ -534,11 +543,12 @@ def scan(
     deep: bool = False,
     max_results: int = 200,
     max_depth: int = 3,
-    log: LogFn = print,
-    logger=None,
+    log: LogFn | None = print,
+    logger: Logger | None = None,
     should_stop: Callable[[], bool] | None = None,
-) -> tuple[dict, dict]:
-    log = log or print
+) -> tuple[dict[str, list[Path]], dict[Path, list[Path]]]:
+    if log is None:
+        log = print
     logger = logger or get_logger("operations")
     logger.info(
         "scan include_system=%s show_unknown=%s deep=%s max_results=%d max_depth=%d",
@@ -549,7 +559,7 @@ def scan(
         max_depth,
     )
     log_action("scan", show_unknown=show_unknown, deep=deep, max_results=max_results, max_depth=max_depth)
-    unknown = {}
+    unknown: dict[Path, list[Path]] = {}
     if show_unknown:
         unknown = scanner.scan_unknown(include_system)
         log("Unknown/unmatched entries (low confidence):")

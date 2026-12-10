@@ -239,6 +239,8 @@ def is_supported() -> bool:
 
 
 class OSInfo(str):
+    _fields: Dict[str, Any]
+
     def __new__(cls, value: str = "linux", **fields: Any):
         obj = super().__new__(cls, value)
         obj._fields = dict(fields)

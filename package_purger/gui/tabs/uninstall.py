@@ -28,7 +28,7 @@ def _build_uninstall_group(self):
 
 def _on_self_uninstall_clicked(self, *_args):
     """Step 1: explicit irreversible confirmation."""
-    from . import self_uninstall
+    from package_purger import self_uninstall
 
     try:
         install = self_uninstall.detect_install()
@@ -89,7 +89,7 @@ def _on_self_uninstall_leftovers_choice(self, _dialog, response):
     if response == "cancel":
         return
     remove_leftovers = response == "leftovers"
-    from . import self_uninstall
+    from package_purger import self_uninstall
 
     try:
         install = self_uninstall.detect_install()
@@ -133,7 +133,7 @@ def _on_self_uninstall_appimage_choice(self, response, remove_leftovers):
 
 def _start_self_uninstall(self, *, remove_leftovers: bool, delete_appimage: bool):
     """Run on a worker thread; privileged like other destructive ops."""
-    from . import self_uninstall
+    from package_purger import self_uninstall
 
     settings = app_config.gui_settings()
     include_system = bool(settings.get("include_system_roots", True))

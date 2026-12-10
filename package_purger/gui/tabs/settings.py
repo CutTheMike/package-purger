@@ -1051,7 +1051,7 @@ def _build_preferences_pages(self, settings, container):
     about_group = Adw.PreferencesGroup(title="Application")
     about_group.add(Adw.ActionRow(title="Version", subtitle=__version__))
     try:
-        from .install_method import detect_install_method
+        from package_purger.install_method import detect_install_method
 
         install_info = detect_install_method()
         install_subtitle = install_info.get("method") or "Unknown"

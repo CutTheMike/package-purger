@@ -134,7 +134,7 @@ def _detect_pip() -> dict | None:
                 continue
             # Source checkouts ship a .egg-info / dist-info next to the code;
             # only report pip when installed into site-packages.
-            location = str(Path(dist.locate_file("") or "").resolve())
+            location = str(Path(str(dist.locate_file("") or "")).resolve())
             project_root = str(Path(__file__).resolve().parent.parent)
             if project_root not in location:
                 version = dist.version or ""

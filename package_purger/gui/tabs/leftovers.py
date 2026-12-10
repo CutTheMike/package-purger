@@ -285,8 +285,8 @@ def _start_leftovers_scan(self):
         if show_unknown and not stop():
             unknown = scanner.scan_unknown(include_system=include_system, should_stop=stop)
             for root, entries in unknown.items():
-                for e in entries:
-                    rows.append(("unknown", f"unknown ({Path(root).name or root})", str(e)))
+                for entry in entries:
+                    rows.append(("unknown", f"unknown ({Path(root).name or root})", str(entry)))
         if scan_dead_desktop and not stop():
             try:
                 dead_desktop = scanner.scan_dead_desktop_files(include_system=include_system, should_stop=stop)

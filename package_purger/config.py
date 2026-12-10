@@ -355,7 +355,8 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         try:
             value = int(out.get(key, DEFAULT_GUI_SETTINGS[key]))
         except (TypeError, ValueError):
-            value = DEFAULT_GUI_SETTINGS[key]
+            default_value = DEFAULT_GUI_SETTINGS[key]
+            value = int(default_value) if isinstance(default_value, (int, float, str)) else lo
         out[key] = max(lo, min(hi, value))
     # text_scale: "system" (follow system, default) or integer percent 100-150.
     raw_scale = out.get("text_scale", DEFAULT_GUI_SETTINGS["text_scale"])
@@ -376,7 +377,8 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         out["light_theme"] = "system"
     if out.get("dark_theme") not in ("system",) and not isinstance(out.get("dark_theme"), str):
         out["dark_theme"] = "system"
-    if not isinstance(out.get("custom_accent_color"), str) or not out.get("custom_accent_color").strip():
+    custom_accent_color = out.get("custom_accent_color")
+    if not isinstance(custom_accent_color, str) or not custom_accent_color.strip():
         out["custom_accent_color"] = "#3584e4"
     if out.get("theme") not in ("system",) and not isinstance(out.get("theme"), str):
         out["theme"] = "system"

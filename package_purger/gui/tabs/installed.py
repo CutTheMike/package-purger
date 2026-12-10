@@ -12,7 +12,7 @@ def _build_installed_page(self):
     page.set_margin_start(12)
     page.set_margin_end(12)
     try:
-        from . import os_detect as _os_detect
+        from package_purger import os_detect as _os_detect
 
         pm = _os_detect.detect_package_manager()
     except Exception:

@@ -938,7 +938,7 @@ def run_self_uninstall(
     max_results: int = 200,
     max_depth: int = 3,
     should_stop: Callable[[], bool] | None = None,
-    log: LogFn = print,
+    log: LogFn | None = print,
     logger=None,
 ) -> SelfUninstallResult:
     """Execute self-uninstall. Caller MUST have obtained explicit confirmation.
@@ -949,7 +949,8 @@ def run_self_uninstall(
     opt-in; app-owned data is always removed.
     """
     logger = logger or _LOGGER
-    log = log or print
+    if log is None:
+        log = print
     install = detect_install()
     result = SelfUninstallResult(ok=False, kind=install.kind, dry_run=dry_run)
 

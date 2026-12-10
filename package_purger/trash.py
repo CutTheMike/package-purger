@@ -18,7 +18,7 @@ from urllib.parse import quote, unquote
 from . import paths
 from . import text as ui_text
 from .log_setup import get_logger, log_error
-from .privilege import env_for_cmd, sudo_prefix
+from .privilege import child_env, sudo_prefix
 
 _LOGGER = get_logger("trash")
 
@@ -183,7 +183,7 @@ def _run_privileged(cmd: list[str], input_text: str | None = None) -> None:
         text=True,
         capture_output=True,
         input=input_text,
-        env=env_for_cmd(full, keep_sudo_askpass=True),
+        env=child_env(keep_sudo_askpass=True),
     )
     if cp.returncode != 0:
         raise OSError((cp.stderr or cp.stdout or "command failed").strip())
@@ -199,7 +199,7 @@ def _run_privileged_out(cmd: list[str]) -> str:
         full = sudo_prefix() + cmd
     try:
         cp = subprocess.run(
-            full, check=False, text=True, capture_output=True, env=env_for_cmd(full, keep_sudo_askpass=True)
+            full, check=False, text=True, capture_output=True, env=child_env(keep_sudo_askpass=True)
         )
         return cp.stdout if cp.returncode == 0 else ""
     except Exception:

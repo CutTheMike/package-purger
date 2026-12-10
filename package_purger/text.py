@@ -97,7 +97,7 @@ def purge_summary(packages: int, leftovers: int) -> str:
 def found_line(
     n: int,
     singular: str = PACKAGE,
-    extra: str | None = None,
+    extra: int | None = None,
     extra_singular: str = ORPHAN_WORD,
     shown_of_total: tuple[int, int] | None = None,
     verb: str = "found",

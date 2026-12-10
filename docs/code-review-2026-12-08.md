@@ -18,7 +18,7 @@
 | B7 | `--permanent` UX | ✅ done (trash is the CLI default; `--permanent` opts out) |
 | B9/B10 | Tests skip/fragility | ✅ (both done) |
 | I1 | Split `gui.py` | ✅ done (`gui/` package; app, tabs, widgets, themes, icons, helpers; compatible facade) |
-| I5 | Type safety | ⏳ not done |
+| I5 | Type safety | ✅ done (full `mypy`; strict-ish `operations` + `pkgman` + `gui._compat`; incremental rest) |
 | I2/I3/I6/I7 | Docs/install/structure cleanup | ✅ I6 done (CHANGELOG.md, release checklist, GUI package requirement list); I2/I3 done via B1–B3/B6; I7 not done |
 | F1–F10 | New features | ⏳ not done |
 
@@ -107,7 +107,7 @@ Standard `logger = get_logger(__name__)` in every module; no bare `except: pass`
 - Add a version-consistency test (B11).
 
 ### I5. Type safety
-Add type hints to the worst `Any`/untyped surfaces (`gui.py`, `operations.py`, `pkgman.py`); run `mypy` in strict-ish mode on a subset and expand incrementally.
+Add type hints to the worst `Any`/untyped surfaces (`gui/`, `operations.py`, `pkgman.py`); run `mypy` in strict-ish mode on a subset and expand incrementally. **Done incrementally:** `operations`, `pkgman`, `gui._compat`, `mypy` dev dependency, strict-ish per-module overrides; repository-wide normal `mypy` + strict-ish subset verification.
 
 ### I6. Docs/install hygiene
 - README claims `python3-gi` etc.; make `docs/getting-started.md` + README explicitly say which Python packages the GUI needs (PyGObject, gtk4, libadwaita) and how to install them per distro; add a "run from source" section that works without installing.
@@ -166,7 +166,7 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 | B1–B3 | Alias module removal / stdlib shadowing | medium | high (import hygiene) | ✅ |
 | I4 | CI (lint + test matrix + GUI smoke + packaging) | high | high (safety) | ❌ removed (2026-12-08) — workflow deleted by maintainer decision; no GitHub Actions remains |
 | I1 | Split `gui.py` | very high | medium-high (long-term) | ✅ |
-| I5 | Type safety | high | medium-high | ⏳ |
+| I5 | Type safety | high | medium-high | ✅ |
 | F1/F5 | Batch journal + watch mode | medium | high (feature) | ⏳ |
 | F2/F4 | Provenance + sidecar conflict detection | medium | high | ⏳ |
 | F3/F8 | AppImage recovery + retention | medium | medium | ⏳ |
@@ -204,5 +204,5 @@ Today the GUI hard-exits with a banner on unsupported OS. Add a degraded mode th
 - **B12** — `pyproject.toml`: `[tool.setuptools] package-dir/packages` replaced with auto-discovery for `package_purger*`; `license-files = ["LICENSE"]` declared; `LICENSE` + `MANIFEST.in` inclusion checked. GUI launcher uses `[project.gui-scripts]`. Reusable `package-purger-gui-refresh-desktop-caches` hook runs `gtk-update-icon-cache` + `update-desktop-database`, accepts `--data-dir`, and reuses `_refresh_caches`; `ensure_user_install()` also refreshes caches. Native Linux package hooks invoke the same cache refreshes. Optional plugin entry points remain unnecessary. Desktop + metainfo + icon `data-files`, package discovery, and built sdist/wheel contents are verified.
 - **I4** — **removed (2026-12-08, maintainer decision).** The workflow that added `lint` (pyflakes), `test` (pytest matrix 3.10–3.13), `gui-smoke` (xvfb + GTK4/libadwaita), and `packaging` (sdist/wheel build) was deleted; it was never exercised on a runner and the project's distribution plan keeps releases local/scripted. `tests/self_check.py` remains wired into the default run via `tests/test_self_check.py` (independent of CI).
 - **I1** — **done.** `package_purger/gui.py` → `package_purger/gui/`; `gui/__init__.py` backward-compatible facade preserves original top-level names and legacy `package_purger.gui.X` patching. Extracted `app.py`; `tabs/` (purge, installed, appimages, leftovers, recovery, settings, uninstall); `widgets/` (rows, output, banner/progress, path menus, expanders); `themes.py`; `icons.py`; `helpers.py`. Shared `_legacy.py` holds `PackagePurgerWindow` core + shared runtime state; extracted functions are rebound to it without behavior changes. Full suite + GUI smoke + pyflakes + packaging verification.
-- **I5** (type safety) and **F1–F10** — **not done.** I6 is done (CHANGELOG.md, per-release checklist, GUI package requirement list); I2/I3 were done via B1–B3/B6. Suggested priority order puts these after the hygiene items above.
+- **I5** — **done incrementally.** `operations.py` + `pkgman.py` strict-ish annotations; `Logger`, `Callable`, `Iterable`, `CompletedProcess[str]`, `SnapshotDict`, `InstalledDetails`, `StopCheck`, `TypeVar`, `Path`, `dict`/`list`, `str | None`, `int`, `float`, return types. `gui._compat.rebind` typed + verified. `mypy` added to `dev`. `[[tool.mypy.overrides]]` strict-ish checks: `check_untyped_defs`, `disallow_untyped_defs`, `disallow_incomplete_defs`, `disallow_any_generics`, `warn_return_any`, `warn_unused_ignores`. Full `mypy package_purger` clean; strict-ish `operations`, `pkgman`, `gui._compat` clean. Fixed discovered type/runtime defects: `scan_unknown` key type, `scan` return type, `found_line.extra`, `config` numeric + accent handling, `OSInfo._fields`, `SimplePath` conversion, `trash` `child_env`, `self_uninstall log=None`, GUI exception reuse + misplaced relative imports. Remaining GUI/extracted modules not fully strict; trigger expand overrides per cleaned module. **F1–F10** not done. I6 is done; I2/I3 were done via B1–B3/B6.
 

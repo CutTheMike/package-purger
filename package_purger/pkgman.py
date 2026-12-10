@@ -6,8 +6,8 @@ import os
 import re
 import shutil
 import subprocess
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
 
 from . import os_detect
 from .log_setup import get_logger, log_command, log_error
@@ -33,6 +33,9 @@ PREFIXES = (
 
 _PM_CACHE: str | None = None
 
+StopCheck = Callable[[], bool]
+InstalledDetails = dict[str, object]
+
 
 def _pm() -> str:
     # Phase 3: cache package-manager detection; `clear_pm_cache`.
@@ -53,7 +56,8 @@ def clear_pm_cache() -> None:
 
 def _family() -> str:
     try:
-        return os_detect.os_family()
+        family = os_detect.os_family()
+        return family if isinstance(family, str) else "unknown"
     except Exception:
         return "unknown"
 
@@ -89,7 +93,7 @@ def _critical_for(pm: str) -> set[str]:
 
 
 # CRITICAL_PACKAGES is resolved dynamically so detection reflects the current env.
-def __getattr__(name: str):
+def __getattr__(name: str) -> set[str]:
     if name == "CRITICAL_PACKAGES":
         return _critical_for(_pm())
     raise AttributeError(name)
@@ -100,7 +104,7 @@ _LOGGER = get_logger("pkgman")
 
 def run(
     cmd: list[str], check: bool = True, capture: bool = False, input_text: str | None = None
-) -> subprocess.CompletedProcess:
+) -> subprocess.CompletedProcess[str]:
     log_command(cmd)
     _LOGGER.debug("run %r check=%s capture=%s", cmd, check, capture)
     try:
@@ -114,7 +118,8 @@ def run(
 
 def _sudo(cmd: list[str]) -> list[str]:
     # CLEANUP de-dup: shared privilege.sudo_prefix
-    return sudo_prefix() + cmd
+    prefix: list[str] = sudo_prefix()
+    return prefix + cmd
 
 
 def installed_packages() -> set[str]:
@@ -730,7 +735,7 @@ def _remove_cmd_str(pm: str, name: str, remove_orphans: bool = True) -> str:
     return f"{pm} remove {name}"
 
 
-def _query_output(cmd: list[str], should_stop=None, poll: float = 0.2) -> str | None:
+def _query_output(cmd: list[str], should_stop: StopCheck | None = None, poll: float = 0.2) -> str | None:
     """Run a read-only query and return its stdout, or None when stopped.
 
     Only safe for queries: a killed query holds no database lock.
@@ -755,7 +760,7 @@ def _query_output(cmd: list[str], should_stop=None, poll: float = 0.2) -> str | 
                 return None
 
 
-def installed_details(should_stop=None) -> list[dict[str, Any]]:
+def installed_details(should_stop: StopCheck | None = None) -> list[InstalledDetails]:
     pm = _pm()
     if pm != "pacman":
         # C21: multi-distro Installed page. Minimal name/version for non-pacman;
@@ -766,7 +771,7 @@ def installed_details(should_stop=None) -> list[dict[str, Any]]:
     if stdout is None:
         return []
     blocks = stdout.split("\n\n")
-    out = []
+    out: list[InstalledDetails] = []
     for block in blocks:
         if should_stop is not None and should_stop():
             break
@@ -802,9 +807,9 @@ def installed_details(should_stop=None) -> list[dict[str, Any]]:
     return out
 
 
-def _installed_details_generic(pm: str, should_stop=None) -> list[dict[str, Any]]:
+def _installed_details_generic(pm: str, should_stop: StopCheck | None = None) -> list[InstalledDetails]:
     """C21: minimal installed list for non-pacman managers (name + version)."""
-    out: list[dict[str, Any]] = []
+    out: list[InstalledDetails] = []
     try:
         if pm == "apt":
             cp = run(
@@ -993,15 +998,16 @@ def _other_owner_uncached(path: str) -> str | None:
 # Aliases
 # Convenience passthroughs for callers that expect detection on this module.
 def detect_package_manager() -> str:
-    return os_detect.detect_package_manager()
+    manager = os_detect.detect_package_manager()
+    return manager if isinstance(manager, str) else "unknown"
 
 
 def is_supported() -> bool:
-    return os_detect.is_supported()
+    return bool(os_detect.is_supported())
 
 
 def os_family() -> str:
-    return os_detect.os_family()
+    return _family()
 
 
 def other_owner(path: str) -> str | None:
@@ -1012,7 +1018,7 @@ def other_owner(path: str) -> str | None:
     return result
 
 
-def prefetch_owner_cache(path_list) -> None:
+def prefetch_owner_cache(path_list: Iterable[str | Path]) -> None:
     """Phase 3: batch ownership for many paths in one subprocess batch.
 
     Populates `_OWNER_CACHE`; unknown paths cached as None. Same safety;
