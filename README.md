@@ -141,7 +141,7 @@ See [docs/safety.md](docs/safety.md).
 - [GUI guide](docs/gui-guide.md) — every tab, settings, screenshots.
 - [Safety](docs/safety.md) — dry-run, trash, snapshots, protected paths, recovery.
 - [Themes](docs/themes.md) — built-in and custom CSS themes.
-- Release notes: [docs/RELEASE-1.0.0.md](docs/RELEASE-1.0.0.md).
+- Release notes: [GitHub Releases](https://github.com/CutTheMike/package-purger/releases).
 
 ## Command line
 
