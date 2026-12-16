@@ -84,19 +84,19 @@ restore.
 
 Left sidebar with **Search settings**. Subtabs:
 
-- **Appearance** — color mode **Auto / Light / Dark**, **Theme** (see
+- **Appearance** — color mode **Auto (System) / Light / Dark**, **Theme** (see
   [themes.md](themes.md)), custom accent color, window and accessibility
   options. Screenshot: `assets/screenshots/themes.png`.
 - **Behavior** — move leftovers + AppImages to trash (default on), create
   snapshot before deleting, **Ask before deleting** (default on), include
   system roots, default deep search, show unknown, preselect scan results,
-  auto-refresh after delete, warn about critical packages.
+  auto-refresh after delete.
 - **Scanning** — max results per package, max depth for deep search.
-- **Safety** — snapshot failure policy (**abort** / **continue**), journal
+- **Safety** — snapshot failure policy (**Abort** / **Continue**), journal
   retention, warn about critical packages, relax systemd unit cleanup,
   **Your protected paths**, built-in **Protected paths**.
 - **Backup & Recovery** — snapshot manager, create snapshot now, restore
-  overwrite policy (**ask** / **never** / **always**), show system paths in
+  overwrite policy (**Ask** / **Never** / **Always**), show system paths in
   restore, auto-empty trash, open trash/journal, clear journal.
 - **Remote Control** — local HTTP API for scripts; see below.
 - **Notifications**, **Diagnostics**, **System Info**.

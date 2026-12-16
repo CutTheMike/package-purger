@@ -535,7 +535,7 @@ def _build_preferences_pages(self, settings, container):
     appearance = Adw.PreferencesPage(title="Appearance")
     theme_group = Adw.PreferencesGroup(title="Theme")
     mode_row = Adw.ComboRow(title="Color mode")
-    mode_row.set_model(Gtk.StringList.new(["Auto", "Light", "Dark"]))
+    mode_row.set_model(Gtk.StringList.new(["Auto (System)", "Light", "Dark"]))
     theme_group.add(mode_row)
     # single theme option; applies the light or dark variant per color mode
     theme_row = Adw.ComboRow(title="Theme")
@@ -638,15 +638,15 @@ def _build_preferences_pages(self, settings, container):
     accessibility_group.add(compact_row)
 
     motion_row = Adw.ComboRow(title="Reduce motion")
-    motion_row.set_model(Gtk.StringList.new(["system", "on", "off"]))
-    motion_model = motion_row.get_model()
-    motion_values = [motion_model.get_string(i) for i in range(motion_model.get_n_items())]
+    motion_values = ["system", "on", "off"]
+    motion_row.set_model(Gtk.StringList.new(["Auto (System)", "On", "Off"]))
     motion_row.set_selected(
         motion_values.index(settings.get("reduce_motion", "system"))
         if settings.get("reduce_motion", "system") in motion_values
         else 0
     )
     motion_row.connect("notify::selected", self._on_reduce_motion_changed)
+    self.settings_motion_row = motion_row
     accessibility_group.add(motion_row)
 
     scale_row = Adw.ComboRow(title="Text scale")
@@ -657,6 +657,7 @@ def _build_preferences_pages(self, settings, container):
     selected_label = TEXT_SCALE_SYSTEM_LABEL if coerced is None else str(coerced)
     scale_row.set_selected(scale_values.index(selected_label) if selected_label in scale_values else 0)
     scale_row.connect("notify::selected", self._on_text_scale_changed)
+    self.settings_text_scale_row = scale_row
     accessibility_group.add(scale_row)
     appearance.add(accessibility_group)
 
@@ -698,13 +699,6 @@ def _build_preferences_pages(self, settings, container):
     auto_refresh_row = Adw.SwitchRow(title="Auto-refresh lists after delete")
     auto_refresh_row.set_active(bool(settings.get("auto_refresh_after_delete", True)))
     behavior_group.add(auto_refresh_row)
-    warn_row = Adw.SwitchRow(title="Warn about critical packages")
-    warn_row.set_active(bool(settings.get("warn_critical_packages", True)))
-    warn_row.connect(
-        "notify::active", lambda row, pspec: self._save_gui_setting("warn_critical_packages", row.get_active())
-    )
-    behavior_group.add(warn_row)
-    self.settings_warn_critical_row = warn_row
     self._add_settings_group_reset(
         behavior_group,
         "Behavior",
@@ -712,7 +706,6 @@ def _build_preferences_pages(self, settings, container):
             "trash_mode",
             "snapshot_before_delete",
             "ask_before_delete",
-            "warn_critical_packages",
             "include_system_roots",
             "deep_search",
             "show_unknown",
@@ -748,7 +741,7 @@ def _build_preferences_pages(self, settings, container):
 
     policy_row = Adw.ComboRow(title="Snapshot failure policy")
     policy_values = ["abort", "continue"]
-    policy_row.set_model(Gtk.StringList.new(policy_values))
+    policy_row.set_model(Gtk.StringList.new(["Abort", "Continue"]))
     policy = settings.get("snapshot_failure_policy", "abort")
     policy_row.set_selected(policy_values.index(policy) if policy in policy_values else 0)
     policy_row.connect("notify::selected", self._on_snapshot_policy_changed)
@@ -774,6 +767,7 @@ def _build_preferences_pages(self, settings, container):
         "notify::active", lambda row, pspec: self._save_gui_setting("warn_critical_packages", row.get_active())
     )
     safety_group.add(critical_row)
+    self.settings_warn_critical_row = critical_row
 
     # Relax systemd unit cleanup (off by default; risk popup when enabling).
     systemd_row = Adw.SwitchRow(
@@ -834,7 +828,7 @@ def _build_preferences_pages(self, settings, container):
 
     managers = ["auto"] + snapshots.available_managers()
     manager_row = Adw.ComboRow(title="Snapshot manager")
-    manager_row.set_model(Gtk.StringList.new(managers))
+    manager_row.set_model(Gtk.StringList.new(["Auto"] + [m[:1].upper() + m[1:] for m in managers[1:]]))
     manager = settings.get("snapshot_manager", "auto")
     manager_row.set_selected(managers.index(manager) if manager in managers else 0)
     manager_row.connect("notify::selected", self._on_snapshot_manager_changed)
@@ -853,10 +847,11 @@ def _build_preferences_pages(self, settings, container):
 
     overwrite_row = Adw.ComboRow(title="Restore overwrite policy")
     overwrite_values = ["ask", "never", "always"]
-    overwrite_row.set_model(Gtk.StringList.new(overwrite_values))
+    overwrite_row.set_model(Gtk.StringList.new(["Ask", "Never", "Always"]))
     overwrite = settings.get("restore_overwrite", "ask")
     overwrite_row.set_selected(overwrite_values.index(overwrite) if overwrite in overwrite_values else 0)
     overwrite_row.connect("notify::selected", self._on_restore_overwrite_changed)
+    self.settings_overwrite_row = overwrite_row
     backup_group.add(overwrite_row)
 
     restore_system_row = Adw.SwitchRow(title="Show system paths in restore")
@@ -890,7 +885,7 @@ def _build_preferences_pages(self, settings, container):
     backup_group.add(journal_row)
 
     clear_journal_row = Adw.ActionRow(title="Clear journal", subtitle="Destructive; confirmation required")
-    clear_journal_button = Gtk.Button(label="Clear")
+    clear_journal_button = Gtk.Button(label="Clear…")
     clear_journal_button.connect("clicked", self._clear_journal)
     clear_journal_row.add_suffix(clear_journal_button)
     backup_group.add(clear_journal_row)
@@ -924,7 +919,7 @@ def _build_preferences_pages(self, settings, container):
 
     duration_row = Adw.ComboRow(title="Toast duration")
     duration_values = ["short", "long"]
-    duration_row.set_model(Gtk.StringList.new(duration_values))
+    duration_row.set_model(Gtk.StringList.new(["Short", "Long"]))
     duration = settings.get("toast_duration", "short")
     duration_row.set_selected(duration_values.index(duration) if duration in duration_values else 0)
     duration_row.connect("notify::selected", self._on_toast_duration_changed)
@@ -951,7 +946,7 @@ def _build_preferences_pages(self, settings, container):
 
     log_level_row = Adw.ComboRow(title="Log level")
     log_levels = ["debug", "info", "warning", "error"]
-    log_level_row.set_model(Gtk.StringList.new(log_levels))
+    log_level_row.set_model(Gtk.StringList.new(["Debug", "Info", "Warning", "Error"]))
     log_level = settings.get("log_level", "info")
     log_level_row.set_selected(log_levels.index(log_level) if log_level in log_levels else 1)
     log_level_row.connect("notify::selected", self._on_log_level_changed)
@@ -965,7 +960,7 @@ def _build_preferences_pages(self, settings, container):
     diagnostics_group.add(open_log_row)
 
     reset_row = Adw.ActionRow(title="Reset all settings", subtitle="Keeps MTP password")
-    reset_button = Gtk.Button(label="Reset")
+    reset_button = Gtk.Button(label="Reset…")
     reset_button.connect("clicked", self._reset_settings)
     reset_row.add_suffix(reset_button)
     diagnostics_group.add(reset_row)
@@ -1229,7 +1224,7 @@ def _open_link(self, url):
     parent = self if isinstance(self, Gtk.Window) else None
     if not _open_uri(url, parent):
         self._append(f"Could not open {url}\n")
-        self._toast(f"Could not open {url}")
+        self._toast(f"Could not open {url}.")
         return False
     return True
 
@@ -1237,7 +1232,7 @@ def _open_link(self, url):
 def _open_paths_or_notify(self, candidates):
     if not _open_first_existing(candidates):
         self._append("Could not open file\n")
-        self._toast("Could not open file")
+        self._toast("Could not open file.")
         return False
     return True
 
@@ -1582,7 +1577,7 @@ def _copy_diagnostics(self, *_args):
 def _on_log_level_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "info"
+    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "info"
     self._save_gui_setting("log_level", value if value in ("debug", "info", "warning", "error") else "info")
     self._apply_logging()
 
@@ -1888,21 +1883,21 @@ def _on_settings_tab_changed(self, stack, _pspec=None):
 def _on_toast_duration_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "short"
+    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "short"
     self._save_gui_setting("toast_duration", value if value in ("short", "long") else "short")
 
 
 def _on_snapshot_policy_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "abort"
+    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "abort"
     self._save_gui_setting("snapshot_failure_policy", value if value in ("abort", "continue") else "abort")
 
 
 def _on_snapshot_manager_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "auto"
+    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "auto"
     self._save_gui_setting("snapshot_manager", value if value in ("auto", "timeshift", "snapper") else "auto")
     self._apply_snapshot_sensitivity()
 
@@ -1910,7 +1905,7 @@ def _on_snapshot_manager_changed(self, row, _pspec=None):
 def _on_restore_overwrite_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "ask"
+    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "ask"
     self._save_gui_setting("restore_overwrite", value if value in ("ask", "never", "always") else "ask")
 
 
@@ -1968,7 +1963,10 @@ def _clear_journal(self, *_args):
 def _on_reduce_motion_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    value = model.get_string(selected) if model is not None and selected >= 0 else "system"
+    label = model.get_string(selected) if model is not None and selected >= 0 else "Auto (System)"
+    value = "system" if label == "Auto (System)" else label.lower()
+    if value not in ("system", "on", "off"):
+        value = "system"
     self._save_gui_setting("reduce_motion", value)
     self._apply_theme()
 

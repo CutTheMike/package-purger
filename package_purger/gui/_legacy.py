@@ -426,7 +426,7 @@ _named_color_defines = rebind(_theme_helpers__named_color_defines, globals())
 
 
 
-TEXT_SCALE_SYSTEM_LABEL = "System (default)"
+TEXT_SCALE_SYSTEM_LABEL = "Auto (System)"
 TEXT_SCALE_VALUES = (100, 110, 125, 150)
 
 
