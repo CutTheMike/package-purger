@@ -56,8 +56,8 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %doc README.md
 %{_bindir}/package-purger-gui
 %{_bindir}/package-purger-gui-refresh-desktop-caches
-%python_sitelib/package_purger/
-%python_sitelib/package_purger-*.dist-info
+%{_prefix}/lib*/python3*/site-packages/package_purger/
+%{_prefix}/lib*/python3*/site-packages/package_purger-*.dist-info
 %{_datadir}/applications/com.packagepurger.Gui.desktop
 %{_datadir}/icons/hicolor/
 %{_datadir}/metainfo/com.packagepurger.Gui.metainfo.xml

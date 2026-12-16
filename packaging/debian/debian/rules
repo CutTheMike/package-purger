@@ -3,6 +3,11 @@
 %:
 	dh $@ --with python3 --buildsystem=pybuild
 
+# GUI tests require a display + GTK4/libadwaita/PyGObject runtime, which are not
+# installed in the minimal package build environment. The test suite is run by
+# the release pipeline (scripts/ready-to-ship.sh) before packaging.
+override_dh_auto_test:
+
 override_dh_auto_install:
 	dh_auto_install
 	# GUI-only: no standalone `package-purger` CLI artifact; CLI in module

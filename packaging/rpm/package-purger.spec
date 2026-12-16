@@ -14,6 +14,8 @@ Source0:        package_purger-%{version}.tar.gz
 BuildArch:      noarch
 # pip console-scripts shebang on Fedora is /usr/sbin/python3; require `python3`, not the symlink path
 %define __requires_exclude ^/usr/sbin/python3$
+# No automatic bytecode compilation: package ships pure source, no __pycache__.
+%undefine py_auto_byte_compile
 # noarch pure-Python: do NOT emit `python(abi)=X.Y`; require only `python3`.
 AutoReqProv:    no
 
@@ -62,8 +64,6 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %{_datadir}/applications/com.packagepurger.Gui.desktop
 %{_datadir}/icons/hicolor/
 %{_datadir}/metainfo/com.packagepurger.Gui.metainfo.xml
-%exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__
-%exclude %{_prefix}/lib*/python3*/site-packages/package_purger/__pycache__/*
 
 %post
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

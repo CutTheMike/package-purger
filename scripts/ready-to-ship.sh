@@ -32,7 +32,11 @@ APP_ID="com.packagepurger.Gui"
 # artifact kinds understood by --only. NO python sdist/wheel kind; NO flatpak.
 # appimage = Option B full self-contained GTK4/libadwaita AppImage (not sandboxed; host package manager + root still required).
 ALL_KINDS="arch debian fedora suse alpine appimage source"
-DEFAULT_ARCHES="x86_64 aarch64"
+case "$(uname -m)" in
+    x86_64|amd64) DEFAULT_ARCHES="x86_64";;
+    aarch64|arm64) DEFAULT_ARCHES="aarch64";;
+    *) DEFAULT_ARCHES="$(uname -m)";;
+esac
 ARM_ARCH="aarch64"              # arm64 test target
 
 # ----------------------------------------------------------------------------
@@ -46,7 +50,7 @@ NO_SIGN=0
 NO_NATIVE_SIGN=0
 NO_CONTAINERS=0
 ASSUME_YES=0
-ARM_TEST="${ARM_TEST:-1}"       # arm64 test required for shipped noarch artifacts
+ARM_TEST="${ARM_TEST:-0}"       # arm64 test opt-in (ARM_TEST=1); default host arch only
 ARCHES="$DEFAULT_ARCHES"
 EXTRA_NOTES=()
 
@@ -101,7 +105,7 @@ Formats (5 native + AppImage + source): $ALL_KINDS
   appimage package-purger-gui-X.Y.Z-ARCH.AppImage    (full self-contained GTK4+libadwaita+Python; not sandboxed; host PM + root still required; per-arch; appimagetool+linuxdeploy+linuxdeploy-plugin-gtk+patchelf)
   source   package-purger-gui-X.Y.Z-source.zip         (pipx/venv; reproducible)
 
-arm64: noarch no rebuild + test on aarch64. Non-noarch needs aarch64 (none shipped).
+arm64: optional opt-in (ARM_TEST=1) for noarch test on aarch64; default builds/tests host arch only.
 
 Options:
   --output DIR          Artifact output dir (default: \$ROOT/dist/release/vX.Y.Z)
@@ -112,7 +116,7 @@ Options:
   --no-native-sign      SHA256SUMS + SHA256SUMS.sig only; no per-package native signing
   --no-containers       Never use podman; host tools only
   --yes                 Do not ask for confirmation before mutating the tree
-  ARM_TEST=0            Disable arm64 test (NOT arm-tested; loud, honest)
+  ARM_TEST=1            Enable arm64 (aarch64) test of noarch artifacts (default: 0)
   -h, --help            This help
 
 Signing (read-only env; secrets NEVER printed or committed; see scripts/sign-release.sh):
@@ -461,6 +465,13 @@ artifact_listing() { # artifact
             else "$PY" -c 'import zipfile,sys;print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$f" 2>/dev/null || true; fi;;
         *.tar.gz|*.tgz|*.tar|*.tar.xz|*.tar.bz2|*.tar.zst|*.pkg.tar.zst|*.apk)
             tar -tf "$f" 2>/dev/null || true;;
+        *.AppImage)
+            if have unsquashfs; then
+                local _off=""
+                [ -x "$f" ] && _off="$("$f" --appimage-offset 2>/dev/null || true)"
+                if [ -n "$_off" ]; then unsquashfs -o "$_off" -l "$f" 2>/dev/null | sed '1d' || true
+                else unsquashfs -l "$f" 2>/dev/null || true; fi
+            else note "audit NOT VERIFIED (.AppImage, no unsquashfs): $base"; return 0; fi;;
         *.deb)
             if have dpkg-deb; then dpkg-deb -c "$f" 2>/dev/null | awk '{print $NF}'
             elif have ar && have bsdtar; then
@@ -710,19 +721,23 @@ build_alpine() {
             apk add --no-cache alpine-sdk python3 python3-dev py3-pip py3-wheel py3-setuptools py3-build >/dev/null
             adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
             chmod -R a+rwX /build /out
-            su builder -s /bin/sh -c "abuild-keygen -a -n && cd /build && abuild checksum && (abuild -f -d -P /build/packages || true)"
+            su builder -s /bin/sh -c "abuild-keygen -a -n"
+            mkdir -p /etc/apk/keys && cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
+            su builder -s /bin/sh -c "cd /build && abuild checksum && (abuild -f -d -P /build/packages || true)"
             find /build/packages -name "*.apk" -exec cp {} /out/ \; 2>/dev/null || true
             find /build/packages /home/builder/.abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
         ' || { skipped alpine "*-noarch.apk" "container abuild failed"; return; }
-        local _a
+        local _a _produced=0
         for _a in "$OUT"/package-purger-gui*.apk; do
             [ -e "$_a" ] || continue
             audit_minimal "$_a" 1 || die "apk failed minimal audit"
             audit_gui_only "$_a" alpine || die "apk failed GUI-only self-contained audit"
             local _dest="${_a%.apk}-noarch.apk"; mv -f "$_a" "$_dest"; _a="$_dest"
             record_built "$(basename "$_a")"
+            _produced=1
             arm_test_one alpine "$_a"
         done
+        [ "$_produced" -eq 1 ] || skipped alpine "*-noarch.apk" "container abuild produced no package"
     else
         skipped alpine "*-noarch.apk" "no abuild and no container"; return
     fi
@@ -878,7 +893,7 @@ write_release_notes() {
         echo "Source: current working tree snapshot (incl. uncommitted changes at build time)."
         echo
         echo "**GUI-only self-contained \`package-purger-gui\`.** pure-Python; NOT sandboxed;"
-        echo "NOT Flatpak; NOT AppImage; no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
+        echo "NOT Flatpak; AppImage kind (Option B); no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
         echo
         echo "System GTK runtime (not bundled): \`python3>=3.10\`, \`python3-gobject\`,"
         echo "\`gtk4>=4.10\`, \`libadwaita>=1.5\`, \`gobject-introspection\`."

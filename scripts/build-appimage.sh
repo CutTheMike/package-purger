@@ -266,6 +266,11 @@ exec "\$APP_LIB/$LD_SO_NAME" \
 EOF
 chmod 0755 "$APP_BIN/python$PY_VERSION"
 
+# No bytecode caches in the shipped image: copied gi/cairo trees carry the
+# build host's __pycache__; runtime sets PYTHONDONTWRITEBYTECODE=1.
+find "$APPDIR" -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
+find "$APPDIR" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete 2>/dev/null || true
+
 rm -f "$OUTPUT"
 APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$ARCH" "$APPIMAGETOOL_REAL" "$APPDIR" "$OUTPUT"
 
