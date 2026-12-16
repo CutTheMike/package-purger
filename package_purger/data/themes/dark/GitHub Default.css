@@ -1,0 +1,84 @@
+/* GitHub Default (dark) - package-purger built-in theme.
+ *
+ * Color palette based on the popular, openly-available "GitHub Default" dark
+ * color scheme. Color values are facts; package-purger authors its own
+ * template + mapping. No third-party theme code. See NOTICE.md.
+ */
+
+:root {
+  --window-bg-color: #0d1117;
+  --window-fg-color: #e6edf3;
+  --view-bg-color: #0d1117;
+  --view-fg-color: #e6edf3;
+  --headerbar-bg-color: #0d1117;
+  --headerbar-backdrop-color: #010409;
+  --headerbar-fg-color: #7d8590;
+  --popover-bg-color: #161b22;
+  --popover-fg-color: #e6edf3;
+  --dialog-bg-color: var(--popover-bg-color);
+  --dialog-fg-color: var(--popover-fg-color);
+  --card-bg-color: #161b22;
+  --card-fg-color: #e6edf3;
+  --sidebar-bg-color: #010409;
+  --sidebar-fg-color: #e6edf3;
+  --sidebar-backdrop-color: var(--sidebar-bg-color);
+  --sidebar-border-color: #30363d;
+  --secondary-sidebar-bg-color: var(--sidebar-bg-color);
+  --secondary-sidebar-fg-color: var(--sidebar-fg-color);
+  --secondary-sidebar-backdrop-color: var(--sidebar-backdrop-color);
+  --secondary-sidebar-border-color: var(--sidebar-border-color);
+  --accent-bg-color: #1f6feb;
+  --accent-color: #1f6feb;
+  --accent-fg-color: #ffffff;
+  --blue-1: #92c5ff;
+  --blue-2: #71b3ff;
+  --blue-3: #58a6ff;
+  --blue-4: #4b8dd9;
+  --blue-5: #396ca6;
+  --green-1: #82d28d;
+  --green-2: #5cc36a;
+  --green-3: #3fb950;
+  --green-4: #369d44;
+  --green-5: #297834;
+  --yellow-1: #e2bd6f;
+  --yellow-2: #d9a843;
+  --yellow-3: #d29922;
+  --yellow-4: #b2821d;
+  --yellow-5: #886316;
+  --orange-1: #f0b389;
+  --orange-2: #ec9c65;
+  --orange-3: #e88a4a;
+  --orange-4: #c6753f;
+  --orange-5: #975a30;
+  --red-1: #ffa9a3;
+  --red-2: #ff8f87;
+  --red-3: #ff7b72;
+  --red-4: #d96961;
+  --red-5: #a6504a;
+  --purple-1: #d3b4ff;
+  --purple-2: #c69dff;
+  --purple-3: #bc8cff;
+  --purple-4: #a077d9;
+  --purple-5: #7a5ba6;
+  --brown-1: #ceb786;
+  --brown-2: #bea161;
+  --brown-3: #b39045;
+  --brown-4: #987a3a;
+  --brown-5: #745e2d;
+  --light-1: #bbc1c7;
+  --light-2: #c5ccd2;
+  --light-3: #d0d7dd;
+  --light-4: #dbe2e8;
+  --light-5: #e6edf3;
+  --dark-1: #4e5359;
+  --dark-2: #41464c;
+  --dark-3: #34393f;
+  --dark-4: #272b31;
+  --dark-5: #1a1e24;
+  --active-toggle-bg-color: var(--window-fg-color);
+  --active-toggle-fg-color: var(--window-bg-color);
+}
+
+/* package-purger additions */
+toast { background-color: var(--window-bg-color); color: var(--window-fg-color); }
+toggle:checked { background-color: var(--card-bg-color); color: var(--window-fg-color); }

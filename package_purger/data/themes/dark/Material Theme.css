@@ -1,0 +1,84 @@
+/* Material Theme (dark) - package-purger built-in theme.
+ *
+ * Color palette based on the popular, openly-available "Material Theme" dark
+ * color scheme. Color values are facts; package-purger authors its own
+ * template + mapping. No third-party theme code. See NOTICE.md.
+ */
+
+:root {
+  --window-bg-color: #263238;
+  --window-fg-color: #eeffff;
+  --view-bg-color: #263238;
+  --view-fg-color: #eeffff;
+  --headerbar-bg-color: #263238;
+  --headerbar-backdrop-color: #263238;
+  --headerbar-fg-color: #eeffff;
+  --popover-bg-color: #263238;
+  --popover-fg-color: #eeffff;
+  --dialog-bg-color: var(--popover-bg-color);
+  --dialog-fg-color: var(--popover-fg-color);
+  --card-bg-color: #263238;
+  --card-fg-color: #eeffff;
+  --sidebar-bg-color: #263238;
+  --sidebar-fg-color: #6c8692;
+  --sidebar-backdrop-color: var(--sidebar-bg-color);
+  --sidebar-border-color: #4a575c;
+  --secondary-sidebar-bg-color: var(--sidebar-bg-color);
+  --secondary-sidebar-fg-color: var(--sidebar-fg-color);
+  --secondary-sidebar-backdrop-color: var(--sidebar-backdrop-color);
+  --secondary-sidebar-border-color: var(--sidebar-border-color);
+  --accent-bg-color: #80cbc4;
+  --accent-color: #80cbc4;
+  --accent-fg-color: #000000;
+  --blue-1: #aec8ff;
+  --blue-2: #95b7ff;
+  --blue-3: #82aaff;
+  --blue-4: #6e90d9;
+  --blue-5: #546ea6;
+  --green-1: #d8f0b5;
+  --green-2: #cceb9e;
+  --green-3: #c3e88d;
+  --green-4: #a6c578;
+  --green-5: #7f975c;
+  --yellow-1: #ffdd9f;
+  --yellow-2: #ffd381;
+  --yellow-3: #ffcb6b;
+  --yellow-4: #d9ad5b;
+  --yellow-5: #a68446;
+  --orange-1: #fac0a3;
+  --orange-2: #f9ad87;
+  --orange-3: #f89e72;
+  --orange-4: #d28660;
+  --orange-5: #a1674a;
+  --red-1: #f5a3a7;
+  --red-2: #f2868c;
+  --red-3: #f07178;
+  --red-4: #cc6066;
+  --red-5: #9c494e;
+  --purple-1: #dbb8f1;
+  --purple-2: #cfa2ed;
+  --purple-3: #c792ea;
+  --purple-4: #a97cc7;
+  --purple-5: #815f98;
+  --brown-1: #e4d2aa;
+  --brown-2: #dcc490;
+  --brown-3: #d6b97c;
+  --brown-4: #b69e69;
+  --brown-5: #8b7851;
+  --light-1: #c6d6d7;
+  --light-2: #d0e0e1;
+  --light-3: #daebeb;
+  --light-4: #e4f5f5;
+  --light-5: #eeffff;
+  --dark-1: #627074;
+  --dark-2: #566368;
+  --dark-3: #4a575c;
+  --dark-4: #3e4b50;
+  --dark-5: #323e44;
+  --active-toggle-bg-color: var(--window-fg-color);
+  --active-toggle-fg-color: var(--window-bg-color);
+}
+
+/* package-purger additions */
+toast { background-color: var(--window-bg-color); color: var(--window-fg-color); }
+toggle:checked { background-color: var(--card-bg-color); color: var(--window-fg-color); }

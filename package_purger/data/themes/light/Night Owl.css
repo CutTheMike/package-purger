@@ -1,0 +1,84 @@
+/* Night Owl (light) - package-purger built-in theme.
+ *
+ * Color palette based on the popular, openly-available "Night Owl" light
+ * color scheme. Color values are facts; package-purger authors its own
+ * template + mapping. No third-party theme code. See NOTICE.md.
+ */
+
+:root {
+  --window-bg-color: #fbfbfb;
+  --window-fg-color: #403f53;
+  --view-bg-color: #fbfbfb;
+  --view-fg-color: #403f53;
+  --headerbar-bg-color: #f0f0f0;
+  --headerbar-backdrop-color: #f0f0f0;
+  --headerbar-fg-color: #403f53;
+  --popover-bg-color: #f0f0f0;
+  --popover-fg-color: #403f53;
+  --dialog-bg-color: var(--popover-bg-color);
+  --dialog-fg-color: var(--popover-fg-color);
+  --card-bg-color: #f0f0f0;
+  --card-fg-color: #403f53;
+  --sidebar-bg-color: #f0f0f0;
+  --sidebar-fg-color: #403f53;
+  --sidebar-backdrop-color: var(--sidebar-bg-color);
+  --sidebar-border-color: #f0f0f0;
+  --secondary-sidebar-bg-color: var(--sidebar-bg-color);
+  --secondary-sidebar-fg-color: var(--sidebar-fg-color);
+  --secondary-sidebar-backdrop-color: var(--sidebar-backdrop-color);
+  --secondary-sidebar-border-color: var(--sidebar-border-color);
+  --accent-bg-color: #93a1a1;
+  --accent-color: #93a1a1;
+  --accent-fg-color: #000000;
+  --blue-1: #73b6e5;
+  --blue-2: #489fdd;
+  --blue-3: #288ed7;
+  --blue-4: #2279b7;
+  --blue-5: #1a5c8c;
+  --green-1: #5eb89e;
+  --green-2: #2da280;
+  --green-3: #08916a;
+  --green-4: #077b5a;
+  --green-5: #055e45;
+  --yellow-1: #ebcb5b;
+  --yellow-2: #e5bb28;
+  --yellow-3: #e0af02;
+  --yellow-4: #be9502;
+  --yellow-5: #927201;
+  --orange-1: #eaa66d;
+  --orange-2: #e48b40;
+  --orange-3: #df761e;
+  --orange-4: #be641a;
+  --orange-5: #914d14;
+  --red-1: #ea8180;
+  --red-2: #e35a58;
+  --red-3: #de3d3b;
+  --red-4: #bd3432;
+  --red-5: #902826;
+  --purple-1: #e485b3;
+  --purple-2: #dc5f9c;
+  --purple-3: #d6438a;
+  --purple-4: #b63975;
+  --purple-5: #8b2c5a;
+  --brown-1: #dcc780;
+  --brown-2: #d1b659;
+  --brown-3: #c9a93c;
+  --brown-4: #ab8f33;
+  --brown-5: #826e27;
+  --light-1: #f0f0f1;
+  --light-2: #e5e4e7;
+  --light-3: #d9d9dd;
+  --light-4: #ceced3;
+  --light-5: #c3c3c9;
+  --dark-1: #9e9da7;
+  --dark-2: #878693;
+  --dark-3: #71707f;
+  --dark-4: #5a596b;
+  --dark-5: #403f53;
+  --active-toggle-bg-color: var(--window-fg-color);
+  --active-toggle-fg-color: var(--window-bg-color);
+}
+
+/* package-purger additions */
+toast { background-color: var(--window-bg-color); color: var(--window-fg-color); }
+toggle:checked { background-color: var(--card-bg-color); color: var(--window-fg-color); }

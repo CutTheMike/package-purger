@@ -214,6 +214,31 @@ class ThemeTests(unittest.TestCase):
         self.assertGreaterEqual(len(themes["dark"]), 10)  # system + paired
         self.assertIn("Adwaita", themes["dark"])
         self.assertIn("Nord", themes["dark"])
+        for name in (
+            "Ayu",
+            "Catppuccin",
+            "GitHub",
+            "GitHub Default",
+            "GitHub High Contrast",
+            "Horizon",
+            "Material Theme",
+            "Min",
+            "Night Owl",
+            "One",
+            "Plus",
+            "Ros\u00e9 Pine",
+            "Slack",
+            "Vitesse",
+            "Pierre",
+            "Pierre Soft",
+            "Pierre Vibrant",
+            "Pierre Protanopia & Deuteranopia",
+            "Pierre Tritanopia",
+        ):
+            self.assertIn(name, themes["dark"])
+            self.assertIn(name, themes["light"])
+        # Single-variant source themes are not added.
+        self.assertNotIn("Dracula", themes["dark"])
         self.assertNotIn("Catppuccin Mocha", themes["dark"])
         self.assertNotIn("Catppuccin Latte", themes["light"])
 
@@ -229,7 +254,7 @@ class ThemeTests(unittest.TestCase):
                 self.assertTrue(self.window._validate_theme_css(css), f.name)
                 self.assertIsNotNone(self.window._theme_contrast_ratio(css), f.name)
                 count += 1
-        self.assertEqual(count, 18)
+        self.assertEqual(count, 56)
 
     # ---- resolution matrix ----
     def test_resolution_modes(self):

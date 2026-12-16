@@ -135,11 +135,17 @@ Generated from popular, openly-available **color schemes**, **not**
 third-party code (see `package_purger/data/themes/NOTICE.md`). package-purger
 authors its own CSS template + mapping; only palette color facts; emoji
 stripped. **Both light and dark variants.** Regenerate
-`scripts/generate_builtin_themes.py SOURCE_ROOT OUT_ROOT`.
+`scripts/generate_builtin_themes.py SOURCE_ROOT OUT_ROOT` for CSS palettes or
+`scripts/generate_editor_themes.py SOURCE_ROOT OUT_ROOT` for editor color
+schemes.
 
-9 dark + 9 light (18 total, only paired schemes). Full list
-`_available_themes()` / `_theme_names()` / Settings → Appearance. `system`
-(**Auto (System)**) keeps libadwaita defaults.
+28 dark + 28 light (56 total, only paired schemes): Adwaita, Ayu, Catppuccin,
+Everforest, GitHub, GitHub Default, GitHub High Contrast, Gruvbox Hard,
+Gruvbox Medium, Gruvbox Soft, Horizon, Kanagawa, Material Theme, Min,
+Night Owl, Nord, One, Pierre, Pierre Protanopia & Deuteranopia, Pierre Soft,
+Pierre Tritanopia, Pierre Vibrant, Plus, Rosé Pine, Slack, Solarized,
+Tokyonight, Vitesse. Full list `_available_themes()` / `_theme_names()` /
+Settings → Appearance. `system` (**Auto (System)**) keeps libadwaita defaults.
 
 ## Selecting a theme
 
