@@ -13,6 +13,7 @@ GUI_DIR = ROOT / "package_purger" / "gui"
 def test_gui_is_package_with_required_modules():
     required = [
         "__init__.py",
+        "__main__.py",
         "app.py",
         "helpers.py",
         "icons.py",
