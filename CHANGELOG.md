@@ -3,7 +3,25 @@
 All notable changes to Package Purger are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-16
+
+### Added
+- Add 19 paired editor color-scheme themes (38 light/dark variants, 56 total): Ayu, Catppuccin, GitHub, GitHub Default, GitHub High Contrast, Horizon, Material Theme, Min, Night Owl, One, Pierre, Pierre Protanopia & Deuteranopia, Pierre Soft, Pierre Tritanopia, Pierre Vibrant, Plus, Rosé Pine, Slack, and Vitesse.
+- Add `scripts/generate_editor_themes.py` for generating built-in editor themes.
+- Add focused UX consistency tests and version-consistency tests.
+- Add desktop cache refresh helper and native package install hooks.
+
+### Changed
+- Settings that follow the system now display **Auto (System)** consistently: color mode, theme, reduce motion, and text scale.
+- Normalize Settings option labels to sentence/title casing (`Abort`/`Continue`, `Ask`/`Never`/`Always`, `Short`/`Long`, `Debug`/`Info`/`Warning`/`Error`, `Timeshift`/`Snapper`).
+- Remove duplicate **Warn about critical packages** row from Behavior; Safety is the single location.
+- Use ellipsis on confirmation-opening buttons (`Clear…`, `Reset…`); normalize error toast punctuation.
+- Remove Settings sidebar side border.
+- Make trash the default for mutating CLI commands; `--permanent` opts out explicitly.
+- Restrict self-uninstall native package removal to the explicit removable-package allowlist.
+- Replace remaining pass-only exception handlers with debug logging.
+- Move `package-purger-gui` launcher to `#!/usr/bin/env python3`.
+- Stamp version 1.0.1 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
 
 ### Codebase Structure
 - Consolidate byte-identical `assets/` + `package_purger/data/` + scalable icon sources into one canonical source per asset with relative symlinks; retain public paths + packaged outputs.
