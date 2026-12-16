@@ -2,7 +2,7 @@
 # NOT split; no `package-purger` CLI-only package; CLI in module (`python3 -m package_purger`).
 # noarch pure-Python; system GTK4/libadwaita; NOT sandboxed; no AppImage; no Flatpak.
 pkgname=package-purger-gui
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=0
 pkgdesc="GTK4/libadwaita GUI for Package Purger (GUI-only)"
 url="https://github.com/CutTheMike/package-purger"

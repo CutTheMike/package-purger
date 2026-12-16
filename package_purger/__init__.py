@@ -7,7 +7,7 @@ from importlib.metadata import version as _pkg_version
 # -> installed package metadata -> `__version__`. `pyproject.toml` is the
 # in-repo source of truth; at release time CI sets it from the git tag.
 # Fall back to the in-source literal when running from an uninstalled checkout.
-_FALLBACK_VERSION = "1.0.0"
+_FALLBACK_VERSION = "1.0.1"
 try:
     __version__ = _pkg_version("package-purger")
 except PackageNotFoundError:

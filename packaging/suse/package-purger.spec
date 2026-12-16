@@ -4,7 +4,7 @@
 # noarch pure-Python; system GTK4/libadwaita; NOT sandboxed; no AppImage; no Flatpak.
 # Not a separate CLI package; CLI in module (`python3 -m package_purger`).
 Name:           package-purger-gui
-Version:        1.0.0
+Version:        1.0.1
 Release:        1
 Summary:        GTK4/libadwaita GUI for Package Purger (GUI-only)
 License:        GPL-2.0-only

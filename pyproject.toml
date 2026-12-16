@@ -1,6 +1,6 @@
 [project]
 name = "package-purger"
-version = "1.0.0"
+version = "1.0.1"
 description = "Remove packages and their leftover files"
 requires-python = ">=3.10"
 license = "GPL-2.0-only"
