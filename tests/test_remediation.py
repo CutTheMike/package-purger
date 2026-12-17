@@ -440,7 +440,8 @@ class ForceSystemTests(unittest.TestCase):
         )
         output = cp.stdout + cp.stderr
         self.assertEqual(cp.returncode, 0, output)
-        self.assertIn("Total estimated space", output)
+        self.assertNotIn("force-system requires confirmation", output)
+        self.assertIn("firefox", output)
 
 
 class CLIEntrypointTests(unittest.TestCase):

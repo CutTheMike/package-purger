@@ -86,7 +86,7 @@ class PurgeGroupTests(unittest.TestCase):
         self.assertEqual(g.dependencies[0].source_pkg, "foo")
         self.assertEqual(g.dependencies[0].label, "[dependency] bar")
         # kind=leftover child
-        self.assertEqual([l.value for l in g.leftovers], ["/x/cfg"])
+        self.assertEqual([item.value for item in g.leftovers], ["/x/cfg"])
         self.assertEqual(g.leftovers[0].kind, "leftover")
         self.assertEqual(g.leftovers[0].source_pkg, "foo")
         # `children` = kind=package + kind=dependency + kind=leftover
@@ -112,7 +112,7 @@ class PurgeGroupTests(unittest.TestCase):
         g = self.window.purge_groups[0]
         self.assertEqual(g.package, "")
         self.assertIsNone(g.package_item)
-        self.assertEqual(sorted(l.value for l in g.leftovers), ["/x/a", "/x/b"])
+        self.assertEqual(sorted(item.value for item in g.leftovers), ["/x/a", "/x/b"])
         # kind=leftover default unselected; nothing selected
         self.assertEqual(self.window._selected_purge_items(), ([], []))
         for i in range(self.window.purge_store.get_n_items()):
@@ -122,11 +122,11 @@ class PurgeGroupTests(unittest.TestCase):
     def test_leftover_without_source_pkg_ungrouped(self):
         self.window._purge_populate(["foo"], ["/x/a"], False, False, None, _prov("foo"))
         ungrouped = next(g for g in self.window.purge_groups if g.package == "")
-        self.assertEqual([l.value for l in ungrouped.leftovers], ["/x/a"])
+        self.assertEqual([item.value for item in ungrouped.leftovers], ["/x/a"])
 
     def test_extra_leftovers_added(self):
         self.window._purge_populate(["foo"], ["/x/a"], False, False, ["/x/extra"], _prov("foo"))
-        vals = sorted(l.value for g in self.window.purge_groups for l in g.leftovers)
+        vals = sorted(item.value for g in self.window.purge_groups for item in g.leftovers)
         self.assertEqual(vals, ["/x/a", "/x/extra"])
 
 
@@ -145,7 +145,7 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(kinds_vals, [("leftover", "/x/cfg"), ("package", "foo")])
         g = next(g for g in self.window.purge_groups if g.package == "foo")
         self.assertEqual([d.value for d in g.dependencies], ["bar"])
-        self.assertEqual([l.value for l in g.leftovers], ["/x/cfg"])
+        self.assertEqual([item.value for item in g.leftovers], ["/x/cfg"])
 
     def test_preserve_selection_package_and_leftover(self):
         with mock.patch("package_purger.gui.app_config.gui_settings", return_value={"preselect_packages": True}):

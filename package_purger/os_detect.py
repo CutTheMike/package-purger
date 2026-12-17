@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os as _os_cache
 import platform
 import re
 import shutil
@@ -376,8 +377,6 @@ def _build_info() -> OSInfo:
     canonical = "linux" if is_linux() else os_type()
     return OSInfo(canonical, **fields)
 
-
-import os as _os_cache
 
 _cached: OSInfo | None = None
 _cached_key: str | None = None

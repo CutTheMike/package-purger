@@ -1,0 +1,8 @@
+# Installed by scripts/install-git-hooks.sh --timer with @REPO@ rendered.
+[Unit]
+Description=Package Purger nightly full test matrix
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/scripts/test-all.sh --full

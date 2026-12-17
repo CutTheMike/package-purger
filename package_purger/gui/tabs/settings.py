@@ -1497,9 +1497,24 @@ def _rebuild_settings_subtabs(self):
     stack = getattr(self, "settings_view_stack", None)
     if stack is None:
         return
-    self._clear_settings_container(stack)
-    self._build_preferences_pages(app_config.gui_settings(), stack)
-    self._apply_gui_settings_to_ui()
+    # GTK 4.14 (Ubuntu 24.04) segfaults in gtk_stack_remove when a
+    # GtkStackSidebar is attached. Park the sidebar on a throwaway stack while
+    # clearing/rebuilding, then reattach it.
+    switcher = getattr(self, "settings_view_switcher", None)
+    parked_stack = None
+    if switcher is not None:
+        parked_stack = getattr(self, "_settings_parked_stack", None)
+        if parked_stack is None:
+            parked_stack = Gtk.Stack()
+            self._settings_parked_stack = parked_stack
+        switcher.set_stack(parked_stack)
+    try:
+        self._clear_settings_container(stack)
+        self._build_preferences_pages(app_config.gui_settings(), stack)
+        self._apply_gui_settings_to_ui()
+    finally:
+        if switcher is not None and parked_stack is not None:
+            switcher.set_stack(stack)
 
 
 def _add_settings_group_reset(self, group, name, keys):

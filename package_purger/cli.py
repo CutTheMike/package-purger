@@ -734,7 +734,7 @@ def _add_trash_options(parser: argparse.ArgumentParser) -> None:
 
 def _trash_mode(args) -> bool:
     """Effective trash mode: trash is the default; --permanent opts out."""
-    return bool(getattr(args, "trash", True)) and not (getattr(args, "permanent", False) is True)
+    return bool(getattr(args, "trash", True)) and getattr(args, "permanent", False) is not True
 
 
 def _add_logging_options(parser: argparse.ArgumentParser) -> None:

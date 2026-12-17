@@ -1,0 +1,109 @@
+# Distro Test Matrix
+
+Local container validation for Package Purger. Runs on the maintainer host;
+there is no CI (decision D4). Row data lives in `tests/matrix.tsv`.
+
+## Commands
+
+```bash
+./scripts/test-all.sh --fast                     # host checks
+./scripts/test-all.sh --distro --jobs 3          # container matrix
+./scripts/test-all.sh --only arch,fedora --jobs 3 # subset
+./scripts/test-all.sh --full                     # fast + smoke + matrix + artifacts
+bash scripts/install-git-hooks.sh                # pre-commit/pre-push hooks
+bash scripts/install-git-hooks.sh --timer        # nightly systemd user timer
+```
+
+- Logs: `dist/test-runs/<UTC timestamp>/logs/<check>.log`
+- Summary: `dist/test-runs/<UTC timestamp>/summary.txt` (one
+  `PASS`/`FAIL`/`SKIPPED` line per check; survives failed runs)
+- Distro details: `dist/test-runs/<UTC timestamp>/distro/logs/<id>.log` and
+  `dist/test-runs/<UTC timestamp>/distro/distro-summary.txt`
+- Exit code is `0` only when every required check passes. Any `FAIL` or any
+  `SKIPPED` Tier `T1` row makes `test-all.sh --distro` nonzero.
+
+## Harness safety
+
+- Rootless Podman, `--rm`, `--userns=keep-id --user 0:0`, `timeout`
+  (default `CONTAINER_TIMEOUT=1800` seconds).
+- Repository mounted read-only at `/src`; each row gets its own writable
+  work dir under the run dir. The repo is copied inside the container before
+  tests run.
+- No host package manager is invoked. Destructive checks are limited to
+  disposable dummy packages inside a throwaway container.
+- Missing Podman, missing/unpullable image, or missing artifact records
+  `SKIPPED` with the reason. A skip is never reported as `PASS`.
+
+## Matrix
+
+Required rows are Tier `T1`. `T1e` and `T2` rows are optional evidence rows;
+skips there are allowed but must be recorded.
+
+| ID | Image | Kind | Tier | Required | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `arch` | `archlinux:latest` | arch | T1 | yes | pacman -U; artifact install, GUI Xvfb smoke, CLI help (dummy purge planned) |
+| `debian-stable` | `debian:stable` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned) |
+| `ubuntu-24.04` | `ubuntu:24.04` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned) |
+| `fedora-latest` | `fedora:latest` | fedora | T1 | yes | dnf install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned) |
+| `opensuse-tumbleweed` | `opensuse/tumbleweed:latest` | suse | T1 | yes | zypper install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned) |
+| `alpine-latest` | `alpine:latest` | alpine | T1 | yes | apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present |
+| `rocky-10` | `rockylinux:10` | fedora | T1e | no | RHEL 10 compatible stand-in; dnf install ./rpm; GUI smoke; CLI (SELinux check planned) |
+| `rocky-9` | `rockylinux:9` | appimage | T1e | no | RHEL 9 compatible stand-in; AppImage smoke; CLI |
+| `pop-24.04` | `ubuntu:24.04` | debian | T1e | no | Pop!_OS library proxy only (no official image); real VM needed for COSMIC/Wayland |
+| `debian-12` | `debian:12` | appimage | T2 | no | AppImage smoke |
+| `ubuntu-22.04` | `ubuntu:22.04` | appimage | T2 | no | AppImage smoke |
+| `opensuse-leap-15.6` | `opensuse/leap:15.6` | appimage | T2 | no | AppImage smoke if image available |
+| `pop-22.04` | `ubuntu:22.04` | appimage | T2 | no | Pop!_OS library proxy only; AppImage smoke |
+
+Runtime floor for native packages: Python >= 3.10, GTK >= 4.10,
+libadwaita >= 1.5, PyGObject, gobject-introspection.
+
+## Runtime package names
+
+Installed inside each container by `scripts/distro-test.sh`:
+
+| Kind | Packages |
+| --- | --- |
+| `arch` | `python python-pytest gtk4 libadwaita python-gobject xorg-server-xvfb` |
+| `debian` (Debian/Ubuntu) | `python3 python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 xvfb` |
+| `fedora` | `python3 python3-pytest python3-gobject gtk4 libadwaita xorg-x11-server-Xvfb` |
+| `suse` | `python313 python313-pytest python313-gobject python313-gobject-Gdk python313-gobject-cairo libgtk-4-1 libadwaita-1-0 typelib-1_0-Adw-1 typelib-1_0-Gtk-4_0 xorg-x11-server-Xvfb` |
+| `alpine` | `python3 py3-pytest py3-gobject3 gtk4.0 libadwaita xvfb util-linux` |
+| `appimage` rows | `xvfb` plus best-effort FUSE libs; no GTK/PyGObject runtime installed |
+
+Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
+`py3-gobject3` 3.56.3; the GTK package name is `gtk4.0`, not `gtk4`.
+
+## Staged checks
+
+1. **Source test** (native kinds): copy repo to the container work dir, start
+   `Xvfb :99`, run `python -m pytest -q -p no:cacheprovider` as the uid 1000
+   `--userns=keep-id` user with `HOME` under the run work dir (no container
+   root test run; covers distro Python versions).
+2. **Artifact install + smoke** (`--full`, or `--artifacts`): locate the built
+   artifact for the row kind (newest `dist/release/v*` unless
+   `--artifact-dir` is set), install it with the native package manager, run
+   `python3 -m package_purger --help` (native), and launch the GUI under Xvfb
+   for 8 seconds. AppImage rows only run the AppImage with
+   `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact records
+   `SKIPPED`.
+3. **Destructive dummy-package purge** (planned, ws-1/ws-5 follow-up): install
+   one harmless dummy package per distro, create known config/data files, run
+   the purge workflow inside the container, verify removal and recovery, then
+   discard the container. Not yet automated in this scaffold.
+
+## Honest limitations
+
+- Pop!_OS has no official container image; `ubuntu:24.04` / `ubuntu:22.04`
+  rows are library proxies only. COSMIC/Wayland behavior needs a real VM.
+- `opensuse/leap:15.6` and `rockylinux:*` rows run only when the image is
+  available; otherwise they record `SKIPPED` with the pull reason.
+- arm64 rows are not part of this script; `ready-to-ship.sh` handles opt-in
+  `ARM_TEST=1` and records skips when no aarch64 runner or qemu binfmt exists.
+- SELinux checks for Rocky are listed in the matrix notes but not yet scripted.
+
+## Result semantics
+
+- `PASS`: container exited 0 and all requested checks completed.
+- `FAIL`: container exited nonzero or timed out; log path is in the summary.
+- `SKIPPED`: missing tool/image/artifact; Tier `T1` skips make the run fail.

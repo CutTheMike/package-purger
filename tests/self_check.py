@@ -28,8 +28,6 @@ from package_purger import os_detect
 
 info = os_detect.detect_os()
 assert os_detect.is_linux() is True
-assert os_detect.is_pacman_based() is True
-assert os_detect.detect_package_manager() == "pacman"
+assert os_detect.detect_package_manager() in {"pacman", "apt", "dnf", "yum", "zypper", "apk"}
 assert info["supported"] is True
-assert info["pacman_based"] is True
 print("os-detection ok")

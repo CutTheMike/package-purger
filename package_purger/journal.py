@@ -99,7 +99,7 @@ def append_entries(entries: list[dict[str, Any]]) -> None:
     except OSError:
         # fall back to atomic full write
         existing = _load_entries(path)
-        existing.extend(json.loads(l) for l in new_lines if l.strip())
+        existing.extend(json.loads(line) for line in new_lines if line.strip())
         _atomic_write(path, existing, retention)
         return
     _rotate_if_needed(path, retention)

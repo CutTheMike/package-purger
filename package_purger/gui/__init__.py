@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import types
+from typing import TYPE_CHECKING
 
 from . import _legacy
 
@@ -35,3 +36,10 @@ class _GuiModule(types.ModuleType):
 
 
 sys.modules[__name__].__class__ = _GuiModule
+
+if TYPE_CHECKING:
+    # Provide the exported entry point to static type checkers; at runtime the
+    # legacy re-export loop above supplies the same object.
+    from ._legacy import main as _legacy_main
+
+    main = _legacy_main

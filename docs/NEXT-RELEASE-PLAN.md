@@ -1,11 +1,10 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Draft for review
+- **Status:** Phase 0 closed; WS-1 automation complete and awaiting CP1 review; WS-2 through WS-4 not started.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
-- **Branch at planning time:** `main`
-- **Working version:** `v1.0.2` (patch). Revisit to `v1.1.0` if the Recovery UX
-  and test-harness work are considered minor-level changes.
+- **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
+- **Working version:** `v1.0.2` (patch) — confirmed in Phase 0.
 - **Primary focus:** cross-distro correctness and testing, icon-detection
   correctness, Recovery UX cleanup.
 - **Related documents:** `docs/distribution/plan.md`,
@@ -77,6 +76,27 @@ Recorded on the maintainer host:
 - The one skip is `tests/test_version_consistency.py` because `RELEASE_TAG` was
   not set.
 
+Confirmed on 2026-12-17 (Phase 0 close-out):
+
+- `pytest -q -p no:cacheprovider`: **612 passed, 1 skipped** (122s), same skip.
+- `.venv` shipped only `pytest`; installed `pyflakes 4.1.0`, `ruff 0.17.7`,
+  `mypy 2.5.0` for the gate.
+- Gate gaps found and fixed before Phase 1:
+  - ruff had 327 errors (320 E402, 6 E741, 1 E714). Fixed E741 in
+    `journal.py`/`tests/test_purge_stage1.py`, E714 in `cli.py`, moved an
+    import in `os_detect.py`; added scoped E402 per-file ignores for
+    `package_purger/__init__.py`, `package_purger/gui/_legacy.py`, and
+    `tests/*.py` in `pyproject.toml`.
+  - mypy had 1 error (`package_purger/gui/__main__.py:3` no attribute `main`).
+    Fixed with a `TYPE_CHECKING` re-export in `package_purger/gui/__init__.py`.
+  - ruff, pyflakes, mypy, compileall now pass.
+- Podman rootless with `--userns=keep-id --user 0:0` mounts the repo
+  read-only and maps container writes to host uid 1000.
+- Local images: `archlinux:latest`, `alpine:latest`, `debian:stable`,
+  `fedora:latest`, `opensuse/tumbleweed:latest`, `leap:15.5`. Not local yet:
+  `ubuntu:24.04`, `ubuntu:22.04`, `debian:12`, `rockylinux:10`,
+  `rockylinux:9`, `opensuse/leap:15.6`.
+
 ## 4. Decision log
 
 | ID | Decision | Status |
@@ -86,19 +106,19 @@ Recorded on the maintainer host:
 | D3 | Native support targets the latest stable release of each distro family, with older releases documented as AppImage-only. | Accepted, matrix to confirm |
 | D4 | Testing automation stays local on this machine unless the maintainer asks for CI. | Accepted |
 | D5 | Recovery entry deletion is removed from scope. The journal is not rewritten by this feature. | Accepted (user request) |
-| D6 | Recovery filtering is a UI concern. Empty and unrecoverable entries are hidden, not deleted from the journal. | Proposed |
-| D7 | Recovery entry selection uses checkbox multi-select, matching Installed, Leftovers, and AppImages. | Proposed |
+| D6 | Recovery filtering is a UI concern. Empty and unrecoverable entries are hidden, not deleted from the journal. | Accepted |
+| D7 | Recovery entry selection uses checkbox multi-select, matching Installed, Leftovers, and AppImages. | Accepted |
 | D8 | Icon matching must prefer no icon over an incorrect icon. | Accepted |
 
 ### Open questions
 
-| ID | Question | Recommendation |
-| --- | --- | --- |
-| Q1 | Ship as `1.0.2` or `1.1.0`? | `1.0.2` if Recovery changes are treated as fixes; `1.1.0` if the new selection UX and test harness count as minor features. |
-| Q2 | Is Alpine a supported native target? | Keep it only if the Alpine image provides GTK4 >= 4.10 and libadwaita >= 1.5. Otherwise document AppImage-only or drop it honestly. |
-| Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. |
-| Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. |
-| Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. |
+| ID | Question | Recommendation | Resolution |
+| --- | --- | --- | --- |
+| Q1 | Ship as `1.0.2` or `1.1.0`? | `1.0.2` if Recovery changes are treated as fixes; `1.1.0` if the new selection UX and test harness count as minor features. | Resolved: `1.0.2`. |
+| Q2 | Is Alpine a supported native target? | Keep it only if the Alpine image provides GTK4 >= 4.10 and libadwaita >= 1.5. Otherwise document AppImage-only or drop it honestly. | Resolved: native T1. `alpine:latest` provides `gtk4.0` 4.22.4, `libadwaita` 1.9.2, `py3-gobject3` 3.56.3. |
+| Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. | Open. |
+| Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. | Open. |
+| Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. | Open (WS-4). |
 
 ## 5. Priority definitions
 
@@ -521,22 +541,32 @@ scripts/ready-to-ship.sh X.Y.Z
 
 ### Phase 0 - Baseline
 
-- [ ] Confirm version target (`1.0.2` vs `1.1.0`).
-- [ ] Confirm support floor and Tier 1 distro list.
-- [ ] Confirm Alpine native support if the runtime exists.
-- [ ] Create a working branch or worktree.
-- [ ] Record baseline test output.
+- [x] Confirm version target (`1.0.2` vs `1.1.0`). -> `1.0.2`.
+- [x] Confirm support floor and Tier 1 distro list.
+- [x] Confirm Alpine native support if the runtime exists. -> native T1.
+- [x] Create a working branch or worktree. -> stay on `main` (maintainer decision).
+- [x] Record baseline test output. -> 612 passed, 1 skipped; gate gaps fixed.
 
 ### Phase 1 - Automation
 
-- [ ] Add `scripts/test-all.sh`.
-- [ ] Add `scripts/distro-test.sh`.
-- [ ] Add `tests/matrix.tsv`.
-- [ ] Add `scripts/install-git-hooks.sh`.
-- [ ] Add systemd user service and timer.
-- [ ] Add `docs/TEST-MATRIX.md`.
-- [ ] Prove `--fast` passes.
-- [ ] Prove `--distro` runs and records honest skips.
+- [x] Add `scripts/test-all.sh`.
+- [x] Add `scripts/distro-test.sh`.
+- [x] Add `tests/matrix.tsv`.
+- [x] Add `scripts/install-git-hooks.sh`.
+- [x] Add systemd user service and timer.
+- [x] Add `docs/TEST-MATRIX.md`.
+- [x] Prove `--fast` passes. -> 5/5 PASS (`dist/test-runs/20261217T162546Z/summary.txt`).
+- [x] Prove `--distro` runs and records honest skips. -> 6/6 T1 rows PASS (`dist/test-runs/distro-phase1f/summary.txt`); a missing-artifact run recorded `SKIPPED` and exited 1 (`dist/test-runs/distro-skip-proof/distro-summary.txt`).
+
+Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
+
+- `tests/self_check.py` assumed pacman; it now accepts the detected distro
+  package manager (`pacman`, `apt`, `dnf`, `yum`, `zypper`, `apk`).
+- `tests/test_remediation.py` assumed Arch CLI wording; it now asserts that
+  `--force-system --yes` does not prompt instead of matching one distro message.
+- Settings rebuild segfaulted on GTK 4.14 (Ubuntu 24.04) when removing pages
+  from a `Gtk.Stack` attached to a `Gtk.StackSidebar`; the sidebar is parked on
+  a throwaway stack during the rebuild, then reattached.
 
 ### Phase 2 - Cross-distro fixes
 
