@@ -102,6 +102,14 @@ def __getattr__(name: str) -> set[str]:
 _LOGGER = get_logger("pkgman")
 
 
+def _child_env(cmd: list[str]) -> dict[str, str]:
+    """Child environment with stable C locale for parseable package output."""
+    env = env_for_cmd(cmd)
+    env["LC_ALL"] = "C"
+    env["LANG"] = "C"
+    return env
+
+
 def run(
     cmd: list[str], check: bool = True, capture: bool = False, input_text: str | None = None
 ) -> subprocess.CompletedProcess[str]:
@@ -109,7 +117,7 @@ def run(
     _LOGGER.debug("run %r check=%s capture=%s", cmd, check, capture)
     try:
         return subprocess.run(
-            cmd, check=check, text=True, capture_output=capture, input=input_text, env=env_for_cmd(cmd)
+            cmd, check=check, text=True, capture_output=capture, input=input_text, env=_child_env(cmd)
         )
     except Exception as exc:
         log_error(exc, context="pkgman.run", cmd=cmd)
@@ -351,8 +359,14 @@ def removed_package_names() -> list[str]:
                     names.add(m.group(1))
             return sorted(names)
         if pm in ("dnf", "yum"):
-            # C5: dnf/yum `Removed: pkg-VERSION-RELEASE.ARCH`; strip version/arch.
-            for logfile in ("/var/log/dnf.log", "/var/log/yum.log"):
+            # C5/XD-4: dnf5 logs to dnf5.log; keep dnf/yum legacy logs too.
+            for logfile in (
+                "/var/log/dnf5.log",
+                "/var/log/dnf5.log.1",
+                "/var/log/dnf.log",
+                "/var/log/dnf.log.1",
+                "/var/log/yum.log",
+            ):
                 p = Path(logfile)
                 if not p.exists():
                     continue
@@ -362,6 +376,8 @@ def removed_package_names() -> list[str]:
                     continue
                 for m in re.finditer(r"\bRemoved:\s*(\S+)", text):
                     names.add(_extract_rpm_name(m.group(1)))
+                for m in re.finditer(r"\bRemoving\s+([A-Za-z0-9][A-Za-z0-9+._-]*)", text):
+                    names.add(m.group(1))
             return sorted(names)
         if pm == "zypper":
             # C4: openSUSE zypper logs to /var/log/zypp/history (not dnf/yum logs).
@@ -369,7 +385,19 @@ def removed_package_names() -> list[str]:
                 names.add(name)
             return sorted(names)
         if pm == "apk":
-            return []
+            # XD-5: Alpine keeps no removed-package history by default.
+            # Optional syslog/app log if operator configured one.
+            for logfile in ("/var/log/apk.log",):
+                p = Path(logfile)
+                if not p.exists():
+                    continue
+                try:
+                    text = p.read_text(errors="replace")
+                except OSError:
+                    continue
+                for m in re.finditer(r"\b(?:del|delete|remove)\s+([a-z0-9][a-z0-9+._-]*)", text, re.IGNORECASE):
+                    names.add(m.group(1))
+            return sorted(names)
     except OSError:
         pass
     return sorted(names)
@@ -446,6 +474,68 @@ def _parse_apk_orphaned(out: str) -> list[str]:
     return names
 
 
+def _dnf_frontends(pm: str) -> list[str]:
+    out: list[str] = []
+    if shutil.which("dnf5"):
+        out.append("dnf5")
+    if pm not in out and shutil.which(pm):
+        out.append(pm)
+    if "dnf" not in out and pm != "dnf" and shutil.which("dnf"):
+        out.append("dnf")
+    # Detection already chose *pm*; still try it when `which` cannot see it
+    # (chroot, trimmed PATH, mocked environments).
+    return out or [pm]
+
+
+def _parse_dnf_autoremove(out: str) -> list[str]:
+    """Parse dry-run `dnf autoremove --assumeno` package removal preview."""
+    names: list[str] = []
+    in_remove = False
+    for raw in out.splitlines():
+        line = raw.strip()
+        if not line:
+            in_remove = False
+            continue
+        low = line.lower()
+        if low.startswith(("removing", "removed:", "packages to remove")):
+            in_remove = True
+            continue
+        if low.startswith(("transaction", "nothing to do", "complete", "dependencies resolved", "installing")):
+            in_remove = False
+            continue
+        if not in_remove:
+            continue
+        token = line.split()[0].strip(",")
+        if token in ("Package", "Name", "Removing", "Removed", "State"):
+            continue
+        token = re.sub(r"\.(x86_64|noarch|aarch64|i686|ppc64le|s390x|armv7hl|riscv64)$", "", token)
+        marker = token.rfind("-")
+        if marker > 0:
+            # strip version-release suffix `-1.2.3-4.fc44`
+            token = re.sub(r"-[0-9][^-]*(-[^-]*)?$", "", token)
+        if re.match(r"^[A-Za-z0-9][A-Za-z0-9+._-]*$", token):
+            names.append(token)
+    return sorted(set(names))
+
+
+def _dnf_orphans(pm: str) -> list[str]:
+    fronts = _dnf_frontends(pm)
+    for front in fronts:
+        cp = run([front, "repoquery", "--unneeded", "-q"], check=False, capture=True)
+        names = [x for x in (cp.stdout or "").split() if x]
+        if names:
+            return names
+    for front in fronts:
+        try:
+            cp = run([front, "autoremove", "-q", "--assumeno"], check=False, capture=True)
+        except FileNotFoundError:
+            continue
+        names = _parse_dnf_autoremove(cp.stdout or "")
+        if names:
+            return names
+    return []
+
+
 def orphans() -> list[str]:
     pm = _pm()
     try:
@@ -462,9 +552,8 @@ def orphans() -> list[str]:
             cp = run(["apt-get", "-s", "autoremove"], check=False, capture=True)
             return _parse_apt_autoremove(cp.stdout or "")
         if pm in ("dnf", "yum"):
-            # dnf autoremove set; `repoquery --unneeded`.
-            cp = run([pm, "repoquery", "--unneeded", "-q"], check=False, capture=True)
-            return [x for x in (cp.stdout or "").split() if x]
+            # XD-4: dnf5 binary, `repoquery --unneeded`, then autoremove preview.
+            return _dnf_orphans(pm)
         if pm == "zypper":
             # openSUSE `zypper remove --clean-deps` orphan set.
             cp = run(["zypper", "--non-interactive", "packages", "--unneeded"], check=False, capture=True)
@@ -742,7 +831,9 @@ def _query_output(cmd: list[str], should_stop: StopCheck | None = None, poll: fl
     """
     log_command(cmd)
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env_for_cmd(cmd))
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=_child_env(cmd)
+        )
     except FileNotFoundError:
         return None
     while True:

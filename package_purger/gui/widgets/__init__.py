@@ -106,6 +106,11 @@ class RecoveryEntryItem(GObject.Object):
     snapshot = GObject.Property(type=str, default="")
     path_count = GObject.Property(type=int, default=0)
     entry_data = GObject.Property(type=object, default=None)
+    # WS-4: checkbox multi-select + in-memory entry identity/status.
+    selected = GObject.Property(type=bool, default=False)
+    status = GObject.Property(type=str, default="")
+    recoverable_count = GObject.Property(type=int, default=0)
+    entry_key = GObject.Property(type=str, default="")
 
 
 class RecoveryPathItem(GObject.Object):
@@ -115,3 +120,9 @@ class RecoveryPathItem(GObject.Object):
     size = GObject.Property(type=int, default=0)
     selected = GObject.Property(type=bool, default=True)
     restorable = GObject.Property(type=str, default="")
+    # WS-4: in-memory grouping/status; never persisted to the journal.
+    entry_key = GObject.Property(type=str, default="")
+    group = GObject.Property(type=str, default="")
+    available = GObject.Property(type=bool, default=True)
+    status = GObject.Property(type=str, default="")
+    is_group_header = GObject.Property(type=bool, default=False)

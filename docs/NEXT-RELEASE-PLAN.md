@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and awaiting CP1 review; WS-2 through WS-4 not started.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and awaiting CP2 review.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -570,46 +570,46 @@ Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
 
 ### Phase 2 - Cross-distro fixes
 
-- [ ] XD-1 `/usr/lib64`.
-- [ ] XD-2 package-manager state protection.
-- [ ] XD-3 locale normalization.
-- [ ] XD-4 dnf5.
-- [ ] XD-5 Alpine removed-package history.
-- [ ] XD-6 PM detection honesty.
-- [ ] XD-7 privilege and trash path.
-- [ ] XD-8 runtime version guard.
-- [ ] XD-9 derivative fixtures.
-- [ ] XD-10 SELinux/Wayland evidence or documented skip.
+- [x] XD-1 `/usr/lib64`.
+- [x] XD-2 package-manager state protection.
+- [x] XD-3 locale normalization.
+- [x] XD-4 dnf5.
+- [x] XD-5 Alpine removed-package history.
+- [x] XD-6 PM detection honesty.
+- [x] XD-7 privilege and trash path.
+- [x] XD-8 runtime version guard.
+- [x] XD-9 derivative fixtures.
+- [x] XD-10 SELinux/Wayland evidence or documented skip.
 
 ### Phase 3 - Icon detection
 
-- [ ] Add failing Rust collision test.
-- [ ] Add score model.
-- [ ] Add ownership verification cache.
-- [ ] Add `Exec`/`TryExec` parsing.
-- [ ] Separate exact and derived variants.
-- [ ] Add ambiguity guard.
-- [ ] Add raw-icon guard.
-- [ ] Skip `NoDisplay` unless owned.
-- [ ] Apply to AppImage integration.
-- [ ] Keep existing icon tests green.
+- [x] Add failing Rust collision test.
+- [x] Add score model.
+- [x] Add ownership verification cache.
+- [x] Add `Exec`/`TryExec` parsing.
+- [x] Separate exact and derived variants.
+- [x] Add ambiguity guard.
+- [x] Add raw-icon guard.
+- [x] Skip `NoDisplay` unless owned.
+- [x] Apply to AppImage integration.
+- [x] Keep existing icon tests green.
 
 ### Phase 4 - Recovery UX
 
-- [ ] Add `selected` and status properties to recovery items.
-- [ ] Replace single selection with checkbox multi-select.
-- [ ] Add `Select all` / `Deselect selected`.
-- [ ] Simplify toolbar.
-- [ ] Move Cancel to progress row.
-- [ ] Filter empty entries.
-- [ ] Filter terminal-unrecoverable entries.
-- [ ] Keep system-scope entries with a hint.
-- [ ] Disable impossible paths in partial entries.
-- [ ] Show paths for checked entries.
-- [ ] Restore only checked entries and paths.
-- [ ] Preserve checked keys on refresh.
-- [ ] Track restored paths from restore records.
-- [ ] Add Recovery UX tests.
+- [x] Add `selected` and status properties to recovery items.
+- [x] Replace single selection with checkbox multi-select.
+- [x] Add `Select all` / `Deselect selected`.
+- [x] Simplify toolbar.
+- [x] Move Cancel to progress row.
+- [x] Filter empty entries.
+- [x] Filter terminal-unrecoverable entries.
+- [x] Keep system-scope entries with a hint.
+- [x] Disable impossible paths in partial entries.
+- [x] Show paths for checked entries.
+- [x] Restore only checked entries and paths.
+- [x] Preserve checked keys on refresh.
+- [x] Track restored paths from restore records.
+- [x] Add Recovery UX tests.
 
 ### Phase 5 - Full validation
 

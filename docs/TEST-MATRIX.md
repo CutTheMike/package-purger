@@ -101,7 +101,26 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
   available; otherwise they record `SKIPPED` with the pull reason.
 - arm64 rows are not part of this script; `ready-to-ship.sh` handles opt-in
   `ARM_TEST=1` and records skips when no aarch64 runner or qemu binfmt exists.
-- SELinux checks for Rocky are listed in the matrix notes but not yet scripted.
+- SELinux (enforcing) and COSMIC/Wayland GUI smoke (XD-10) are documented
+  skips for 1.0.2: they need a real Rocky/RHEL VM with SELinux enforcing and a
+  real Pop!_OS/COSMIC or other Wayland session. Xvfb X11 smoke runs instead;
+  no container can substitute for those sessions.
+- Alpine keeps no removed-package history by default (XD-5). Leftover
+  detection for removed packages therefore returns empty unless the operator
+  writes `/var/log/apk.log`; orphan detection still uses
+  `apk list --orphaned`.
+
+## Recorded cross-distro evidence (1.0.2)
+
+- XD-4 dnf5: `fedora:latest` (`dnf` 5.4.6.0) reads `/var/log/dnf5.log`;
+  `dnf5 repoquery --unneeded` and `dnf5 autoremove --assumeno` both run.
+  In-container code check returned `pm: dnf`, `removed: []`, `orphans: []`.
+- XD-5 Alpine: `alpine:latest` has no `/var/log/apk*`; `apk audit` compares the
+  package database to the filesystem, not removed-package history. In-container
+  code check returned `pm: apk`, `removed: []`, `orphans: []`.
+- XD-8 runtime guard: `ubuntu:22.04` (GTK 4.6.9, libadwaita 1.1.7) was rejected
+  with `Required: GTK 4.10+ and libadwaita 1.5+.` and the AppImage pointer;
+  no traceback.
 
 ## Result semantics
 

@@ -164,14 +164,6 @@ def _resolve_package_icon(self, name="", package_type="", source_path=None, incl
                 if ok:
                     result = cand
                     break
-        # last resort: raw icon file lookup by name
-        if result is None:
-            for cand in candidates:
-                if cand and not os.path.isabs(cand):
-                    raw = pkg_icons._find_raw_icon_file(cand)
-                    if raw:
-                        result = raw
-                        break
     except Exception:
         result = None
     _ICON_RESOLVE_CACHE[key] = result

@@ -272,10 +272,21 @@ def privileged(password: str | None):
 
 
 def sudo_prefix() -> list[str]:
+    """Privilege-escalation prefix for the current host.
+
+    Root needs none. With an askpass helper, keep ``sudo -A``. Otherwise use
+    ``sudo`` when present, then ``doas``, then ``pkexec`` (XD-7 fallback).
+    """
     if os.geteuid() == 0:
         return []
     if os.environ.get("SUDO_ASKPASS"):
         return ["sudo", "-A"]
+    if shutil.which("sudo"):
+        return ["sudo"]
+    if shutil.which("doas"):
+        return ["doas"]
+    if shutil.which("pkexec"):
+        return ["pkexec"]
     return ["sudo"]
 
 

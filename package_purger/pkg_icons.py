@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -83,17 +84,74 @@ def _strip_icon(value: str) -> str:
     return v
 
 
+def _exec_names(value: str) -> tuple[str, ...]:
+    """Extract real executable names from Exec=/TryExec= values.
+
+    Handles ``env VAR=1 /usr/bin/foo``, absolute paths, and Flatpak
+    ``flatpak run org.example.App`` forms. Returns lowercase names.
+    """
+    raw = (value or "").strip()
+    if not raw:
+        return ()
+    try:
+        tokens = shlex.split(raw)
+    except ValueError:
+        tokens = raw.split()
+    names: list[str] = []
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i].strip()
+        i += 1
+        if not tok:
+            continue
+        low = tok.lower()
+        base = os.path.basename(low.rstrip("/"))
+        if base == "env" or low == "/usr/bin/env":
+            continue
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
+            continue
+        if base in ("sudo", "pkexec", "doas"):
+            continue
+        if base in ("flatpak", "flatpak-spawn"):
+            # flatpak run <app-id> [args]
+            rest = tokens[i:]
+            for j, part in enumerate(rest):
+                if part == "run" and j + 1 < len(rest):
+                    app_id = rest[j + 1].strip().lower()
+                    if app_id and not app_id.startswith("-"):
+                        names.append(app_id)
+                    break
+            break
+        name = base or low
+        if name:
+            names.append(name)
+        break
+    return tuple(names)
+
+
 class DesktopEntry:
-    __slots__ = ("path", "id", "stem", "icon", "name", "wm_class", "nodisplay")
+    __slots__ = (
+        "path",
+        "id",
+        "stem",
+        "icon",
+        "name",
+        "wm_class",
+        "nodisplay",
+        "exec_names",
+        "try_exec_names",
+    )
 
     def __init__(self, path: Path, data: dict[str, str]):
         self.path = path
-        self.id = path.name[: -len(".desktop")].lower()
+        self.id = path.name[: -len(".desktop")].lower() if path.name.lower().endswith(".desktop") else path.name.lower()
         self.stem = path.stem.lower()
         self.icon = _strip_icon(data.get("Icon", ""))
         self.name = data.get("Name", "").strip()
         self.wm_class = data.get("StartupWMClass", "").strip()
         self.nodisplay = data.get("NoDisplay", "").strip().lower() == "true"
+        self.exec_names = _exec_names(data.get("Exec", ""))
+        self.try_exec_names = _exec_names(data.get("TryExec", ""))
 
 
 def desktop_app_dirs() -> list[str]:
@@ -128,11 +186,25 @@ def _desktop_index() -> tuple[DesktopEntry, ...]:
 
 
 def reset_icon_caches() -> None:
-    """Drop session caches (tests; rescan after installs)."""
-    for fn in (_desktop_index, _owned_desktop, _raw_icon_dirs, package_icon_candidates, appimage_icon_candidates):
+    """Drop session caches including package ownership cache (WS-3)."""
+    for fn in (
+        _desktop_index,
+        _owned_desktop,
+        _owned_icon_files,
+        _desktop_owner,
+        _raw_icon_dirs,
+        package_icon_candidates,
+        appimage_icon_candidates,
+    ):
         clear = getattr(fn, "cache_clear", None)
         if callable(clear):
             clear()
+    try:
+        from . import pkgman
+
+        pkgman.clear_owner_cache()
+    except Exception:
+        pass
 
 
 # ---------- raw icon file search ----------
@@ -244,29 +316,187 @@ def _owned_desktop(name: str) -> tuple[str, ...]:
     return tuple(out)
 
 
+@lru_cache(maxsize=4096)
+def _owned_icon_files(name: str) -> tuple[str, ...]:
+    """Icon files installed by the package itself (cached)."""
+    try:
+        from . import pkgman
+
+        files = pkgman.package_files(name)
+    except Exception:
+        return ()
+    return tuple(f for f in (files or []) if f.lower().endswith(ICON_SUFFIXES))
+
+
+@lru_cache(maxsize=4096)
+def _desktop_owner(path: str) -> str | None:
+    """Cached package owner for one .desktop path via pkgman.other_owner."""
+    try:
+        from . import pkgman
+
+        owner = pkgman.other_owner(path)
+        return owner if isinstance(owner, str) and owner.strip() else None
+    except Exception:
+        return None
+
+
 # ---------- name matching ----------
 
 
-def _name_variants(name: str, package_type: str) -> list[str]:
-    """Ordered lowercase match keys for a package name."""
-    keys: list[str] = []
-    seen: set[str] = set()
+def _exact_keys(name: str) -> list[str]:
+    low = (name or "").strip().lower()
+    return [low] if low else []
 
-    def add(v: str):
-        v = (v or "").strip().lower()
-        if v and v not in seen:
-            seen.add(v)
-            keys.append(v)
 
-    add(name)
+def _derived_keys(name: str) -> list[str]:
+    low = (name or "").strip().lower()
+    if not low:
+        return []
     try:
-        for v in sorted(_expand_names(name)):
-            add(v)
+        expanded = {str(v).strip().lower() for v in _expand_names(name)}
     except Exception as _exc:
-        get_logger(__name__).debug("%s: %s", "add", _exc)
-    if package_type == "flatpak":
-        add(name.lower())
-    return keys
+        get_logger(__name__).debug("%s: %s", "_derived_keys", _exc)
+        expanded = set()
+    return sorted(k for k in expanded if k and k != low)
+
+
+def _exec_matches(entry: DesktopEntry, keys: set[str]) -> bool:
+    names = set(entry.exec_names) | set(entry.try_exec_names)
+    return bool(names & keys)
+
+
+def _entry_icon_identity(entry: DesktopEntry) -> str:
+    return (entry.icon or entry.wm_class or entry.id or entry.stem).strip().lower()
+
+
+def _new_owned_entries(name: str, entries: list[DesktopEntry]) -> tuple[list[DesktopEntry], set[str]]:
+    """Append package-owned .desktop paths not already present in the index."""
+    owned_paths: set[str] = set()
+    if not name:
+        return entries, owned_paths
+    seen = {os.path.abspath(str(e.path)) for e in entries}
+    for owned in _owned_desktop(name):
+        if not owned:
+            continue
+        ap = os.path.abspath(owned)
+        owned_paths.add(ap)
+        if ap in seen:
+            continue
+        p = Path(owned)
+        try:
+            data = parse_desktop_file(p)
+        except Exception:
+            data = {}
+        entries.append(DesktopEntry(p, data))
+        seen.add(ap)
+    return entries, owned_paths
+
+
+def _dead_desktop_icon(
+    entry: DesktopEntry,
+    exec_keys: set[str],
+    exact: set[str],
+    derived: set[str],
+    owned: bool,
+) -> tuple[int, bool] | None:
+    """Return (score, owned) when an entry matches; None rejects it."""
+    if owned:
+        return 100, True
+    if entry.nodisplay:
+        return None
+    exec_names = set(entry.exec_names) | set(entry.try_exec_names)
+    if exec_names:
+        # User-owned entry: explicit executable evidence must match.
+        if not (exec_names & exec_keys):
+            return None
+    id_low = entry.id.lower()
+    stem_low = entry.stem.lower()
+    icon_low = entry.icon.lower()
+    wm_low = entry.wm_class.lower()
+    id_exact = id_low in exact or stem_low in exact
+    wm_exact = wm_low in exact
+    icon_exact = icon_low in exact
+    id_derived = id_low in derived or stem_low in derived
+    wm_derived = wm_low in derived
+    icon_derived = icon_low in derived
+    if not (id_exact or wm_exact or icon_exact or id_derived or wm_derived or icon_derived):
+        return None
+    exec_evidence = bool(exec_names & exec_keys)
+    if id_exact:
+        return (90 if exec_evidence else 60), False
+    if wm_exact:
+        return (80 if exec_evidence else 50), False
+    if icon_exact:
+        return 40, False
+    if id_derived:
+        return 20, False
+    if wm_derived:
+        return 15, False
+    if icon_derived:
+        return 10, False
+    return None
+
+
+def _entry_matches_keys(entry: DesktopEntry, exact: set[str], derived: set[str]) -> bool:
+    keys = exact | derived
+    return bool(
+        entry.id.lower() in keys
+        or entry.stem.lower() in keys
+        or entry.icon.lower() in keys
+        or entry.wm_class.lower() in keys
+    )
+
+
+def _select_winning_entries(
+    entries: list[DesktopEntry],
+    exact: list[str],
+    derived: list[str],
+    aliases: set[str],
+    owned_paths: set[str],
+    name: str,
+) -> tuple[list[DesktopEntry] | None, bool]:
+    """Pick highest-scoring entries; None means ambiguous conflicting icons.
+
+    Also returns whether a name/icon collision was rejected (Exec mismatch,
+    another owner, NoDisplay, ambiguity); such collisions suppress the bare
+    low-confidence theme-name fallback.
+    """
+    exact_set = set(exact)
+    derived_set = set(derived)
+    exec_keys = exact_set | derived_set | {a.lower() for a in aliases}
+    scored: list[tuple[int, DesktopEntry, bool]] = []
+    rejected = False
+    for e in entries:
+        ap = os.path.abspath(str(e.path))
+        owned = ap in owned_paths
+        key_hit = _entry_matches_keys(e, exact_set, derived_set) or bool(
+            (set(e.exec_names) | set(e.try_exec_names)) & exec_keys
+        )
+        res = _dead_desktop_icon(e, exec_keys, exact_set, derived_set, owned)
+        if res is None:
+            if key_hit:
+                rejected = True
+            continue
+        score, is_owned = res
+        if not is_owned:
+            # Verify ownership only for name/evidence collisions (cached).
+            owner = _desktop_owner(ap)
+            if owner:
+                if owner.strip().lower() != name.strip().lower():
+                    if key_hit:
+                        rejected = True
+                    continue
+                score, is_owned = 100, True
+        scored.append((score, e, is_owned))
+    if not scored:
+        return [], rejected
+    max_score = max(s for s, _, _ in scored)
+    top = [e for s, e, _ in scored if s == max_score]
+    # Equal top evidence with conflicting icon identities -> prefer no icon.
+    identities = {_entry_icon_identity(e) for e in top}
+    if len(top) > 1 and len(identities) > 1:
+        return None, True
+    return top, rejected
 
 
 # ---------- public API ----------
@@ -278,9 +508,9 @@ def package_icon_candidates(
 ) -> tuple[str, ...]:
     """Ordered icon candidates for a package. Empty tuple -> show nothing. Never raises.
 
-    ``include_owned=False`` skips the package-manager-owned ``.desktop`` lookup
-    (avoids blocking subprocess calls on huge lists; the desktop index scan
-    already covers installed apps).
+    ``include_owned=False`` skips the package-manager-owned ``.desktop`` file
+    lookup (the desktop index scan still verifies collisions via cached owner
+    checks and executable evidence).
     """
     try:
         return _package_icon_candidates(name, package_type, source_path, include_owned)
@@ -311,21 +541,20 @@ def _package_icon_candidates(
         if abs_path:
             add(abs_path)
             return
-        # icon name (no extension) or name with extension -> strip ext for theme
         stem = value
         low = stem.lower()
         for suf in ICON_SUFFIXES:
             if low.endswith(suf):
                 stem = stem[: -len(suf)]
                 break
-        # absolute-without-extension case
         if os.path.isabs(stem):
             abs2 = _abs_icon(stem, base)
             if abs2:
                 add(abs2)
             return
         add(stem)
-        # raw file lookup
+        # Raw file lookup only for an icon explicitly referenced by a desktop
+        # entry (WS-3: never a lone package-name raw icon).
         raw = _find_raw_icon_file(stem)
         if raw:
             add(raw)
@@ -336,47 +565,41 @@ def _package_icon_candidates(
             add(c)
 
     if name:
-        keys = _name_variants(name, package_type)
-        key_set = set(keys)
-        entries = _desktop_index()
+        exact = _exact_keys(name)
+        derived = _derived_keys(name)
+        keys = exact + [k for k in derived if k not in exact]
+        entries = list(_desktop_index())
+        owned_paths: set[str] = set()
+        if include_owned:
+            entries, owned_paths = _new_owned_entries(name, entries)
+        try:
+            from .candidates import known_aliases
 
-        def _is_match(e) -> bool:
-            return (
-                e.id in key_set
-                or e.stem in key_set
-                or (e.icon.lower() in key_set if e.icon else False)
-                or (e.wm_class.lower() in key_set if e.wm_class else False)
-            )
-
-        matched = [e for e in entries if _is_match(e)]
-
-        # 1. package-owned .desktop files (only when the app-dir scan found nothing;
-        # never for pure library packages; skippable for huge lists)
-        if include_owned and not matched:
-            for owned in _owned_desktop(name):
-                p = Path(owned)
-                data = parse_desktop_file(p)
-                icon = _strip_icon(data.get("Icon", ""))
-                add_icon_value(icon, p.parent)
-                wm = data.get("StartupWMClass", "").strip()
-                if wm:
-                    add(wm)
-
-        # 2. scan index, match desktop id / stem / Icon / StartupWMClass / Name
-        for e in matched:
+            aliases = {a.lower() for a in known_aliases(name)}
+        except Exception:
+            aliases = set()
+        winners, rejected = _select_winning_entries(entries, exact, derived, aliases, owned_paths, name)
+        if winners is None:
+            # Conflicting equal-evidence entries: show no icon.
+            return tuple(out)
+        for e in winners:
             add_icon_value(e.icon, e.path.parent)
             if e.wm_class:
                 add(e.wm_class)
             add(e.id)
             add(e.stem)
-
-        # 3. bare name + variants as theme names
-        for k in keys:
-            add(k)
-            raw = _find_raw_icon_file(k)
-            if raw:
-                add(raw)
-
+        if include_owned:
+            # Package-owned raw icon files are acceptable only when name-matched.
+            allowed = set(exact) | set(derived)
+            for icon_path in _owned_icon_files(name):
+                stem = Path(icon_path).stem.lower()
+                if stem in allowed:
+                    add(icon_path)
+        # Low-priority bare theme names (score 10). No raw file lookup here.
+        # Suppress when a name collision was rejected (wrong game/generic icon).
+        if not winners and not owned_paths and not rejected:
+            for k in keys:
+                add(k)
     return tuple(out)
 
 
@@ -422,21 +645,56 @@ def _appimage_icon_candidates(p: Path) -> list[str]:
                 continue
 
     # 2. matching .desktop in user/system apps dirs (appimaged-style integration)
+    # Same evidence/scoring rules as package icon matching (WS-3).
+    exact_keys = {p.name.lower(), p.stem.lower()}
+    for s in alt_stems:
+        if s:
+            exact_keys.add(s.lower())
+    matched_appimage: list[tuple[int, DesktopEntry]] = []
     for d in desktop_app_dirs():
         try:
-            for desktop in Path(d).glob("*.desktop"):
-                data = parse_desktop_file(desktop)
-                exec_val = data.get("Exec", "")
-                icon = _strip_icon(data.get("Icon", ""))
-                hay = " ".join([desktop.stem, icon, exec_val, data.get("StartupWMClass", "")]).lower()
-                if stem.lower() in hay or (p.name.lower() in hay):
-                    add_icon = _abs_icon(icon, desktop.parent)
-                    if add_icon:
-                        add(add_icon)
-                    elif icon:
-                        add(icon)
+            for desktop_path in Path(d).glob("*.desktop"):
+                entry = DesktopEntry(desktop_path, parse_desktop_file(desktop_path))
+                if entry.nodisplay:
+                    continue
+                exec_names = set(entry.exec_names) | set(entry.try_exec_names)
+                if exec_names and not (exec_names & exact_keys):
+                    continue
+                id_low = entry.id.lower()
+                stem_low = entry.stem.lower()
+                wm_low = entry.wm_class.lower()
+                icon_low = entry.icon.lower()
+                id_exact = id_low in exact_keys or stem_low in exact_keys
+                wm_exact = wm_low in exact_keys
+                icon_exact = icon_low in exact_keys
+                if not (id_exact or wm_exact or icon_exact):
+                    continue
+                exec_evidence = bool(exec_names & exact_keys)
+                if id_exact:
+                    score = 90 if exec_evidence else 60
+                elif wm_exact:
+                    score = 80 if exec_evidence else 50
+                else:
+                    score = 40
+                matched_appimage.append((score, entry))
         except OSError:
             continue
+    if matched_appimage:
+        top_score = max(sc for sc, _ in matched_appimage)
+        top_entries = [e for sc, e in matched_appimage if sc == top_score]
+        identities = {_entry_icon_identity(e) for e in top_entries}
+        if not (len(top_entries) > 1 and len(identities) > 1):
+            for entry in top_entries[:1]:
+                icon = entry.icon
+                if icon:
+                    add_icon = _abs_icon(icon, entry.path.parent)
+                    if add_icon:
+                        add(add_icon)
+                    else:
+                        add(icon)
+                if entry.wm_class:
+                    add(entry.wm_class.lower())
+                add(entry.id)
 
     # 3. embedded .DirIcon / root icon inside the squashfs (needs unsquashfs)
     extracted = _extract_appimage_icon(p)

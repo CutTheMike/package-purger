@@ -414,6 +414,7 @@ def detect_distro() -> str:
 
 
 _pm_cache: tuple[str, str] | None = None
+_pm_reason_cache: tuple[str, str] | None = None
 
 
 def detect_package_manager() -> str:
@@ -426,33 +427,75 @@ def detect_package_manager() -> str:
     return pm
 
 
+def package_manager_reason() -> str:
+    """Honest explanation for the current package-manager detection result."""
+    key = _cache_key()
+    if _pm_reason_cache is not None and _pm_reason_cache[0] == key:
+        return _pm_reason_cache[1]
+    pm, reason = _detect_package_manager_with_reason()
+    detect_package_manager()
+    return _pm_reason_cache[1] if _pm_reason_cache else reason or f"detected {pm}"
+
+
 def clear_pm_cache() -> None:
-    global _pm_cache
+    global _pm_cache, _pm_reason_cache
     _pm_cache = None
+    _pm_reason_cache = None
+
+
+def _which_any(*names: str) -> str | None:
+    for name in names:
+        if shutil.which(name):
+            return name
+    return None
 
 
 def _detect_package_manager_uncached() -> str:
+    return _detect_package_manager_with_reason()[0]
+
+
+def _detect_package_manager_with_reason() -> tuple[str, str]:
+    global _pm_reason_cache
+    key = _cache_key()
     fam = os_family()
+    found: str | None = None
+    reason = ""
     if fam == "arch":
-        return "pacman"
-    if fam == "debian":
-        return "apt"
-    if fam == "fedora":
+        found = _which_any("pacman")
+        reason = "arch family; pacman binary found" if found else "arch family but pacman binary is absent"
+        pm = "pacman" if found else "unknown"
+    elif fam == "debian":
+        found = _which_any("apt", "apt-get")
+        reason = "debian family; apt binary found" if found else "debian family but apt/apt-get binary is absent"
+        pm = "apt" if found else "unknown"
+    elif fam == "fedora":
         if shutil.which("dnf"):
-            return "dnf"
-        if shutil.which("yum"):
-            return "yum"
-        return "dnf"
-    if fam == "suse":
-        return "zypper"
-    if fam == "alpine":
-        return "apk"
-    if has_pacman():
-        return "pacman"
-    for name in ("apt", "dnf", "yum", "zypper", "apk"):
-        if shutil.which(name):
-            return name
-    return "unknown"
+            pm, reason = "dnf", "fedora family; dnf binary found"
+        elif shutil.which("yum"):
+            pm, reason = "yum", "fedora family; dnf absent, yum binary found"
+        else:
+            pm = "unknown"
+            if shutil.which("rpm"):
+                reason = "fedora family; dnf and yum binaries are absent (only rpm found)"
+            else:
+                reason = "fedora family; dnf, yum, and rpm binaries are absent"
+    elif fam == "suse":
+        found = _which_any("zypper")
+        reason = "suse family; zypper binary found" if found else "suse family but zypper binary is absent"
+        pm = "zypper" if found else "unknown"
+    elif fam == "alpine":
+        found = _which_any("apk")
+        reason = "alpine family; apk binary found" if found else "alpine family but apk binary is absent"
+        pm = "apk" if found else "unknown"
+    else:
+        for name in ("pacman", "apt", "dnf", "yum", "zypper", "apk"):
+            if shutil.which(name):
+                pm, reason = name, f"unknown family; {name} binary found on PATH"
+                break
+        else:
+            pm, reason = "unknown", "no supported package-manager binary found on PATH"
+    _pm_reason_cache = (key, reason)
+    return pm, reason
 
 
 def detect_os_info() -> dict[str, Any]:

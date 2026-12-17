@@ -184,6 +184,8 @@ from .tabs.settings import _on_mtp_toggle as _settings__on_mtp_toggle
 from .tabs.settings import _on_mtp_port_changed as _settings__on_mtp_port_changed
 from .tabs.settings import _start_mtp_watchdog as _settings__start_mtp_watchdog
 from .tabs.settings import _stop_mtp_watchdog as _settings__stop_mtp_watchdog
+from .tabs.recovery import TERMINAL_RECOVERY_STATES as _recovery__TERMINAL_RECOVERY_STATES
+from .tabs.recovery import _RECOVERABLE_STATES as _recovery__RECOVERABLE_STATES
 from .tabs.recovery import _build_recovery_page as _recovery__build_recovery_page
 from .tabs.recovery import _entry_item_from_journal as _recovery__entry_item_from_journal
 from .tabs.recovery import _path_item_from_info as _recovery__path_item_from_info
@@ -191,11 +193,6 @@ from .tabs.recovery import _refresh_recovery as _recovery__refresh_recovery
 from .tabs.recovery import _recovery_filter_func as _recovery__recovery_filter_func
 from .tabs.recovery import _recovery_cb_setup as _recovery__recovery_cb_setup
 from .tabs.recovery import _recovery_cb_bind as _recovery__recovery_cb_bind
-from .tabs.recovery import _recovery_paths_cb_setup as _recovery__recovery_paths_cb_setup
-from .tabs.recovery import _recovery_paths_cb_bind as _recovery__recovery_paths_cb_bind
-from .tabs.recovery import _on_recovery_path_toggled as _recovery__on_recovery_path_toggled
-from .tabs.recovery import _recovery_restorable_cb_setup as _recovery__recovery_restorable_cb_setup
-from .tabs.recovery import _recovery_restorable_cb_bind as _recovery__recovery_restorable_cb_bind
 from .tabs.recovery import _on_recovery_refresh as _recovery__on_recovery_refresh
 from .tabs.recovery import _restorable as _recovery__restorable
 from .tabs.recovery import _is_user_path as _recovery__is_user_path
@@ -207,14 +204,39 @@ from .tabs.recovery import _on_recovery_restore_selected as _recovery__on_recove
 from .tabs.recovery import _confirm_restore as _recovery__confirm_restore
 from .tabs.recovery import _restore_async as _recovery__restore_async
 from .tabs.recovery import _on_recovery_cancel as _recovery__on_recovery_cancel
-from .tabs.recovery import _on_recovery_restore_all as _recovery__on_recovery_restore_all
-from .tabs.recovery import _restore_all as _recovery__restore_all
-from .tabs.recovery import _on_recovery_preview_selected as _recovery__on_recovery_preview_selected
 from .tabs.recovery import _on_recovery_filter_changed as _recovery__on_recovery_filter_changed
 from .tabs.recovery import _update_recovery_capability as _recovery__update_recovery_capability
-from .tabs.recovery import _on_recovery_copy_paths as _recovery__on_recovery_copy_paths
 from .tabs.recovery import _apply_recovery_sensitivity as _recovery__apply_recovery_sensitivity
 from .tabs.recovery import _on_recovery_entry_selected as _recovery__on_recovery_entry_selected
+from .tabs.recovery import _recovery_entry_key as _recovery__recovery_entry_key
+from .tabs.recovery import _recovery_mode_label as _recovery__recovery_mode_label
+from .tabs.recovery import _recovery_status_label as _recovery__recovery_status_label
+from .tabs.recovery import _recovery_package_label as _recovery__recovery_package_label
+from .tabs.recovery import _recovery_entry_selectable as _recovery__recovery_entry_selectable
+from .tabs.recovery import _recovery_restore_index as _recovery__recovery_restore_index
+from .tabs.recovery import _entry_is_visible as _recovery__entry_is_visible
+from .tabs.recovery import _recovery_status_text as _recovery__recovery_status_text
+from .tabs.recovery import _recovery_entry_cb_setup as _recovery__recovery_entry_cb_setup
+from .tabs.recovery import _recovery_entry_cb_bind as _recovery__recovery_entry_cb_bind
+from .tabs.recovery import _recovery_entry_cb_unbind as _recovery__recovery_entry_cb_unbind
+from .tabs.recovery import _on_recovery_entry_selected_changed as _recovery__on_recovery_entry_selected_changed
+from .tabs.recovery import _recovery_fill_entry_paths as _recovery__recovery_fill_entry_paths
+from .tabs.recovery import _recovery_status_cb_setup as _recovery__recovery_status_cb_setup
+from .tabs.recovery import _recovery_status_cb_bind as _recovery__recovery_status_cb_bind
+from .tabs.recovery import _recovery_cb_unbind as _recovery__recovery_cb_unbind
+from .tabs.recovery import _on_recovery_entry_toggled as _recovery__on_recovery_entry_toggled
+from .tabs.recovery import _recovery_any_selected as _recovery__recovery_any_selected
+from .tabs.recovery import _recovery_select_all as _recovery__recovery_select_all
+from .tabs.recovery import _recovery_select_toggle as _recovery__recovery_select_toggle
+from .tabs.recovery import _recovery_update_select_button as _recovery__recovery_update_select_button
+from .tabs.recovery import _rebuild_recovery_paths as _recovery__rebuild_recovery_paths
+from .tabs.recovery import _recovery_checked_entries as _recovery__recovery_checked_entries
+from .tabs.recovery import _recovery_checked_paths as _recovery__recovery_checked_paths
+from .tabs.recovery import _restore_checked as _recovery__restore_checked
+
+# Rebound recovery functions resolve these through the legacy namespace.
+globals()["TERMINAL_RECOVERY_STATES"] = _recovery__TERMINAL_RECOVERY_STATES
+globals()["_RECOVERABLE_STATES"] = _recovery__RECOVERABLE_STATES
 from .tabs.leftovers import _build_leftovers_page as _leftovers__build_leftovers_page
 from .tabs.leftovers import _setup_leftovers_list as _leftovers__setup_leftovers_list
 from .tabs.leftovers import _leftovers_filter_func as _leftovers__leftovers_filter_func
@@ -1694,11 +1716,6 @@ PackagePurgerWindow._refresh_recovery = rebind(_recovery__refresh_recovery, glob
 PackagePurgerWindow._recovery_filter_func = rebind(_recovery__recovery_filter_func, globals())
 PackagePurgerWindow._recovery_cb_setup = rebind(_recovery__recovery_cb_setup, globals())
 PackagePurgerWindow._recovery_cb_bind = rebind(_recovery__recovery_cb_bind, globals())
-PackagePurgerWindow._recovery_paths_cb_setup = rebind(_recovery__recovery_paths_cb_setup, globals())
-PackagePurgerWindow._recovery_paths_cb_bind = rebind(_recovery__recovery_paths_cb_bind, globals())
-PackagePurgerWindow._on_recovery_path_toggled = rebind(_recovery__on_recovery_path_toggled, globals())
-PackagePurgerWindow._recovery_restorable_cb_setup = rebind(_recovery__recovery_restorable_cb_setup, globals())
-PackagePurgerWindow._recovery_restorable_cb_bind = rebind(_recovery__recovery_restorable_cb_bind, globals())
 PackagePurgerWindow._on_recovery_refresh = rebind(_recovery__on_recovery_refresh, globals())
 PackagePurgerWindow._restorable = rebind(_recovery__restorable, globals())
 PackagePurgerWindow._is_user_path = rebind(_recovery__is_user_path, globals())
@@ -1710,14 +1727,35 @@ PackagePurgerWindow._on_recovery_restore_selected = rebind(_recovery__on_recover
 PackagePurgerWindow._confirm_restore = rebind(_recovery__confirm_restore, globals())
 PackagePurgerWindow._restore_async = rebind(_recovery__restore_async, globals())
 PackagePurgerWindow._on_recovery_cancel = rebind(_recovery__on_recovery_cancel, globals())
-PackagePurgerWindow._on_recovery_restore_all = rebind(_recovery__on_recovery_restore_all, globals())
-PackagePurgerWindow._restore_all = rebind(_recovery__restore_all, globals())
-PackagePurgerWindow._on_recovery_preview_selected = rebind(_recovery__on_recovery_preview_selected, globals())
 PackagePurgerWindow._on_recovery_filter_changed = rebind(_recovery__on_recovery_filter_changed, globals())
 PackagePurgerWindow._update_recovery_capability = rebind(_recovery__update_recovery_capability, globals())
-PackagePurgerWindow._on_recovery_copy_paths = rebind(_recovery__on_recovery_copy_paths, globals())
 PackagePurgerWindow._apply_recovery_sensitivity = rebind(_recovery__apply_recovery_sensitivity, globals())
 PackagePurgerWindow._on_recovery_entry_selected = rebind(_recovery__on_recovery_entry_selected, globals())
+PackagePurgerWindow._recovery_entry_key = rebind(_recovery__recovery_entry_key, globals())
+PackagePurgerWindow._recovery_mode_label = rebind(_recovery__recovery_mode_label, globals())
+PackagePurgerWindow._recovery_status_label = rebind(_recovery__recovery_status_label, globals())
+PackagePurgerWindow._recovery_package_label = rebind(_recovery__recovery_package_label, globals())
+PackagePurgerWindow._recovery_entry_selectable = rebind(_recovery__recovery_entry_selectable, globals())
+PackagePurgerWindow._recovery_restore_index = rebind(_recovery__recovery_restore_index, globals())
+PackagePurgerWindow._entry_is_visible = rebind(_recovery__entry_is_visible, globals())
+PackagePurgerWindow._recovery_status_text = rebind(_recovery__recovery_status_text, globals())
+PackagePurgerWindow._recovery_entry_cb_setup = rebind(_recovery__recovery_entry_cb_setup, globals())
+PackagePurgerWindow._recovery_entry_cb_bind = rebind(_recovery__recovery_entry_cb_bind, globals())
+PackagePurgerWindow._recovery_entry_cb_unbind = rebind(_recovery__recovery_entry_cb_unbind, globals())
+PackagePurgerWindow._on_recovery_entry_selected_changed = rebind(_recovery__on_recovery_entry_selected_changed, globals())
+PackagePurgerWindow._recovery_fill_entry_paths = rebind(_recovery__recovery_fill_entry_paths, globals())
+PackagePurgerWindow._recovery_status_cb_setup = rebind(_recovery__recovery_status_cb_setup, globals())
+PackagePurgerWindow._recovery_status_cb_bind = rebind(_recovery__recovery_status_cb_bind, globals())
+PackagePurgerWindow._recovery_cb_unbind = rebind(_recovery__recovery_cb_unbind, globals())
+PackagePurgerWindow._on_recovery_entry_toggled = rebind(_recovery__on_recovery_entry_toggled, globals())
+PackagePurgerWindow._recovery_any_selected = rebind(_recovery__recovery_any_selected, globals())
+PackagePurgerWindow._recovery_select_all = rebind(_recovery__recovery_select_all, globals())
+PackagePurgerWindow._recovery_select_toggle = rebind(_recovery__recovery_select_toggle, globals())
+PackagePurgerWindow._recovery_update_select_button = rebind(_recovery__recovery_update_select_button, globals())
+PackagePurgerWindow._rebuild_recovery_paths = rebind(_recovery__rebuild_recovery_paths, globals())
+PackagePurgerWindow._recovery_checked_entries = rebind(_recovery__recovery_checked_entries, globals())
+PackagePurgerWindow._recovery_checked_paths = rebind(_recovery__recovery_checked_paths, globals())
+PackagePurgerWindow._restore_checked = rebind(_recovery__restore_checked, globals())
 
 
 PackagePurgerWindow._build_settings_page = rebind(_settings__build_settings_page, globals())

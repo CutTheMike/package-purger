@@ -6,7 +6,11 @@ import sys
 import types
 from typing import TYPE_CHECKING
 
-from . import _legacy
+from .runtime_guard import ensure_runtime as _ensure_runtime
+
+_ensure_runtime()
+
+from . import _legacy  # noqa: E402  (runtime guard must run first)
 
 _MODULE_DUNDERS = {
     "__builtins__",

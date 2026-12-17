@@ -1,0 +1,303 @@
+"""Cross-distro safety and package-manager correctness tests (WS-2)."""
+
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from pathlib import Path
+from subprocess import CompletedProcess
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from package_purger import os_detect, paths, pkgman
+
+
+class SystemRootTests(unittest.TestCase):
+    def test_lib64_and_libexec_are_allowed_children(self):
+        roots = paths.all_roots(include_system=True)
+        for root in ("/usr/lib64", "/usr/libexec", "/lib64"):
+            self.assertTrue(paths.is_within_allowed(Path(root) / "pkg/file", roots), root)
+            self.assertFalse(paths.is_within_allowed(Path(root), roots), root)
+
+    def test_usr_bin_is_not_added(self):
+        self.assertFalse(
+            paths.is_within_allowed(Path("/usr/bin/example"), paths.all_roots(include_system=True))
+        )
+
+
+class PackageManagerProtectionTests(unittest.TestCase):
+    def test_package_manager_state_dirs_are_protected(self):
+        for directory in (
+            "/var/lib/dnf",
+            "/var/lib/zypp",
+            "/var/lib/apt",
+            "/var/lib/apk",
+            "/var/cache/dnf",
+            "/var/cache/zypp",
+            "/var/cache/apt",
+            "/var/cache/apk",
+        ):
+            self.assertTrue(paths.is_protected(Path(directory)), directory)
+            self.assertTrue(paths.is_protected(Path(directory) / "state"), directory)
+
+    def test_regular_cache_child_remains_unprotected(self):
+        self.assertFalse(paths.is_protected(Path("/var/cache/foo")))
+
+
+class LocaleTests(unittest.TestCase):
+    def test_run_forces_c_locale_only_for_child(self):
+        previous = dict(os.environ)
+        os.environ["LC_ALL"] = "fr_FR.UTF-8"
+        os.environ["LANG"] = "de_DE.UTF-8"
+        os.environ["PP_TEST_KEEP"] = "yes"
+        try:
+            with mock.patch(
+                "package_purger.pkgman.subprocess.run",
+                return_value=CompletedProcess(["dpkg", "-l"], 0, "", ""),
+            ) as run:
+                pkgman.run(["dpkg", "-l"], capture=True)
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["LC_ALL"], "C")
+            self.assertEqual(env["LANG"], "C")
+            self.assertEqual(env["PP_TEST_KEEP"], "yes")
+            self.assertEqual(os.environ["LC_ALL"], "fr_FR.UTF-8")
+            self.assertEqual(os.environ["LANG"], "de_DE.UTF-8")
+        finally:
+            os.environ.clear()
+            os.environ.update(previous)
+
+    def test_query_output_forces_c_locale_only_for_child(self):
+        previous = dict(os.environ)
+        os.environ["LC_ALL"] = "fr_FR.UTF-8"
+        os.environ["LANG"] = "de_DE.UTF-8"
+        try:
+            proc = mock.Mock()
+            proc.communicate.return_value = ("output", "")
+            with mock.patch("package_purger.pkgman.subprocess.Popen", return_value=proc) as popen:
+                self.assertEqual(pkgman._query_output(["rpm", "-qa"]), "output")
+            env = popen.call_args.kwargs["env"]
+            self.assertEqual(env["LC_ALL"], "C")
+            self.assertEqual(env["LANG"], "C")
+            self.assertEqual(os.environ["LC_ALL"], "fr_FR.UTF-8")
+        finally:
+            os.environ.clear()
+            os.environ.update(previous)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Dnf5Tests(unittest.TestCase):
+    def test_dnf5_log_is_read(self):
+        log = "2026-11-01T06:47:42+0000 INFO Removed: dummy-1.0-1.fc44.x86_64\n"
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="dnf"),
+            mock.patch.object(Path, "exists", return_value=True),
+            mock.patch.object(Path, "read_text", return_value=log),
+        ):
+            names = pkgman.removed_package_names()
+        self.assertIn("dummy", names)
+
+    def test_dnf5_repoquery_used_first(self):
+        calls = []
+
+        def fake_run(cmd, check=False, capture=True, input_text=None):
+            calls.append(cmd)
+            if cmd[0] == "dnf5" and "repoquery" in cmd:
+                return CompletedProcess(cmd, 0, "foo\nbar\n", "")
+            return CompletedProcess(cmd, 0, "", "")
+
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="dnf"),
+            mock.patch.object(pkgman.shutil, "which", side_effect=lambda n: "/usr/bin/dnf5" if n == "dnf5" else None),
+            mock.patch.object(pkgman, "run", side_effect=fake_run),
+        ):
+            self.assertEqual(pkgman.orphans(), ["foo", "bar"])
+        self.assertEqual(calls[0][:2], ["dnf5", "repoquery"])
+
+    def test_dnf_autoremove_simulation_fallback(self):
+        out = "Removing:\n  foo-1.2-1.fc44.x86_64\n  bar-2.0-1.fc44.noarch\n"
+
+        def fake_run(cmd, check=False, capture=True, input_text=None):
+            if "repoquery" in cmd:
+                return CompletedProcess(cmd, 0, "", "")
+            if "autoremove" in cmd:
+                return CompletedProcess(cmd, 0, out, "")
+            return CompletedProcess(cmd, 0, "", "")
+
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="dnf"),
+            mock.patch.object(pkgman.shutil, "which", side_effect=lambda n: "/usr/bin/dnf" if n == "dnf" else None),
+            mock.patch.object(pkgman, "run", side_effect=fake_run),
+        ):
+            self.assertEqual(pkgman.orphans(), ["bar", "foo"])
+
+
+class AlpineHistoryTests(unittest.TestCase):
+    def test_apk_without_log_returns_empty(self):
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="apk"),
+            mock.patch.object(Path, "exists", return_value=False),
+        ):
+            self.assertEqual(pkgman.removed_package_names(), [])
+
+    def test_apk_optional_log_is_parsed(self):
+        log = "2026-01-01 apk del dummy\n"
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="apk"),
+            mock.patch.object(Path, "exists", return_value=True),
+            mock.patch.object(Path, "read_text", return_value=log),
+        ):
+            self.assertEqual(pkgman.removed_package_names(), ["dummy"])
+
+
+class PackageManagerDetectionTests(unittest.TestCase):
+    def _fake_bin(self, root: Path, name: str):
+        p = root / name
+        p.write_text("#!/bin/sh\n")
+        p.chmod(0o755)
+
+    def test_fedora_without_dnf_or_yum_is_unknown_with_reason(self):
+        import tempfile
+
+        for case, expect_pm, expect_reason in (
+            ({"rpm"}, "unknown", "only rpm"),
+            ({"yum"}, "yum", "yum binary found"),
+            ({"dnf"}, "dnf", "dnf binary found"),
+            (set(), "unknown", "dnf, yum, and rpm binaries are absent"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                t = Path(tmp)
+                for name in case:
+                    self._fake_bin(t, name)
+                osrel = t / "os-release"
+                osrel.write_text('ID=fedora\nNAME="Fedora Linux"\n', encoding="utf-8")
+                with (
+                    mock.patch.dict(os.environ, {"PATH": str(t), "PACKAGE_PURGER_OS_RELEASE": str(osrel)}),
+                ):
+                    os_detect.clear_os_release_cache()
+                    os_detect.clear_os_family_cache()
+                    os_detect.clear_pm_cache()
+                    try:
+                        self.assertEqual(os_detect.detect_package_manager(), expect_pm, case)
+                        self.assertIn(expect_reason, os_detect.package_manager_reason(), case)
+                    finally:
+                        os_detect.clear_os_release_cache()
+                        os_detect.clear_os_family_cache()
+                        os_detect.clear_pm_cache()
+
+
+class PrivilegeAndTrashTests(unittest.TestCase):
+    def test_sudo_prefix_fallbacks(self):
+        from package_purger import privilege
+
+        with (
+            mock.patch.object(privilege.os, "geteuid", return_value=1000),
+            mock.patch.dict(os.environ, {}, clear=False),
+        ):
+            os.environ.pop("SUDO_ASKPASS", None)
+            with mock.patch.object(privilege.shutil, "which", side_effect=lambda n: "/bin/sudo" if n == "sudo" else None):
+                self.assertEqual(privilege.sudo_prefix(), ["sudo"])
+            with mock.patch.object(privilege.shutil, "which", side_effect=lambda n: "/bin/doas" if n == "doas" else None):
+                self.assertEqual(privilege.sudo_prefix(), ["doas"])
+            with mock.patch.object(privilege.shutil, "which", side_effect=lambda n: "/bin/pkexec" if n == "pkexec" else None):
+                self.assertEqual(privilege.sudo_prefix(), ["pkexec"])
+            with mock.patch.object(privilege.shutil, "which", return_value=None):
+                self.assertEqual(privilege.sudo_prefix(), ["sudo"])
+
+    def test_child_env_strips_askpass_under_sudo(self):
+        from package_purger import privilege
+
+        env = {"SUDO_ASKPASS": "/tmp/x", "SUDO_USER": "alice", "HOME": "/root"}
+        cleaned = privilege.child_env(env)
+        self.assertNotIn("SUDO_ASKPASS", cleaned)
+        self.assertEqual(cleaned["HOME"], "/root")
+        kept = privilege.env_for_cmd(["sudo", "true"], env)
+        self.assertEqual(kept["SUDO_ASKPASS"], "/tmp/x")
+        non_sudo = privilege.env_for_cmd(["rm", "-rf", "/x"], env)
+        self.assertNotIn("SUDO_ASKPASS", non_sudo)
+
+    def test_trash_uses_invoking_user_data_home_under_sudo(self):
+        from package_purger import trash
+
+        with (
+            mock.patch.dict(os.environ, {"HOME": "/root"}, clear=False),
+            mock.patch.object(trash, "_invoking_home", return_value=Path("/home/alice")),
+        ):
+            os.environ.pop("XDG_DATA_HOME", None)
+            self.assertEqual(trash.user_trash_files(), Path("/home/alice/.local/share/Trash/files"))
+            os.environ["XDG_DATA_HOME"] = "/root/.local/share"
+            self.assertEqual(trash.user_trash_files(), Path("/home/alice/.local/share/Trash/files"))
+            os.environ["XDG_DATA_HOME"] = "/home/alice/.xdg"
+            self.assertEqual(trash.user_trash_files(), Path("/home/alice/.xdg/Trash/files"))
+
+
+class RuntimeGuardTests(unittest.TestCase):
+    def test_version_floor_accepts_and_rejects(self):
+        from package_purger.gui import runtime_guard
+
+        self.assertIsNone(runtime_guard.check_version_pair((4, 10, 0), (1, 5, 0)))
+        self.assertIsNone(runtime_guard.check_version_pair((4, 22, 4), (1, 9, 2)))
+        old = runtime_guard.check_version_pair((4, 8, 0), (1, 4, 0))
+        self.assertIsNotNone(old)
+        self.assertIn("AppImage", old)
+        self.assertIn("GTK 4.8", old)
+        self.assertIn("libadwaita 1.4", old)
+
+    def test_ensure_runtime_exits_without_traceback(self):
+        from package_purger.gui import runtime_guard
+
+        with (
+            mock.patch.object(runtime_guard, "check_runtime", return_value=(False, "old runtime")),
+            mock.patch.object(runtime_guard, "show_runtime_problem") as show,
+        ):
+            with self.assertRaises(SystemExit) as cm:
+                runtime_guard.ensure_runtime()
+        self.assertEqual(cm.exception.code, 1)
+        show.assert_called_once_with("old runtime")
+
+
+class DerivativeFixturesTests(unittest.TestCase):
+    ROWS = [
+        ("rhel", 'ID="rhel"\nID_LIKE="fedora"\n', "fedora", "dnf"),
+        ("rocky", 'ID="rocky"\nID_LIKE="rhel centos fedora"\n', "fedora", "dnf"),
+        ("alma", 'ID="almalinux"\nID_LIKE="rhel centos fedora"\n', "fedora", "dnf"),
+        ("pop", 'ID=pop\nID_LIKE="ubuntu debian"\n', "debian", "apt"),
+        ("mint", 'ID=linuxmint\nID_LIKE="ubuntu debian"\n', "debian", "apt"),
+        ("kali", 'ID=kali\nID_LIKE=debian\n', "debian", "apt"),
+        ("raspberry", 'ID=raspbian\nID_LIKE=debian\n', "debian", "apt"),
+        ("nobara", 'ID=nobara\nID_LIKE="fedora"\n', "fedora", "dnf"),
+        ("bazzite", 'ID=bazzite\nID_LIKE="fedora"\n', "fedora", "dnf"),
+        ("cachyos", 'ID=cachyos\nID_LIKE=arch\n', "arch", "pacman"),
+        ("manjaro", 'ID=manjaro\nID_LIKE=arch\n', "arch", "pacman"),
+    ]
+
+    def test_derivative_ids_family_and_manager(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            osrel = t / "os-release"
+            for name, body, family, pm in self.ROWS:
+                osrel.write_text(body, encoding="utf-8")
+                with (
+                    mock.patch.dict(os.environ, {"PACKAGE_PURGER_OS_RELEASE": str(osrel)}),
+                    mock.patch.object(
+                        os_detect.shutil, "which", side_effect=lambda n, _pm=pm: "/usr/bin/" + n if n == _pm else None
+                    ),
+                ):
+                    os_detect.clear_os_release_cache()
+                    os_detect.clear_os_family_cache()
+                    os_detect.clear_pm_cache()
+                    try:
+                        self.assertEqual(os_detect.os_family(), family, name)
+                        self.assertEqual(os_detect.detect_package_manager(), pm, name)
+                    finally:
+                        os_detect.clear_os_release_cache()
+                        os_detect.clear_os_family_cache()
+                        os_detect.clear_pm_cache()

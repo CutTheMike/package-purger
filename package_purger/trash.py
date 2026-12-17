@@ -26,8 +26,44 @@ QUARANTINE_ENV = "PACKAGE_PURGER_TRASH_DIR"
 DEFAULT_QUARANTINE = Path("/var/lib/package-purger/trash")
 
 
+def _invoking_home() -> Path | None:
+    """Home of the user who invoked us via sudo, if any (XD-7)."""
+    if os.geteuid() != 0:
+        return None
+    try:
+        import pwd
+
+        uid_raw = os.environ.get("SUDO_UID", "").strip()
+        if uid_raw:
+            home = pwd.getpwuid(int(uid_raw)).pw_dir
+            if home:
+                return Path(home)
+        user = os.environ.get("SUDO_USER", "").strip()
+        if user and user != "root":
+            home = pwd.getpwnam(user).pw_dir
+            if home:
+                return Path(home)
+    except (ImportError, KeyError, ValueError, OSError):
+        return None
+    return None
+
+
+def _active_home() -> Path:
+    return _invoking_home() or Path.home()
+
+
 def _data_home() -> Path:
-    return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+    xdg = os.environ.get("XDG_DATA_HOME")
+    inv_home = _invoking_home()
+    if inv_home is not None:
+        # Under sudo, HOME/XDG often point at /root; keep the invoking user's
+        # trash unless XDG_DATA_HOME is already a non-root user path.
+        if xdg:
+            p = Path(xdg)
+            if not str(p).startswith("/root/") and p != Path("/root"):
+                return p
+        return inv_home / ".local" / "share"
+    return Path(xdg or (Path.home() / ".local" / "share"))
 
 
 def user_trash_files() -> Path:
@@ -91,7 +127,7 @@ def _mount_topdir(path: Path) -> Path:
 
 def _trash_dirs(path: Path) -> tuple[Path, Path] | None:
     """Return (files, info) for the trash that can hold *path*, or None."""
-    home = Path.home()
+    home = _active_home()
     if _same_device(path, home):
         return user_trash_files(), user_trash_info()
     top = _mount_topdir(path)
@@ -339,7 +375,28 @@ def _move_to_user_trash(path: Path, dry_run: bool, dirs: tuple[Path, Path]) -> t
         except OSError:
             pass
         raise
+    _chown_invoking_user((files.parent, files, info, info_path, files / unique))
     return True, f"moved to trash {files / unique}"
+
+
+def _chown_invoking_user(targets: tuple[Path, ...]) -> None:
+    """When root trashes for a sudo caller, return ownership best-effort."""
+    if os.geteuid() != 0:
+        return
+    try:
+        uid_raw = os.environ.get("SUDO_UID", "").strip()
+        gid_raw = os.environ.get("SUDO_GID", "").strip()
+        if not uid_raw:
+            return
+        uid = int(uid_raw)
+        gid = int(gid_raw) if gid_raw else -1
+        for target in targets:
+            try:
+                os.chown(target, uid, gid, follow_symlinks=False)
+            except (OSError, TypeError):
+                pass
+    except ValueError:
+        return
 
 
 def move_one(path, dry_run: bool = False, op_id: str | None = None) -> tuple[bool, str]:
@@ -350,7 +407,7 @@ def move_one(path, dry_run: bool = False, op_id: str | None = None) -> tuple[boo
     if not p.exists() and not p.is_symlink():
         return True, "already gone"
     try:
-        home = Path.home()
+        home = _active_home()
         if p == home or home in p.parents:
             dirs = _trash_dirs(p)
             if dirs is None:
