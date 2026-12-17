@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and awaiting CP2 review.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review pending; WS-5 not started.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -97,6 +97,28 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   `ubuntu:24.04`, `ubuntu:22.04`, `debian:12`, `rockylinux:10`,
   `rockylinux:9`, `opensuse/leap:15.6`.
 
+## 3a. Progress update (2026-12-17)
+
+- **WS-1:** complete. Local harness (`test-all.sh`, `distro-test.sh`,
+  `tests/matrix.tsv`, hook/timer installers, `docs/TEST-MATRIX.md`), CP1 fixes,
+  and CP1 approval done.
+- **WS-2:** complete (XD-1 through XD-10). Container evidence recorded in
+  `docs/TEST-MATRIX.md`: Fedora dnf5, Alpine apk, and the old-runtime guard on
+  Ubuntu 22.04. SELinux-enforcing and COSMIC/Wayland checks remain documented
+  skips because they need real VMs.
+- **WS-3:** complete. Score model, cached ownership checks, Exec/TryExec
+  evidence, exact/derived separation, ambiguity and raw-icon guards,
+  `NoDisplay` handling, and AppImage integration. Rust game collision test is
+  green.
+- **WS-4:** complete through user review. Checkbox multi-select, inline paths
+  under each entry, no separate path pane, no path checkboxes, no Preview, no
+  Restore all, no hidden-entry count. Unrecoverable entries keep a disabled
+  checkbox and an explicit reason.
+- **Gate:** `660 passed, 1 skipped`; ruff, pyflakes, mypy, compileall pass.
+  Latest summary: `dist/test-runs/20261217T223118Z/summary.txt`.
+- **Next:** CP2 sign-off, then WS-5 and Phase 5 validation. No later phase has
+  started.
+
 ## 4. Decision log
 
 | ID | Decision | Status |
@@ -109,6 +131,9 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
 | D6 | Recovery filtering is a UI concern. Empty and unrecoverable entries are hidden, not deleted from the journal. | Accepted |
 | D7 | Recovery entry selection uses checkbox multi-select, matching Installed, Leftovers, and AppImages. | Accepted |
 | D8 | Icon matching must prefer no icon over an incorrect icon. | Accepted |
+| D9 | Recovery paths render inline under each entry; the entry checkbox is the only selection control. No separate path pane or path checkboxes. | Accepted (user request) |
+| D10 | Recovery `Preview` is removed as redundant with the dry-run output of the restore flow. | Accepted (user request) |
+| D11 | Hidden-entry counts are not shown in the Recovery status line. | Accepted (user request) |
 
 ### Open questions
 
@@ -118,7 +143,7 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
 | Q2 | Is Alpine a supported native target? | Keep it only if the Alpine image provides GTK4 >= 4.10 and libadwaita >= 1.5. Otherwise document AppImage-only or drop it honestly. | Resolved: native T1. `alpine:latest` provides `gtk4.0` 4.22.4, `libadwaita` 1.9.2, `py3-gobject3` 3.56.3. |
 | Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. | Open. |
 | Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. | Open. |
-| Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. | Open (WS-4). |
+| Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. | Resolved: removed in WS-4. |
 
 ## 5. Priority definitions
 
@@ -327,13 +352,12 @@ Recovery entry deletion is not part of this workstream.
   - `Refresh` icon button.
   - Search entry.
   - `Select all`.
-  - `Preview`.
   - `Restore` (suggested action, disabled until something is checked).
-  - Overflow menu with `Copy paths`.
 - Remove `Restore all`. `Select all` + `Restore` replaces it.
+- Remove `Preview` (redundant with restore dry-run output).
 - Move `Cancel` into the progress row and show it only while restoring.
-- Path pane shows paths from all checked entries, grouped by entry. Each path
-  keeps its own checkbox and status.
+- Paths render inline under their entry. No separate path pane and no path
+  checkbox: the entry checkbox is the only selection control.
 
 **Filtering rules**
 
@@ -346,7 +370,7 @@ Recovery entry deletion is not part of this workstream.
   `snapshot-root-unavailable`, `not-in-snapshot`, `trash-missing`,
   `already-restored`.
 - Partial entries stay visible. Impossible paths are disabled and unchecked.
-- Status line: `2 entries - 3 entries hidden (nothing to recover)`.
+- Status line: visible entry count only; hidden entries are not mentioned.
 - Preserve checked entries across refresh with an in-memory key derived from the
   entry content. No journal schema change.
 - Recompute hidden status on refresh. Do not delete journal entries.
