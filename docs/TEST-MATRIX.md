@@ -29,8 +29,9 @@ bash scripts/install-git-hooks.sh --timer        # nightly systemd user timer
 - Repository mounted read-only at `/src`; each row gets its own writable
   work dir under the run dir. The repo is copied inside the container before
   tests run.
-- No host package manager is invoked. Destructive checks are limited to
-  disposable dummy packages inside a throwaway container.
+- No host package manager is invoked. The destructive dummy-package purge is
+  not automated yet; source tests use isolated temp dirs inside the throwaway
+  container.
 - Missing Podman, missing/unpullable image, or missing artifact records
   `SKIPPED` with the reason. A skip is never reported as `PASS`.
 

@@ -5,6 +5,7 @@
 set -euo pipefail
 
 SECONDS_TO_RUN="${1:-8}"
+PYTHON="${PYTHON:-python3}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if ! command -v xvfb-run >/dev/null 2>&1; then
@@ -17,7 +18,7 @@ if [ -z "$LAUNCHER" ]; then
     if command -v package-purger-gui >/dev/null 2>&1; then
         LAUNCHER="package-purger-gui"
     else
-        LAUNCHER="python3 -m package_purger.gui"
+        LAUNCHER="$PYTHON -m package_purger.gui"
     fi
 fi
 
@@ -29,7 +30,7 @@ set +e
 if [ "$LAUNCHER" = "package-purger-gui" ]; then
     xvfb-run -a timeout "$SECONDS_TO_RUN" package-purger-gui >"$LOG" 2>&1
 else
-    xvfb-run -a timeout "$SECONDS_TO_RUN" python3 -m package_purger.gui >"$LOG" 2>&1
+    xvfb-run -a timeout "$SECONDS_TO_RUN" "$PYTHON" -m package_purger.gui >"$LOG" 2>&1
 fi
 rc=$?
 set -e

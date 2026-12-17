@@ -201,6 +201,11 @@ if [ "$RUN_SOURCE" = "1" ]; then
     as_user "$PY" -m pytest -q -p no:cacheprovider
 fi
 
+if [ -n "$PKG_FILE" ] && [ ! -f "/pkg/$PKG_FILE" ]; then
+    echo "artifact not found in container: /pkg/$PKG_FILE" >&2
+    exit 1
+fi
+
 if [ -n "$PKG_FILE" ] && [ -f "/pkg/$PKG_FILE" ]; then
     echo "== install artifact: $PKG_FILE =="
     case "$KIND" in

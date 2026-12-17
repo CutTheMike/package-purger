@@ -123,7 +123,11 @@ install_timer() { # enable|disable
     done
     do_run systemctl --user daemon-reload
     do_run systemctl --user enable --now package-purger-test.timer
-    echo "nightly timer enabled (package-purger-test.timer)" >&2
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "[dry-run] nightly timer would be enabled (package-purger-test.timer)" >&2
+    else
+        echo "nightly timer enabled (package-purger-test.timer)" >&2
+    fi
 }
 
 if [ "$UNINSTALL" -eq 1 ]; then

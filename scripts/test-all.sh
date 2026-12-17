@@ -133,7 +133,8 @@ run_full_extras() {
     if ! command -v xvfb-run >/dev/null 2>&1; then
         record SKIPPED gui-smoke "xvfb-run not installed"
     else
-        run_check gui-smoke env PACKAGE_PURGER_GUI= bash scripts/gui-smoke-xvfb.sh 8
+        run_check gui-smoke env PACKAGE_PURGER_GUI= PYTHON="$PY" PATH="$ROOT/.venv/bin:$PATH" \
+            bash scripts/gui-smoke-xvfb.sh 8
     fi
 }
 
