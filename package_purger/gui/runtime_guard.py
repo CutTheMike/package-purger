@@ -127,16 +127,23 @@ def show_runtime_problem(message: str) -> None:
         if dialog is not None:
             dialog.connect("response", lambda d, *_args: d.destroy())
             dialog.present()
-            while dialog.get_visible():
-                ctx = dialog.get_main_context() if hasattr(dialog, "get_main_context") else None
-                if ctx is not None and hasattr(ctx, "iteration"):
-                    import gi.repository.GLib as GLib
+            # Run a real main loop so the dialog is actually painted and the
+            # user can dismiss it. `Gtk.Widget` has no main context accessor,
+            # so use the default context; time out so a headless run cannot
+            # hang forever.
+            from gi.repository import GLib
 
-                    while ctx.pending():
-                        ctx.iteration(False)
-                    GLib.usleep(10000)
-                else:
-                    break
+            def _close():
+                try:
+                    dialog.destroy()
+                except Exception:
+                    pass
+                return False
+
+            GLib.timeout_add_seconds(60, _close)
+            ctx = GLib.MainContext.default()
+            while dialog.get_visible():
+                ctx.iteration(True)
     except Exception:
         # Headless / broken display: stderr message above is the fallback.
         return

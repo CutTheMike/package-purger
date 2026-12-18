@@ -226,6 +226,7 @@ from .tabs.recovery import _recovery_status_cb_bind as _recovery__recovery_statu
 from .tabs.recovery import _recovery_cb_unbind as _recovery__recovery_cb_unbind
 from .tabs.recovery import _on_recovery_entry_toggled as _recovery__on_recovery_entry_toggled
 from .tabs.recovery import _recovery_any_selected as _recovery__recovery_any_selected
+from .tabs.recovery import _recovery_visible_entries as _recovery__recovery_visible_entries
 from .tabs.recovery import _recovery_select_all as _recovery__recovery_select_all
 from .tabs.recovery import _recovery_select_toggle as _recovery__recovery_select_toggle
 from .tabs.recovery import _recovery_update_select_button as _recovery__recovery_update_select_button
@@ -1749,6 +1750,7 @@ PackagePurgerWindow._recovery_status_cb_bind = rebind(_recovery__recovery_status
 PackagePurgerWindow._recovery_cb_unbind = rebind(_recovery__recovery_cb_unbind, globals())
 PackagePurgerWindow._on_recovery_entry_toggled = rebind(_recovery__on_recovery_entry_toggled, globals())
 PackagePurgerWindow._recovery_any_selected = rebind(_recovery__recovery_any_selected, globals())
+PackagePurgerWindow._recovery_visible_entries = rebind(_recovery__recovery_visible_entries, globals())
 PackagePurgerWindow._recovery_select_all = rebind(_recovery__recovery_select_all, globals())
 PackagePurgerWindow._recovery_select_toggle = rebind(_recovery__recovery_select_toggle, globals())
 PackagePurgerWindow._recovery_update_select_button = rebind(_recovery__recovery_update_select_button, globals())

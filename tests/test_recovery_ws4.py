@@ -241,10 +241,6 @@ class RecoveryWs4Tests(unittest.TestCase):
         self.assertEqual(len(journal.read_entries()), before)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
 class RecoveryInlinePathsTests(unittest.TestCase):
     """Entry and paths are one row; no separate path pane (user request)."""
@@ -364,5 +360,131 @@ class RecoveryInlinePathsTests(unittest.TestCase):
         self.assertTrue(ok.selected)
         self.assertFalse(bad.selected)
         self.assertFalse(self.window._recovery_entry_selectable(bad))
+
+
+@unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
+class RecoverySafetyTests(unittest.TestCase):
+    """CP2 fixes: restore safety, filtering, key preservation."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="pp-rec-safety-")
+        self.home = Path(self.tmp.name) / "home"
+        (self.home / ".config").mkdir(parents=True)
+        self._env = mock.patch.dict(
+            os.environ, {"HOME": str(self.home), "XDG_DATA_HOME": str(self.home / ".local" / "share")}
+        )
+        self._env.start()
+        self.window = PackagePurgerWindow()
+
+    def tearDown(self):
+        self._env.stop()
+        self.tmp.cleanup()
+
+    def _entry(self, key, paths, selected=True):
+        item = RecoveryEntryItem()
+        item.entry_key = key
+        item.timestamp = f"t-{key}"
+        item.packages = "pkg"
+        item.selected = selected
+        item.entry_data = {"mode": "permanent", "paths": [{"path": p} for p in paths]}
+        item.path_count = len(paths)
+        item.recoverable_count = len(paths)
+        self.window.recovery_store.append(item)
+        return item
+
+    def _path_item(self, key, path, status="will-restore", available=True, selected=True):
+        it = RecoveryPathItem()
+        it.entry_key = key
+        it.path = path
+        it.status = status
+        it.restorable = status
+        it.available = available
+        it.selected = selected
+        self.window.recovery_paths_store.append(it)
+        return it
+
+    def _append_delete(self, paths, mode="permanent", ts="2026-01-01T00:00:00Z"):
+        journal.append_entry(
+            {
+                "action": "delete",
+                "mode": mode,
+                "packages": ["pkg"],
+                "snapshot": None,
+                "dry_run": False,
+                "operation_id": "op-" + ts,
+                "restored": False,
+                "timestamp": ts,
+                "paths": [{"path": p, "kind": "file", "size": 1} for p in paths],
+            }
+        )
+
+    def test_missing_entry_restores_nothing(self):
+        e = {"mode": "permanent", "paths": [{"path": "/p/vanished"}]}
+        self._path_item("other", "/p/vanished", selected=True)
+        with mock.patch.object(self.window, "_is_user_path", return_value=True):
+            self.assertEqual(self.window._restore_paths_for_entry(e), [])
+
+    def test_unknown_path_is_unavailable(self):
+        it = self.window._path_item_from_info(
+            {"path": "/p/x", "kind": "file", "size": 1}, {"mode": "permanent"}, "k", "", "unknown"
+        )
+        self.assertFalse(it.available)
+        self.assertFalse(it.selected)
+
+    def test_select_all_respects_search_filter(self):
+        a = self._entry("a", ["/p/a"], selected=False)
+        b = self._entry("b", ["/p/b"], selected=False)
+        a.timestamp = "alpha"
+        b.timestamp = "beta"
+        with mock.patch.object(self.window, "_rebuild_recovery_paths"), mock.patch.object(
+            self.window, "_apply_recovery_sensitivity"
+        ):
+            self.window.recovery_search.set_text("alpha")
+            self.window._on_recovery_filter_changed(self.window.recovery_search)
+            self.window._recovery_select_all(True)
+        self.assertTrue(a.selected)
+        self.assertFalse(b.selected)
+
+    def test_hidden_entry_drops_checked_key(self):
+        a = self.home / ".config" / "a"
+        self._append_delete([str(a)], ts="2026-01-01T00:00:01Z")
+        with mock.patch.object(self.window, "_restorable", return_value="will-restore"):
+            self.window._refresh_recovery()
+        self.window._recovery_select_all(True)
+        key = self.window.recovery_store.get_item(0).entry_key
+        self.assertIn(key, self.window._recovery_checked_keys)
+        journal.record_restore("trash", [str(a)], "trash", True, "restored", operation_id="op-restore")
+        with mock.patch.object(self.window, "_restorable", return_value="already-restored"):
+            self.window._refresh_recovery()
+        self.assertEqual(self.window.recovery_store.get_n_items(), 0)
+        self.assertEqual(self.window._recovery_checked_keys, set())
+        self.assertEqual(self.window.recovery_stack.get_visible_child_name(), "list")
+
+    def test_restore_records_grouped_per_entry(self):
+        p1, p2 = "/p/a", "/p/b"
+        e = {"mode": "trash", "paths": [{"path": p1}, {"path": p2}]}
+        calls = []
+
+        def fake_record(*args, **kwargs):
+            calls.append((args, kwargs))
+
+        with (
+            mock.patch("package_purger.trash.restore_trashed", side_effect=[(True, "ok"), (True, "ok")]),
+            mock.patch("package_purger.journal.record_restore", side_effect=fake_record),
+            mock.patch.object(self.window, "_append"),
+            mock.patch.object(self.window, "_toast"),
+            mock.patch(
+                "package_purger.gui.app_config.gui_settings",
+                return_value={"restore_overwrite": "always", "restore_system_paths": True},
+            ),
+        ):
+            self.window._restore_entry(e, paths=[p1, p2])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(list(calls[0][0][1]), [p1, p2])
+        self.assertTrue(calls[0][0][3])
+
+
+if __name__ == "__main__":
+    unittest.main()
 
 

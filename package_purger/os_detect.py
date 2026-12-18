@@ -413,13 +413,22 @@ def detect_distro() -> str:
     return os_release_name()
 
 
+_PM_BINARIES = ("pacman", "apt", "apt-get", "dnf", "yum", "rpm", "zypper", "apk")
+
+
+def _pm_cache_key() -> str:
+    """OS cache key plus binary availability (PM detection depends on PATH)."""
+    bins = ",".join(f"{n}:{int(bool(shutil.which(n)))}" for n in _PM_BINARIES)
+    return f"{_cache_key()}|{_os_cache.environ.get('PATH', '')}|{bins}"
+
+
 _pm_cache: tuple[str, str] | None = None
 _pm_reason_cache: tuple[str, str] | None = None
 
 
 def detect_package_manager() -> str:
     global _pm_cache
-    key = _cache_key()
+    key = _pm_cache_key()
     if _pm_cache is not None and _pm_cache[0] == key:
         return _pm_cache[1]
     pm = _detect_package_manager_uncached()
@@ -429,12 +438,13 @@ def detect_package_manager() -> str:
 
 def package_manager_reason() -> str:
     """Honest explanation for the current package-manager detection result."""
-    key = _cache_key()
+    global _pm_cache
+    key = _pm_cache_key()
     if _pm_reason_cache is not None and _pm_reason_cache[0] == key:
         return _pm_reason_cache[1]
     pm, reason = _detect_package_manager_with_reason()
-    detect_package_manager()
-    return _pm_reason_cache[1] if _pm_reason_cache else reason or f"detected {pm}"
+    _pm_cache = (key, pm)
+    return reason or f"detected {pm}"
 
 
 def clear_pm_cache() -> None:
@@ -456,12 +466,13 @@ def _detect_package_manager_uncached() -> str:
 
 def _detect_package_manager_with_reason() -> tuple[str, str]:
     global _pm_reason_cache
-    key = _cache_key()
+    key = _pm_cache_key()
     fam = os_family()
     found: str | None = None
     reason = ""
     if fam == "arch":
-        found = _which_any("pacman")
+        if has_pacman():
+            found = "pacman"
         reason = "arch family; pacman binary found" if found else "arch family but pacman binary is absent"
         pm = "pacman" if found else "unknown"
     elif fam == "debian":

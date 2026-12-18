@@ -88,20 +88,42 @@ class LocaleTests(unittest.TestCase):
             os.environ.update(previous)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Dnf5Tests(unittest.TestCase):
     def test_dnf5_log_is_read(self):
         log = "2026-11-01T06:47:42+0000 INFO Removed: dummy-1.0-1.fc44.x86_64\n"
+        read_paths = []
+
+        def fake_exists(self):
+            return str(self).startswith("/var/log/dnf5")
+
+        def fake_read(self, *args, **kwargs):
+            read_paths.append(str(self))
+            return log
+
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="dnf"),
+            mock.patch.object(Path, "exists", fake_exists),
+            mock.patch.object(Path, "read_text", fake_read),
+        ):
+            names = pkgman.removed_package_names()
+        self.assertIn("dummy", names)
+        self.assertTrue(read_paths)
+        self.assertTrue(all(p.startswith("/var/log/dnf5") for p in read_paths), read_paths)
+
+    def test_removing_prose_is_ignored_and_nevra_normalized(self):
+        log = (
+            "Removing unused dependencies\n"
+            "Removing dependent packages\n"
+            "Removing package foo-1.2-3.fc44.x86_64\n"
+            "Removed: bar-2.0-1.fc44.x86_64\n"
+        )
         with (
             mock.patch.object(pkgman, "_pm", return_value="dnf"),
             mock.patch.object(Path, "exists", return_value=True),
             mock.patch.object(Path, "read_text", return_value=log),
         ):
             names = pkgman.removed_package_names()
-        self.assertIn("dummy", names)
+        self.assertEqual(names, ["bar", "foo"])
 
     def test_dnf5_repoquery_used_first(self):
         calls = []
@@ -191,8 +213,83 @@ class PackageManagerDetectionTests(unittest.TestCase):
                         os_detect.clear_os_family_cache()
                         os_detect.clear_pm_cache()
 
+    def test_pm_cache_invalidates_when_binaries_disappear(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            self._fake_bin(t, "dnf")
+            osrel = t / "os-release"
+            osrel.write_text('ID=fedora\nNAME="Fedora Linux"\n', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": str(t), "PACKAGE_PURGER_OS_RELEASE": str(osrel)}):
+                os_detect.clear_os_release_cache()
+                os_detect.clear_os_family_cache()
+                os_detect.clear_pm_cache()
+                try:
+                    self.assertEqual(os_detect.detect_package_manager(), "dnf")
+                    (t / "dnf").unlink()
+                    self.assertEqual(os_detect.detect_package_manager(), "unknown")
+                    reason = os_detect.package_manager_reason()
+                    self.assertIn("absent", reason)
+                finally:
+                    os_detect.clear_os_release_cache()
+                    os_detect.clear_os_family_cache()
+                    os_detect.clear_pm_cache()
+
+    def test_arch_family_uses_has_pacman_fallback(self):
+        with (
+            mock.patch.object(os_detect, "os_family", return_value="arch"),
+            mock.patch.object(os_detect, "has_pacman", return_value=True),
+            mock.patch.dict(os.environ, {"PATH": ""}),
+        ):
+            os_detect.clear_pm_cache()
+            try:
+                self.assertEqual(os_detect.detect_package_manager(), "pacman")
+                self.assertIn("pacman binary found", os_detect.package_manager_reason())
+            finally:
+                os_detect.clear_pm_cache()
+
 
 class PrivilegeAndTrashTests(unittest.TestCase):
+    def test_askpass_requires_sudo_binary(self):
+        from package_purger import privilege
+
+        with (
+            mock.patch.object(privilege.os, "geteuid", return_value=1000),
+            mock.patch.object(privilege.shutil, "which", return_value=None),
+            mock.patch.dict(os.environ, {"SUDO_ASKPASS": "/tmp/ask"}),
+        ):
+            self.assertEqual(privilege.sudo_prefix(), ["sudo"])
+        with (
+            mock.patch.object(privilege.os, "geteuid", return_value=1000),
+            mock.patch.object(privilege.shutil, "which", side_effect=lambda n: "/bin/sudo" if n == "sudo" else None),
+            mock.patch.dict(os.environ, {"SUDO_ASKPASS": "/tmp/ask"}),
+        ):
+            self.assertEqual(privilege.sudo_prefix(), ["sudo", "-A"])
+
+    def test_user_roots_follow_invoking_home_under_sudo(self):
+        import pwd
+
+        real_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        with (
+            mock.patch.object(paths.os, "geteuid", return_value=0),
+            mock.patch.dict(os.environ, {"SUDO_UID": str(os.getuid()), "HOME": "/root"}),
+        ):
+            self.assertEqual(paths.invoking_home(), real_home)
+            self.assertIn(real_home / ".config", paths.user_roots())
+            self.assertTrue(paths.is_protected(real_home))
+            self.assertTrue(paths.is_within_allowed(real_home / ".config" / "x", paths.all_roots(True)))
+
+    def test_package_manager_caches_are_protected(self):
+        for p in (
+            "/var/cache/pacman/pkg/foo-1.0-1-x86_64.pkg.tar.zst",
+            "/var/cache/pacman/sync/core.db",
+            "/var/lib/pacman/local/foo-1.0-1/desc",
+            "/var/lib/dnf/userdata",
+            "/var/cache/zypp/packages",
+        ):
+            self.assertTrue(paths.is_protected(Path(p)), p)
+
     def test_sudo_prefix_fallbacks(self):
         from package_purger import privilege
 
@@ -235,6 +332,27 @@ class PrivilegeAndTrashTests(unittest.TestCase):
             self.assertEqual(trash.user_trash_files(), Path("/home/alice/.local/share/Trash/files"))
             os.environ["XDG_DATA_HOME"] = "/home/alice/.xdg"
             self.assertEqual(trash.user_trash_files(), Path("/home/alice/.xdg/Trash/files"))
+
+    def test_trash_refuses_symlinked_trash_dir(self):
+        import tempfile
+
+        from package_purger import trash
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            home = t / "home"
+            victim = t / "victim"
+            (home / ".local" / "share").mkdir(parents=True)
+            victim.mkdir()
+            (home / ".local" / "share" / "Trash").symlink_to(victim, target_is_directory=True)
+            src = home / "file.txt"
+            src.write_text("x", encoding="utf-8")
+            dirs = (home / ".local" / "share" / "Trash" / "files", home / ".local" / "share" / "Trash" / "info")
+            with mock.patch.object(trash, "_active_home", return_value=home):
+                with self.assertRaises(OSError):
+                    trash._move_to_user_trash(src, False, dirs)
+            self.assertEqual(list(victim.rglob("*")), [])
+            self.assertTrue(src.exists())
 
 
 class RuntimeGuardTests(unittest.TestCase):
@@ -301,3 +419,7 @@ class DerivativeFixturesTests(unittest.TestCase):
                         os_detect.clear_os_release_cache()
                         os_detect.clear_os_family_cache()
                         os_detect.clear_pm_cache()
+
+
+if __name__ == "__main__":
+    unittest.main()

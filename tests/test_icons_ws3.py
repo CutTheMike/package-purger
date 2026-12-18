@@ -153,3 +153,23 @@ def test_reset_icon_caches_clears_ownership_cache(icon_env, monkeypatch):
     assert "/tmp/keep" not in pkgman._OWNER_CACHE
     pkg_icons.package_icon_candidates("foo", include_owned=False)
     assert len(calls) == first + 1
+
+
+def test_derived_variant_never_selects_raw_icon(icon_env, monkeypatch):
+    _apps, raw = icon_env
+    icon = raw / "foo.png"
+    icon.write_bytes(b"\x89PNG\r\n\x1a\n")
+    monkeypatch.setattr(pkgman, "package_files", lambda name: [str(icon)])
+    pkg_icons.reset_icon_caches()
+    cands = pkg_icons.package_icon_candidates("python-foo", include_owned=True)
+    assert str(icon) not in cands
+
+
+def test_flatpak_exec_options_are_skipped():
+    names = pkg_icons._exec_names(
+        "flatpak run --branch=stable --arch=x86_64 --command=foo org.example.Foo"
+    )
+    assert names == ("org.example.foo",)
+    env_names = pkg_icons._exec_names("env -u FOO /usr/bin/bar --flag")
+    assert env_names == ("bar",)
+

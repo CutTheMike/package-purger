@@ -196,9 +196,11 @@ def _build_recovery_page(self):
 
 def _recovery_entry_key(self, e: dict) -> str:
     """Stable in-memory key derived from entry content (never persisted)."""
-    op = e.get("operation_id") or e.get("timestamp") or ""
-    plist = "|".join(str(p.get("path", "")) for p in e.get("paths", []))
-    return f"{op}|{e.get('action', 'delete')}|{e.get('mode', '')}|{e.get('timestamp', '')}|{plist}"
+    import hashlib
+    import json
+
+    raw = json.dumps(e, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
 
 
 def _recovery_restore_index(self) -> set[str]:
@@ -292,7 +294,7 @@ def _path_item_from_info(
     st = status if status is not None else self._restorable(e or {}, info)
     item.status = st
     item.restorable = st
-    item.available = st not in TERMINAL_RECOVERY_STATES and not st.startswith("not-in-scope")
+    item.available = st in _RECOVERABLE_STATES
     chosen = self._recovery_path_choice.get((entry_key, item.path))
     item.selected = bool(item.available and (True if chosen is None else chosen))
     return item
@@ -308,20 +310,29 @@ def _refresh_recovery(self):
     self.recovery_store.remove_all()
     visible = 0
     hidden = 0
-    still_present: set[str] = set()
+    keep_checked: set[str] = set()
     for e in entries:
         item = self._entry_item_from_journal(e)
-        still_present.add(item.entry_key)
         if self._entry_is_visible(item):
+            selectable = self._recovery_entry_selectable(item)
+            keep = selectable and item.entry_key in was_checked
+            item.selected = keep
+            if keep:
+                keep_checked.add(item.entry_key)
             self.recovery_store.append(item)
             visible += 1
         else:
+            item.selected = False
             hidden += 1
-    self._recovery_checked_keys = was_checked & still_present
+    # Only still-visible, selectable entries stay checked; hidden or
+    # disabled entries must not auto-check when they become visible later.
+    self._recovery_checked_keys = keep_checked
     self._recovery_hidden_count = hidden
     n = visible
     if n == 0:
-        self.recovery_stack.set_visible_child_name("empty")
+        # No journal entries -> empty state; entries that are all hidden keep
+        # the list page instead of claiming there is no deletion history.
+        self.recovery_stack.set_visible_child_name("list" if entries else "empty")
         self.recovery_status.set_text(self._recovery_status_text(0, hidden))
     else:
         self.recovery_stack.set_visible_child_name("list")
@@ -396,17 +407,33 @@ def _on_recovery_entry_toggled(self, check, list_item):
     self._apply_recovery_sensitivity()
 
 
+def _recovery_visible_entries(self) -> list:
+    """Entries currently passing the recovery search filter."""
+    try:
+        model = self.recovery_sort_model
+    except Exception:
+        model = None
+    if model is not None:
+        try:
+            return [model.get_item(i) for i in range(model.get_n_items())]
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_recovery_visible_entries", _exc)
+    return [self.recovery_store.get_item(i) for i in range(self.recovery_store.get_n_items())]
+
+
 def _recovery_any_selected(self) -> bool:
-    for i in range(self.recovery_store.get_n_items()):
-        if self.recovery_store.get_item(i).selected:
+    for item in self._recovery_visible_entries():
+        if item.selected:
             return True
     return False
 
 
 def _recovery_select_all(self, value: bool) -> None:
-    for i in range(self.recovery_store.get_n_items()):
-        item = self.recovery_store.get_item(i)
+    # Only affect entries visible under the current search filter.
+    for item in self._recovery_visible_entries():
         if value and not self._recovery_entry_selectable(item):
+            item.selected = False
+            self._recovery_checked_keys.discard(item.entry_key)
             continue
         item.selected = value
         if value:
@@ -533,8 +560,7 @@ def _rebuild_recovery_paths(self):
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_rebuild_recovery_paths", _exc)
         return
-    for i in range(self.recovery_store.get_n_items()):
-        entry = self.recovery_store.get_item(i)
+    for entry in self._recovery_visible_entries():
         if not entry.selected:
             continue
         rows = self._recovery_paths_by_key.get(entry.entry_key, [])
@@ -638,8 +664,7 @@ def _restore_replace_policy(self) -> bool:
 
 def _recovery_checked_entries(self) -> list[RecoveryEntryItem]:
     out = []
-    for i in range(self.recovery_store.get_n_items()):
-        item = self.recovery_store.get_item(i)
+    for item in self._recovery_visible_entries():
         if item.selected:
             out.append(item)
     return out
@@ -658,35 +683,43 @@ def _recovery_checked_paths(self, entry: RecoveryEntryItem) -> set[str]:
     return chosen
 
 
-def _restore_paths_for_entry(self, e) -> list[str]:
+def _restore_paths_for_entry(self, e, chosen: set[str] | None = None) -> list[str]:
     paths = [p["path"] for p in e.get("paths", [])]
-    entry_key = self._recovery_entry_key(e)
-    entry_item = None
-    for i in range(self.recovery_store.get_n_items()):
-        it = self.recovery_store.get_item(i)
-        if it.entry_key == entry_key:
-            entry_item = it
-            break
-    chosen: set[str] | None = None
-    if entry_item is not None:
-        if not entry_item.selected:
+    if chosen is None:
+        entry_key = self._recovery_entry_key(e)
+        entry_item = None
+        for i in range(self.recovery_store.get_n_items()):
+            it = self.recovery_store.get_item(i)
+            if it.entry_key == entry_key:
+                entry_item = it
+                break
+        if entry_item is not None:
+            if not entry_item.selected:
+                return []
+            chosen = self._recovery_checked_paths(entry_item)
+        elif self._recovery_selected_entry is not None and self._recovery_selected_entry.entry_data is e:
+            # Compatibility path used by direct callers/tests.
+            chosen = {
+                it.path
+                for it in self.recovery_paths_store
+                if it.selected and not getattr(it, "is_group_header", False)
+            }
+        else:
+            # Entry vanished from the store (refresh during restore): restore
+            # nothing rather than silently restoring every path.
             return []
-        chosen = self._recovery_checked_paths(entry_item)
-    elif self._recovery_selected_entry is not None and self._recovery_selected_entry.entry_data is e:
-        # Compatibility path used by direct callers/tests.
-        chosen = {it.path for it in self.recovery_paths_store if it.selected and not getattr(it, "is_group_header", False)}
-    if chosen is not None:
-        # P1-G1: empty per-path selection restores NOTHING, not everything.
-        paths = [p for p in paths if p in chosen]
+    # P1-G1: empty/unavailable path selection restores NOTHING, not everything.
+    paths = [p for p in paths if p in chosen]
     # C20: honor persisted restore_system_paths; default user-paths only.
     if not app_config.gui_settings().get("restore_system_paths", False):
         paths = [p for p in paths if self._is_user_path(p)]
     return paths
 
 
-def _restore_entry(self, e, dry_run: bool = False) -> None:
+def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = None) -> None:
     snapshot = e.get("snapshot") or {}
-    paths = self._restore_paths_for_entry(e)
+    if paths is None:
+        paths = self._restore_paths_for_entry(e)
     policy = self._restore_overwrite_policy()
     replace = policy == "always"
     mode = e.get("mode", "permanent")
@@ -755,14 +788,32 @@ def _restore_entry(self, e, dry_run: bool = False) -> None:
             if snapshot.get("id")
             else (mode if mode == "trash" else "none")
         )
-        for p, ok, msg in results:
-            try:
-                # Per-path records let Recovery track exactly what was restored.
+        # Record at most two restore records per entry (successes grouped,
+        # failures grouped) so per-path history cannot flood journal retention
+        # and evict earlier delete entries.
+        successes = [p for p, ok, _msg in results if ok]
+        failures = [(p, msg) for p, ok, msg in results if not ok]
+        try:
+            if successes:
                 journal.record_restore(
-                    src, [p], mode, ok, msg, operation_id=e.get("operation_id")
+                    src,
+                    successes,
+                    mode,
+                    True,
+                    f"Restored {len(successes)} path(s)",
+                    operation_id=e.get("operation_id"),
                 )
-            except Exception as _exc:
-                get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
+            if failures:
+                journal.record_restore(
+                    src,
+                    [p for p, _msg in failures],
+                    mode,
+                    False,
+                    "; ".join(f"{p}: {msg}" for p, msg in failures)[:500],
+                    operation_id=e.get("operation_id"),
+                )
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
     if not dry_run:
         try:
             self._toast(
@@ -781,20 +832,31 @@ def _on_recovery_restore_selected(self, *_args):
     if not entries:
         self._toast("No entries selected.")
         return
-    total = sum(len(self._restore_paths_for_entry(it.entry_data)) for it in entries)
+    # Resolve checked paths on the main thread; the worker gets an immutable
+    # plan so selection/refresh changes cannot alter what restore touches.
+    plan = []
+    for it in entries:
+        paths = self._restore_paths_for_entry(it.entry_data)
+        if paths:
+            plan.append((it.entry_data, list(paths)))
+    total = sum(len(paths) for _e, paths in plan)
     if total == 0:
         self._toast("Nothing to restore (no paths in scope).")
         return
-    msg = f"Restore {ui_text.count(total, ui_text.PATH)} from {ui_text.count(len(entries), ui_text.ENTRY)}?"
-    self._confirm_restore(msg, lambda: self._restore_checked(entries))
+    msg = f"Restore {ui_text.count(total, ui_text.PATH)} from {ui_text.count(len(plan), ui_text.ENTRY)}?"
+    self._confirm_restore(msg, lambda: self._restore_checked(plan))
 
 
 def _restore_checked(self, entries):
-    for it in entries:
+    for item in entries:
+        if isinstance(item, tuple):
+            e, paths = item
+        else:
+            e, paths = item.entry_data, None
         if getattr(self, "_restore_cancel", None) and self._restore_cancel.is_set():
             self._append("Restore cancelled.\n")
             break
-        self._restore_entry(it.entry_data)
+        self._restore_entry(e, paths=list(paths) if paths is not None else None)
 
 
 def _confirm_restore(self, msg: str, callback):
@@ -887,8 +949,7 @@ def _update_recovery_capability(self):
 def _apply_recovery_sensitivity(self, item=None):
     restore_count = 0
     path_count = 0
-    for i in range(self.recovery_store.get_n_items()):
-        entry = self.recovery_store.get_item(i)
+    for entry in self._recovery_visible_entries():
         if not entry.selected:
             continue
         chosen = self._recovery_checked_paths(entry)

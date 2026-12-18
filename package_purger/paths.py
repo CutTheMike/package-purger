@@ -23,8 +23,30 @@ SYSTEM_ROOTS = (
 )
 
 
+def invoking_home() -> Path:
+    """Home directory of the user who invoked the process.
+
+    Under ``sudo`` ``Path.home()`` resolves to ``/root`` (sudo resets ``HOME``).
+    That would leave the invoking user's files outside the allowed roots, so
+    resolve the real home from ``SUDO_UID`` instead.
+    """
+    if os.geteuid() == 0:
+        raw = os.environ.get("SUDO_UID", "").strip()
+        if raw:
+            try:
+                import pwd
+
+                return Path(pwd.getpwuid(int(raw)).pw_dir)
+            except (KeyError, ValueError, ImportError):
+                pass
+    try:
+        return Path.home()
+    except RuntimeError:
+        return Path("/root")
+
+
 def user_roots() -> list[Path]:
-    home = Path.home()
+    home = invoking_home()
     roots = [home / ".config", home / ".local" / "share", home / ".local" / "state", home / ".cache", home / ".var"]
     return list(roots)
 
@@ -74,6 +96,9 @@ PROTECTED_SUBTREES = (
     Path("/var/cache/zypp"),
     Path("/var/cache/apt"),
     Path("/var/cache/apk"),
+    Path("/var/cache/pacman"),
+    Path("/var/cache/pacman/pkg"),
+    Path("/var/cache/pacman/sync"),
     Path("/var/lib/flatpak"),
     Path("/etc/flatpak"),
     Path("/usr/share/flatpak"),
@@ -183,9 +208,9 @@ def protected_set(home: Path | None = None) -> set[Path]:
     """Phase 3: hoisted protected-roots set (+ home)."""
     if home is None:
         try:
-            home = Path.home().resolve(strict=False)
+            home = invoking_home().resolve(strict=False)
         except OSError:
-            home = Path.home()
+            home = invoking_home()
     protected = set(PROTECTED_ROOTS) | {home}
     protected.add(home / ".var" / "app")
     protected.add(home / ".local" / "share" / "flatpak")
@@ -205,9 +230,9 @@ def is_protected(path: Path, *, home: Path | None = None, protected: set[Path] |
         p = Path(path)
     if home is None:
         try:
-            home = Path.home().resolve(strict=False)
+            home = invoking_home().resolve(strict=False)
         except OSError:
-            home = Path.home()
+            home = invoking_home()
     if protected is None:
         protected = set(PROTECTED_ROOTS) | {home}
     # Protect Flatpak app-data root itself; name-matched `~/.var/app/<app-id>`

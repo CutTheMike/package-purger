@@ -376,8 +376,14 @@ def removed_package_names() -> list[str]:
                     continue
                 for m in re.finditer(r"\bRemoved:\s*(\S+)", text):
                     names.add(_extract_rpm_name(m.group(1)))
-                for m in re.finditer(r"\bRemoving\s+([A-Za-z0-9][A-Za-z0-9+._-]*)", text):
-                    names.add(m.group(1))
+                for m in re.finditer(r"\bRemoving\s+(?:package\s+)?([A-Za-z0-9][A-Za-z0-9+._:-]*)", text):
+                    token = m.group(1)
+                    # Transaction prose ("Removing unused dependencies",
+                    # "Removing dependent packages") carries no version, so
+                    # require a digit before treating the token as a package.
+                    if not re.search(r"\d", token):
+                        continue
+                    names.add(_extract_rpm_name(token))
             return sorted(names)
         if pm == "zypper":
             # C4: openSUSE zypper logs to /var/log/zypp/history (not dnf/yum logs).

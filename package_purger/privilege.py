@@ -279,7 +279,7 @@ def sudo_prefix() -> list[str]:
     """
     if os.geteuid() == 0:
         return []
-    if os.environ.get("SUDO_ASKPASS"):
+    if os.environ.get("SUDO_ASKPASS") and shutil.which("sudo"):
         return ["sudo", "-A"]
     if shutil.which("sudo"):
         return ["sudo"]

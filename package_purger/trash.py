@@ -133,7 +133,13 @@ def _trash_dirs(path: Path) -> tuple[Path, Path] | None:
     top = _mount_topdir(path)
     if top == Path("/"):
         return None
-    base = top / ".Trash" / str(os.getuid())
+    # Under sudo, use the invoking uid so the caller can see/empty the trash.
+    uid = os.getuid()
+    if uid == 0:
+        raw_uid = os.environ.get("SUDO_UID", "").strip()
+        if raw_uid.isdigit():
+            uid = int(raw_uid)
+    base = top / ".Trash" / str(uid)
     if not base.is_dir():
         try:
             trash_root = top / ".Trash"
@@ -356,11 +362,30 @@ def _move_to_quarantine(path: Path, dry_run: bool, op_id: str) -> tuple[bool, st
     return True, f"moved to quarantine {dest}"
 
 
+def _assert_real_dir_path(target: Path, stop: Path) -> None:
+    """Refuse a trash path with a symlinked component below *stop*.
+
+    Under ``sudo`` these components live in the invoking user's home. Following
+    a symlink there would let that user redirect root's ``mkdir``/``chmod``/
+    write outside their home, so every component is checked.
+    """
+    p = target
+    while True:
+        if p.is_symlink():
+            raise OSError(f"refusing symlinked trash path: {p}")
+        if p == stop or p == p.parent:
+            return
+        p = p.parent
+
+
 def _move_to_user_trash(path: Path, dry_run: bool, dirs: tuple[Path, Path]) -> tuple[bool, str]:
     files, info = dirs
     name = path.name or "trashed"
     if dry_run:
         return True, f"dry-run: would move to trash {files / name}"
+    home = _active_home()
+    _assert_real_dir_path(files, home)
+    _assert_real_dir_path(info, home)
     files.mkdir(parents=True, exist_ok=True)
     info.mkdir(parents=True, exist_ok=True)
     os.chmod(files.parent, 0o700)

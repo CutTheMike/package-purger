@@ -107,20 +107,43 @@ def _exec_names(value: str) -> tuple[str, ...]:
         low = tok.lower()
         base = os.path.basename(low.rstrip("/"))
         if base == "env" or low == "/usr/bin/env":
+            # Skip env's own flags (`-u NAME`, `-C DIR`, `-i`, VAR=VAL).
+            while i < len(tokens):
+                nxt = tokens[i].strip()
+                if nxt in ("-u", "-C", "-S", "--unset", "--chdir"):
+                    i += 2
+                    continue
+                if nxt.startswith("-") or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", nxt):
+                    i += 1
+                    continue
+                break
+            continue
+        if tok.startswith("-"):
             continue
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
             continue
         if base in ("sudo", "pkexec", "doas"):
             continue
         if base in ("flatpak", "flatpak-spawn"):
-            # flatpak run <app-id> [args]
+            # flatpak [options] run [options] <app-id> [args]
             rest = tokens[i:]
-            for j, part in enumerate(rest):
-                if part == "run" and j + 1 < len(rest):
-                    app_id = rest[j + 1].strip().lower()
-                    if app_id and not app_id.startswith("-"):
-                        names.append(app_id)
-                    break
+            try:
+                run_at = rest.index("run")
+            except ValueError:
+                break
+            j = run_at + 1
+            while j < len(rest):
+                part = rest[j].strip()
+                if part in ("--branch", "--arch", "--command", "--env", "--runtime"):
+                    j += 2
+                    continue
+                if part.startswith("-"):
+                    j += 1
+                    continue
+                app_id = part.lower()
+                if app_id:
+                    names.append(app_id)
+                break
             break
         name = base or low
         if name:
@@ -203,6 +226,15 @@ def reset_icon_caches() -> None:
         from . import pkgman
 
         pkgman.clear_owner_cache()
+    except Exception:
+        pass
+    try:
+        from .gui import _legacy, icons
+
+        for mod in (_legacy, icons):
+            cache = getattr(mod, "_ICON_RESOLVE_CACHE", None)
+            if cache is not None:
+                cache.clear()
     except Exception:
         pass
 
@@ -589,8 +621,9 @@ def _package_icon_candidates(
             add(e.id)
             add(e.stem)
         if include_owned:
-            # Package-owned raw icon files are acceptable only when name-matched.
-            allowed = set(exact) | set(derived)
+            # Package-owned raw icon files are acceptable only when name-matched
+            # exactly; derived (prefix-stripped) variants never select raw icons.
+            allowed = set(exact)
             for icon_path in _owned_icon_files(name):
                 stem = Path(icon_path).stem.lower()
                 if stem in allowed:
@@ -679,11 +712,14 @@ def _appimage_icon_candidates(p: Path) -> list[str]:
                 matched_appimage.append((score, entry))
         except OSError:
             continue
+    ambiguous = False
     if matched_appimage:
         top_score = max(sc for sc, _ in matched_appimage)
         top_entries = [e for sc, e in matched_appimage if sc == top_score]
         identities = {_entry_icon_identity(e) for e in top_entries}
-        if not (len(top_entries) > 1 and len(identities) > 1):
+        if len(top_entries) > 1 and len(identities) > 1:
+            ambiguous = True
+        else:
             for entry in top_entries[:1]:
                 icon = entry.icon
                 if icon:
@@ -701,10 +737,11 @@ def _appimage_icon_candidates(p: Path) -> list[str]:
     if extracted:
         add(extracted)
 
-    # 4. theme name from stem
-    for s in alt_stems:
-        if s:
-            add(s.lower())
+    # 4. theme name from stem (suppressed on an ambiguous desktop collision)
+    if not ambiguous:
+        for s in alt_stems:
+            if s:
+                add(s.lower())
 
     return out
 
