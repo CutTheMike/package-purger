@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review pending; WS-5 not started.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed (2026-12-18); CP2 sign-off pending; WS-5 not started.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -116,6 +116,16 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   checkbox and an explicit reason.
 - **Gate:** `660 passed, 1 skipped`; ruff, pyflakes, mypy, compileall pass.
   Latest summary: `dist/test-runs/20261217T223118Z/summary.txt`.
+- **CP2 review fixes (2026-12-18):** restore plan resolved on the main thread
+  and missing entries restore nothing; trash symlink-component guard and
+  invoking-uid mount trash; dnf `Removing` prose ignored and NEVRA normalized;
+  runtime-guard dialog runs a main loop; pacman cache protection and invoking
+  home under sudo; select-all honors the search filter; checked keys kept only
+  for visible selectable entries; raw owned icons matched by exact name only;
+  AppImage ambiguity suppresses theme-name fallback; restore records grouped
+  per entry; PM cache keyed on binary availability.
+- **Gate after CP2 fixes:** `674 passed, 1 skipped`; ruff, pyflakes, mypy,
+  compileall pass. Summary: `dist/test-runs/20261218T165840Z/summary.txt`.
 - **Next:** CP2 sign-off, then WS-5 and Phase 5 validation. No later phase has
   started.
 
