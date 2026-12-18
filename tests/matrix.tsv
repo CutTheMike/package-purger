@@ -1,14 +1,14 @@
 id	image	kind	tier	notes
-arch	archlinux:latest	arch	T1	pacman -U; artifact install, GUI Xvfb smoke, CLI help (dummy purge planned)
-debian-stable	debian:stable	debian	T1	apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned)
-ubuntu-24.04	ubuntu:24.04	debian	T1	apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned)
-fedora-latest	fedora:latest	fedora	T1	dnf install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned)
-opensuse-tumbleweed	opensuse/tumbleweed:latest	suse	T1	zypper install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned)
-alpine-latest	alpine:latest	alpine	T1	apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present
-rocky-10	rockylinux:10	fedora	T1e	RHEL 10 compatible stand-in; dnf install ./rpm; GUI smoke; CLI (SELinux check planned)
-rocky-9	rockylinux:9	appimage	T1e	RHEL 9 compatible stand-in; AppImage smoke; CLI
-pop-24.04	ubuntu:24.04	debian	T1e	Pop!_OS library proxy only (no official image); real VM needed for COSMIC/Wayland
-debian-12	debian:12	appimage	T2	AppImage smoke
-ubuntu-22.04	ubuntu:22.04	appimage	T2	AppImage smoke
-opensuse-leap-15.6	opensuse/leap:15.6	appimage	T2	AppImage smoke if image available
-pop-22.04	ubuntu:22.04	appimage	T2	Pop!_OS library proxy only; AppImage smoke
+arch	archlinux:latest	arch	T1	pacman -U; artifact install, GUI Xvfb smoke, CLI help, dummy purge
+debian-stable	debian:stable	debian	T1	apt install ./deb; artifact install, GUI smoke, CLI dummy purge
+ubuntu-24.04	ubuntu:24.04	debian	T1	apt install ./deb; artifact install, GUI smoke, CLI dummy purge
+fedora-latest	fedora:latest	fedora	T1	dnf install ./rpm; artifact install, GUI smoke, CLI dummy purge
+opensuse-tumbleweed	opensuse/tumbleweed:latest	suse	T1	zypper install ./rpm; artifact install, GUI smoke, CLI, dummy purge via repo hello (rpmbuild Lua ABI mismatch)
+alpine-latest	alpine:latest	alpine	T1	apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present; abuild v3 dummy
+rocky-10	rockylinux:10	fedora	T1e	RHEL 10 compatible stand-in; dnf install ./rpm; CLI; dummy purge; GUI smoke skipped (no Xvfb/Xorg in Rocky 10); SELinux enforcing documented skip
+rocky-9	rockylinux:9	appimage	T1e	RHEL 9 compatible stand-in; AppImage smoke; CLI (artifact pending Phase 6)
+pop-24.04	ubuntu:24.04	debian	T1e	Pop!_OS library proxy only (no official image); dummy purge; real VM needed for COSMIC/Wayland
+debian-12	debian:12	appimage	T2	AppImage smoke (artifact pending Phase 6)
+ubuntu-22.04	ubuntu:22.04	appimage	T2	AppImage smoke (artifact pending Phase 6)
+opensuse-leap-15.6	opensuse/leap:15.6	appimage	T2	AppImage smoke if image available (artifact pending Phase 6)
+pop-22.04	ubuntu:22.04	appimage	T2	Pop!_OS library proxy only; AppImage smoke (artifact pending Phase 6)

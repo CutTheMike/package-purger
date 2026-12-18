@@ -116,7 +116,13 @@ case "$KIND" in
         apt-get install -y -qq python3 python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 xvfb >/dev/null
         ;;
     fedora)
-        dnf -q -y install python3 python3-pytest python3-gobject gtk4 libadwaita xorg-x11-server-Xvfb >/dev/null
+        dnf -q -y install python3 python3-gobject gtk4 libadwaita >/dev/null
+        if ! dnf -q -y install python3-pytest >/dev/null 2>&1; then
+            dnf -q -y install python3-pip >/dev/null
+            python3 -m pip install -q --break-system-packages pytest
+        fi
+        # Rocky/RHEL 10 dropped the Xorg server; GUI smoke is skipped there.
+        dnf -q -y install xorg-x11-server-Xvfb >/dev/null 2>&1 || true
         ;;
     suse)
         zypper -nq refresh >/dev/null
@@ -178,27 +184,53 @@ chown -R 1000:1000 /work/repo /work/home
 # do not override XDG_* dirs here: tests expect default $HOME-based XDG paths.
 as_user() {
     setpriv --reuid=1000 --regid=1000 --clear-groups \
-        env HOME=/work/home XDG_RUNTIME_DIR=/work/home/run DISPLAY=:99 \
-        GDK_BACKEND=x11 GSK_RENDERER=cairo PYTHONPATH=/work/repo "$@"
+        env HOME=/work/home XDG_RUNTIME_DIR=/work/home/run DISPLAY="${DISPLAY_VAL}" \
+        GDK_BACKEND="${DISPLAY_VAL:+x11}" GSK_RENDERER=cairo PYTHONPATH=/work/repo "$@"
 }
 
+DISPLAY_VAL=:99
 echo "== start Xvfb :99 =="
-rm -f /tmp/.X99-lock
-su "$U" -s /bin/sh -c 'exec Xvfb :99 -screen 0 1280x800x24 -nolisten tcp' >/work/xvfb.log 2>&1 &
-XVFB_PID=$!
-trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
-n=0
-while [ ! -S /tmp/.X11-unix/X99 ] && [ "$n" -lt 50 ]; do n=$((n + 1)); sleep 0.2; done
-if [ ! -S /tmp/.X11-unix/X99 ]; then
-    echo "Xvfb failed to start on :99" >&2
-    cat /work/xvfb.log >&2 || true
-    exit 1
+if command -v Xvfb >/dev/null 2>&1; then
+    rm -f /tmp/.X99-lock
+    su "$U" -s /bin/sh -c 'exec Xvfb :99 -screen 0 1280x800x24 -nolisten tcp' >/work/xvfb.log 2>&1 &
+    XVFB_PID=$!
+    trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+    n=0
+    while [ ! -S /tmp/.X11-unix/X99 ] && [ "$n" -lt 50 ]; do n=$((n + 1)); sleep 0.2; done
+    if [ ! -S /tmp/.X11-unix/X99 ]; then
+        echo "Xvfb failed to start on :99" >&2
+        cat /work/xvfb.log >&2 || true
+        exit 1
+    fi
+else
+    # No Xvfb package (Rocky/RHEL 10): source tests run without a display;
+    # GUI launch smoke is recorded as skipped, not passed.
+    echo "Xvfb not available in this image; running without a display"
+    DISPLAY_VAL=""
 fi
 
 cd /work/repo
 if [ "$RUN_SOURCE" = "1" ]; then
     echo "== source test suite (user $U) =="
-    as_user "$PY" -m pytest -q -p no:cacheprovider
+    if [ -n "$DISPLAY_VAL" ]; then
+        as_user "$PY" -m pytest -q -p no:cacheprovider
+    else
+        # No headless display: modules that import the GUI package cannot run.
+        IGNORES=""
+        for f in tests/test_*.py; do
+            if grep -qE 'package_purger[.]gui|from package_purger import gui' "$f"; then
+                IGNORES="$IGNORES --ignore=$f"
+            fi
+        done
+        echo "no display: excluding GUI test modules"
+        # shellcheck disable=SC2086  # word splitting builds the --ignore args
+        as_user "$PY" -m pytest -q -p no:cacheprovider $IGNORES
+    fi
+fi
+
+if [ "${RUN_DUMMY:-0}" = "1" ]; then
+    echo "== destructive dummy package purge check =="
+    PKG_KIND="$KIND" PYTHON_CMD="$PY" sh /work/repo/scripts/distro-dummy-test.sh
 fi
 
 if [ -n "$PKG_FILE" ] && [ ! -f "/pkg/$PKG_FILE" ]; then
@@ -226,27 +258,31 @@ if [ -n "$PKG_FILE" ] && [ -f "/pkg/$PKG_FILE" ]; then
         as_user "$PY" -m package_purger scan --help >/dev/null 2>&1 || true
     fi
 
-    echo "== GUI smoke (Xvfb :99) =="
-    LOG="/work/gui-smoke.log"
-    set +e
-    if [ "$KIND" = "appimage" ]; then
-        as_user env APPIMAGE_EXTRACT_AND_RUN=1 timeout 8 /work/app.AppImage >"$LOG" 2>&1
-    elif command -v package-purger-gui >/dev/null 2>&1; then
-        as_user timeout 8 package-purger-gui >"$LOG" 2>&1
+    if [ -n "$DISPLAY_VAL" ]; then
+        echo "== GUI smoke (Xvfb :99) =="
+        LOG="/work/gui-smoke.log"
+        set +e
+        if [ "$KIND" = "appimage" ]; then
+            as_user env APPIMAGE_EXTRACT_AND_RUN=1 timeout 8 /work/app.AppImage >"$LOG" 2>&1
+        elif command -v package-purger-gui >/dev/null 2>&1; then
+            as_user timeout 8 package-purger-gui >"$LOG" 2>&1
+        else
+            as_user timeout 8 "$PY" -m package_purger.gui >"$LOG" 2>&1
+        fi
+        rc=$?
+        set -e
+        cat "$LOG" || true
+        if grep -Eiq 'Traceback|ModuleNotFoundError|NameError|AttributeError|ImportError' "$LOG"; then
+            echo "GUI smoke FAILED: crash output" >&2
+            exit 1
+        fi
+        case "$rc" in
+            0|124|143) echo "GUI smoke OK (rc=$rc)";;
+            *) echo "GUI smoke suspicious rc=$rc" >&2; exit 1;;
+        esac
     else
-        as_user timeout 8 "$PY" -m package_purger.gui >"$LOG" 2>&1
+        echo "GUI smoke SKIPPED: no Xvfb available in this image"
     fi
-    rc=$?
-    set -e
-    cat "$LOG" || true
-    if grep -Eiq 'Traceback|ModuleNotFoundError|NameError|AttributeError|ImportError' "$LOG"; then
-        echo "GUI smoke FAILED: crash output" >&2
-        exit 1
-    fi
-    case "$rc" in
-        0|124|143) echo "GUI smoke OK (rc=$rc)";;
-        *) echo "GUI smoke suspicious rc=$rc" >&2; exit 1;;
-    esac
 fi
 
 echo "== container checks complete =="
@@ -265,18 +301,10 @@ run_row() { # id image kind tier notes
         return 0
     fi
 
-    if ! podman image exists "$image" >/dev/null 2>&1; then
-        printf 'image %s not local; pulling...\n' "$image" >> "$log"
-        if ! timeout "$CONTAINER_TIMEOUT" podman pull -q "$image" >> "$log" 2>&1; then
-            write_status "$id" SKIPPED "image unavailable: $image"
-            log "SKIPPED $id: image unavailable ($image)" >&2
-            return 0
-        fi
-    fi
-
-    local run_source=1 pkg="" pkg_path="" pkg_arg=()
+    local run_source=1 pkg="" pkg_path="" pkg_arg=() run_dummy=1
     if [ "$kind" = "appimage" ]; then
         run_source=0
+        run_dummy=0
     fi
     if [ "$WITH_ARTIFACTS" -eq 1 ] || [ "$kind" = "appimage" ]; then
         pkg_path="$(find_artifact "$kind" 2>/dev/null || true)"
@@ -291,6 +319,15 @@ run_row() { # id image kind tier notes
         fi
         pkg="$(basename "$pkg_path")"
         pkg_arg=(-v "$(dirname "$pkg_path"):/pkg:ro,Z" -e "PKG_FILE=$pkg")
+    fi
+
+    if ! podman image exists "$image" >/dev/null 2>&1; then
+        printf 'image %s not local; pulling...\n' "$image" >> "$log"
+        if ! timeout "$CONTAINER_TIMEOUT" podman pull -q "$image" >> "$log" 2>&1; then
+            write_status "$id" SKIPPED "image unavailable: $image"
+            log "SKIPPED $id: image unavailable ($image)" >&2
+            return 0
+        fi
     fi
 
     rm -rf "$work"
@@ -311,6 +348,7 @@ run_row() { # id image kind tier notes
         -e "KIND=$kind" \
         -e "PYTHON_CMD=$py_cmd" \
         -e "RUN_SOURCE=$run_source" \
+        -e "RUN_DUMMY=$run_dummy" \
         -e "PKG_FILE=$pkg" \
         "$image" sh /work/check.sh >> "$log" 2>&1
     local rc=$?
@@ -332,7 +370,7 @@ run_row() { # id image kind tier notes
 ROWS=()
 while IFS=$'\t' read -r id image kind tier notes; do
     [ -n "${id:-}" ] || continue
-    case "$id" in \#*) continue;; esac
+    case "$id" in \#*|id) continue;; esac
     if [ -n "$ONLY" ]; then
         matched=0
         IFS=',' read -r -a _toks <<< "$ONLY"

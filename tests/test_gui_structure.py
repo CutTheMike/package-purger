@@ -4,10 +4,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import package_purger.gui as gui
+import pytest
+
+from package_purger.runtime_guard import check_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 GUI_DIR = ROOT / "package_purger" / "gui"
+
+_GUI_OK = check_runtime()[0]
+pytestmark = pytest.mark.skipif(not _GUI_OK, reason="GTK/Adw runtime below floor")
+
+if _GUI_OK:
+    import package_purger.gui as gui
+else:  # pragma: no cover - skipped below
+    gui = None
 
 
 def test_gui_is_package_with_required_modules():

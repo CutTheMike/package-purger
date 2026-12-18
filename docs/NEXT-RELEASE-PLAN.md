@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed (2026-12-18); CP2 sign-off pending; WS-5 not started.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18) and awaiting CP3 review; Phase 6 artifacts not started.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -126,8 +126,27 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   per entry; PM cache keyed on binary availability.
 - **Gate after CP2 fixes:** `674 passed, 1 skipped`; ruff, pyflakes, mypy,
   compileall pass. Summary: `dist/test-runs/20261218T165840Z/summary.txt`.
-- **Next:** CP2 sign-off, then WS-5 and Phase 5 validation. No later phase has
-  started.
+- **WS-5 (2026-12-18):** regression expansion done. `tests/test_ws5_fixtures.py`
+  adds 18 os-release rows and apt/dpkg, dnf4/dnf5, zypper, apk, rpm output
+  fixtures, localized output proving `LC_ALL=C`, and trash restore-parent
+  guards. Fixtures drove parser fixes in `pkgman.py` (dnf autoremove summary
+  rows, NEVRA normalization, per-front errors, 6-column zypper table) and a
+  restore guard fix in `trash.py` (direct children of allowed system roots).
+  Python 3.10/3.11: `debian:12` (3.11.2) and `ubuntu:22.04` (3.10.12) each ran
+  `435 passed, 260 skipped`; the skips are GUI tests below the GTK/libadwaita
+  floor plus `RELEASE_TAG`. `scripts/distro-dummy-test.sh` now performs the
+  destructive dummy purge on every native row. `package_purger.runtime_guard`
+  moved out of the GUI package so tests can check the floor without importing
+  the GUI.
+- **WS-5 matrix (2026-12-18):** official run
+  `dist/test-runs/20261218T181438Z-ws5-official/distro/distro-summary.txt`:
+  all six T1 rows PASS with dummy purge, `rocky-10` PASS (non-GUI subset because
+  Rocky 10 has no Xvfb/Xorg), `pop-24.04` PASS, and the AppImage rows
+  `SKIPPED: AppImage artifact not built` until Phase 6.
+- **Gate after WS-5:** `694 passed, 1 skipped`; ruff, pyflakes, mypy,
+  compileall pass. Summary: `dist/test-runs/20261218T181440Z/summary.txt`.
+- **Next:** CP3 review of the matrix summary, then Phase 6 artifacts. No later
+  phase has started.
 
 ## 4. Decision log
 
@@ -135,7 +154,7 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
 | --- | --- | --- |
 | D1 | Native artifacts keep system GTK/libadwaita dependencies. Do not bundle the runtime. | Accepted |
 | D2 | The AppImage is the compatibility path for distros below the GTK4/libadwaita floor. | Accepted |
-| D3 | Native support targets the latest stable release of each distro family, with older releases documented as AppImage-only. | Accepted, matrix to confirm |
+| D3 | Native support targets the latest stable release of each distro family, with older releases documented as AppImage-only. | Accepted; T1 matrix confirmed (2026-12-18) |
 | D4 | Testing automation stays local on this machine unless the maintainer asks for CI. | Accepted |
 | D5 | Recovery entry deletion is removed from scope. The journal is not rewritten by this feature. | Accepted (user request) |
 | D6 | Recovery filtering is a UI concern. Empty and unrecoverable entries are hidden, not deleted from the journal. | Accepted |
@@ -151,8 +170,8 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
 | --- | --- | --- | --- |
 | Q1 | Ship as `1.0.2` or `1.1.0`? | `1.0.2` if Recovery changes are treated as fixes; `1.1.0` if the new selection UX and test harness count as minor features. | Resolved: `1.0.2`. |
 | Q2 | Is Alpine a supported native target? | Keep it only if the Alpine image provides GTK4 >= 4.10 and libadwaita >= 1.5. Otherwise document AppImage-only or drop it honestly. | Resolved: native T1. `alpine:latest` provides `gtk4.0` 4.22.4, `libadwaita` 1.9.2, `py3-gobject3` 3.56.3. |
-| Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. | Open. |
-| Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. | Open. |
+| Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. | Resolved (1.0.2): no real VMs available; container source runs cover logic, and SELinux-enforcing / COSMIC/Wayland GUI smoke stay documented skips. |
+| Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. | Resolved (1.0.2): Rocky 10/9 containers are RHEL-compatible stand-ins; Pop!_OS uses Ubuntu library proxies. No native Pop!_OS/COSMIC claim without a real VM. |
 | Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. | Resolved: removed in WS-4. |
 
 ## 5. Priority definitions
@@ -647,16 +666,16 @@ Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
 
 ### Phase 5 - Full validation
 
-- [ ] Run host suite on Python 3.14.
-- [ ] Run suite in Debian container (Python 3.11).
-- [ ] Run suite in Ubuntu 24.04 container.
-- [ ] Run suite in Fedora container.
-- [ ] Run suite in openSUSE container.
-- [ ] Run suite in Alpine container or record skip.
-- [ ] Run Rocky 10 and Rocky 9 rows.
-- [ ] Run Pop!_OS native/AppImage rows.
-- [ ] Run AppImage rows on old-runtime distros.
-- [ ] Record every `SKIPPED` reason.
+- [x] Run host suite on Python 3.14. -> `694 passed, 1 skipped` (RELEASE_TAG).
+- [x] Run suite in Debian container (Python 3.11). -> `debian:12`, Python 3.11.2: `435 passed, 260 skipped` (GTK/libadwaita below native floor; AppImage path).
+- [x] Run suite in Ubuntu 24.04 container. -> T1 row PASS, `694 passed, 1 skipped`.
+- [x] Run suite in Fedora container. -> T1 row PASS, `694 passed, 1 skipped`.
+- [x] Run suite in openSUSE container. -> T1 row PASS, `694 passed, 1 skipped`.
+- [x] Run suite in Alpine container or record skip. -> T1 row PASS, `694 passed, 1 skipped`.
+- [ ] Run Rocky 10 and Rocky 9 rows. -> Rocky 10 PASS (non-GUI subset `299 passed, 1 skipped`; no Xvfb in Rocky 10) and dummy purge PASS; Rocky 9 AppImage row waits for the Phase 6 artifact.
+- [ ] Run Pop!_OS native/AppImage rows. -> `pop-24.04` Ubuntu-proxy row PASS with dummy purge; `pop-22.04` AppImage row waits for the Phase 6 artifact.
+- [ ] Run AppImage rows on old-runtime distros. -> `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04` recorded `SKIPPED: AppImage artifact not built`; rerun in Phase 6.
+- [x] Record every `SKIPPED` reason. -> `docs/TEST-MATRIX.md`.
 
 ### Phase 6 - Artifacts
 

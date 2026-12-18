@@ -699,9 +699,13 @@ try:
     from package_purger.gui import PackagePurgerWindow  # noqa: E402
 
     GUI_AVAILABLE = True
-except Exception as _exc:
+except BaseException as _exc:
     try:
         import gi  # noqa: F401
+        from package_purger.runtime_guard import check_runtime
+
+        if not check_runtime()[0]:
+            raise ImportError("unsupported GUI runtime")
     except Exception:
         GUI_AVAILABLE = False
     else:

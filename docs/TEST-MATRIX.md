@@ -29,9 +29,9 @@ bash scripts/install-git-hooks.sh --timer        # nightly systemd user timer
 - Repository mounted read-only at `/src`; each row gets its own writable
   work dir under the run dir. The repo is copied inside the container before
   tests run.
-- No host package manager is invoked. The destructive dummy-package purge is
-  not automated yet; source tests use isolated temp dirs inside the throwaway
-  container.
+- No host package manager is invoked. The destructive dummy-package purge runs
+  inside a disposable container with `--rm`; host package managers are never
+  called.
 - Missing Podman, missing/unpullable image, or missing artifact records
   `SKIPPED` with the reason. A skip is never reported as `PASS`.
 
@@ -42,19 +42,19 @@ skips there are allowed but must be recorded.
 
 | ID | Image | Kind | Tier | Required | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `arch` | `archlinux:latest` | arch | T1 | yes | pacman -U; artifact install, GUI Xvfb smoke, CLI help (dummy purge planned) |
-| `debian-stable` | `debian:stable` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned) |
-| `ubuntu-24.04` | `ubuntu:24.04` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI (dummy purge planned) |
-| `fedora-latest` | `fedora:latest` | fedora | T1 | yes | dnf install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned) |
-| `opensuse-tumbleweed` | `opensuse/tumbleweed:latest` | suse | T1 | yes | zypper install ./rpm; artifact install, GUI smoke, CLI (dummy purge planned) |
-| `alpine-latest` | `alpine:latest` | alpine | T1 | yes | apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present |
-| `rocky-10` | `rockylinux:10` | fedora | T1e | no | RHEL 10 compatible stand-in; dnf install ./rpm; GUI smoke; CLI (SELinux check planned) |
-| `rocky-9` | `rockylinux:9` | appimage | T1e | no | RHEL 9 compatible stand-in; AppImage smoke; CLI |
-| `pop-24.04` | `ubuntu:24.04` | debian | T1e | no | Pop!_OS library proxy only (no official image); real VM needed for COSMIC/Wayland |
-| `debian-12` | `debian:12` | appimage | T2 | no | AppImage smoke |
-| `ubuntu-22.04` | `ubuntu:22.04` | appimage | T2 | no | AppImage smoke |
-| `opensuse-leap-15.6` | `opensuse/leap:15.6` | appimage | T2 | no | AppImage smoke if image available |
-| `pop-22.04` | `ubuntu:22.04` | appimage | T2 | no | Pop!_OS library proxy only; AppImage smoke |
+| `arch` | `archlinux:latest` | arch | T1 | yes | pacman -U; artifact install, GUI Xvfb smoke, CLI help, dummy purge |
+| `debian-stable` | `debian:stable` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI, dummy purge |
+| `ubuntu-24.04` | `ubuntu:24.04` | debian | T1 | yes | apt install ./deb; artifact install, GUI smoke, CLI, dummy purge |
+| `fedora-latest` | `fedora:latest` | fedora | T1 | yes | dnf install ./rpm; artifact install, GUI smoke, CLI, dummy purge |
+| `opensuse-tumbleweed` | `opensuse/tumbleweed:latest` | suse | T1 | yes | zypper install ./rpm; artifact install, GUI smoke, CLI, dummy purge (repo `hello`; rpmbuild Lua ABI mismatch) |
+| `alpine-latest` | `alpine:latest` | alpine | T1 | yes | apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present; dummy purge via abuild v3 APK |
+| `rocky-10` | `rockylinux:10` | fedora | T1e | no | RHEL 10 compatible stand-in; dnf install ./rpm; CLI; dummy purge; GUI smoke skipped (no Xvfb/Xorg in Rocky 10); SELinux enforcing is a documented skip |
+| `rocky-9` | `rockylinux:9` | appimage | T1e | no | RHEL 9 compatible stand-in; AppImage smoke; CLI (artifact pending Phase 6) |
+| `pop-24.04` | `ubuntu:24.04` | debian | T1e | no | Pop!_OS library proxy only (no official image); dummy purge; real VM needed for COSMIC/Wayland |
+| `debian-12` | `debian:12` | appimage | T2 | no | AppImage smoke (artifact pending Phase 6) |
+| `ubuntu-22.04` | `ubuntu:22.04` | appimage | T2 | no | AppImage smoke (artifact pending Phase 6) |
+| `opensuse-leap-15.6` | `opensuse/leap:15.6` | appimage | T2 | no | AppImage smoke if image available (artifact pending Phase 6) |
+| `pop-22.04` | `ubuntu:22.04` | appimage | T2 | no | Pop!_OS library proxy only; AppImage smoke (artifact pending Phase 6) |
 
 Runtime floor for native packages: Python >= 3.10, GTK >= 4.10,
 libadwaita >= 1.5, PyGObject, gobject-introspection.
@@ -80,7 +80,9 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
 1. **Source test** (native kinds): copy repo to the container work dir, start
    `Xvfb :99`, run `python -m pytest -q -p no:cacheprovider` as the uid 1000
    `--userns=keep-id` user with `HOME` under the run work dir (no container
-   root test run; covers distro Python versions).
+   root test run; covers distro Python versions). If the image has no Xvfb
+   (Rocky/RHEL 10), GUI test modules are excluded and the GUI launch smoke is
+   skipped with an explicit reason.
 2. **Artifact install + smoke** (`--full`, or `--artifacts`): locate the built
    artifact for the row kind (newest `dist/release/v*` unless
    `--artifact-dir` is set), install it with the native package manager, run
@@ -88,10 +90,16 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
    for 8 seconds. AppImage rows only run the AppImage with
    `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact records
    `SKIPPED`.
-3. **Destructive dummy-package purge** (planned, ws-1/ws-5 follow-up): install
-   one harmless dummy package per distro, create known config/data files, run
-   the purge workflow inside the container, verify removal and recovery, then
-   discard the container. Not yet automated in this scaffold.
+3. **Destructive dummy-package purge** (all native rows): install one harmless
+   dummy package per distro, create leftover files under `/opt/$PKG` and
+   `/work/home/.config/$PKG`, run `python -m package_purger remove $PKG --yes
+   --no-snapshot`, verify the package and leftovers are gone, list trash, and
+   restore both paths. Fedora builds an RPM with `rpmbuild`; Debian/Ubuntu a
+   `.deb` with `dpkg-deb`; Arch a `.pkg.tar.zst`; Alpine an APK with `abuild`
+   (apk-tools 3 rejects a hand-built v2 archive); openSUSE Tumbleweed installs
+   the repository `hello` package because its `rpm-build` hits a Lua ABI
+   mismatch (`rpm` needs Lua 5.4, `librpmbuild` links Lua 5.5). The test runs
+   in the disposable container only and discards it afterward.
 
 ## Honest limitations
 
@@ -99,6 +107,11 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
   rows are library proxies only. COSMIC/Wayland behavior needs a real VM.
 - `opensuse/leap:15.6` and `rockylinux:*` rows run only when the image is
   available; otherwise they record `SKIPPED` with the pull reason.
+- Rocky/RHEL 10 repositories ship neither `Xvfb` nor any other X/Wayland
+  server, and no `python3-pytest`. The row installs pytest with pip and runs
+  the non-GUI source modules (299 passed, 1 skipped on Python 3.12) plus the
+  dummy purge; GUI smoke is skipped with an explicit reason. The `rocky-10` row
+  is RHEL-compatible evidence, not a real SELinux-enforcing VM.
 - arm64 rows are not part of this script; `ready-to-ship.sh` handles opt-in
   `ARM_TEST=1` and records skips when no aarch64 runner or qemu binfmt exists.
 - SELinux (enforcing) and COSMIC/Wayland GUI smoke (XD-10) are documented
@@ -109,9 +122,42 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
   detection for removed packages therefore returns empty unless the operator
   writes `/var/log/apk.log`; orphan detection still uses
   `apk list --orphaned`.
+- AppImage rows stay `SKIPPED` until Phase 6 builds the AppImage artifact; the
+  skip reason names the missing artifact.
+- Debian 12 and Ubuntu 22.04 ship GTK/libadwaita below the native GUI floor:
+  Debian 12 has Python 3.11.2 with GTK 4.8.3 and libadwaita 1.2.2; Ubuntu
+  22.04 has Python 3.10.12 with GTK 4.6.9 and libadwaita 1.1.7. Their source
+  runs prove Python 3.10/3.11 compatibility for non-GUI logic and skip GUI-only
+  tests with an explicit runtime-floor reason; they do not prove native GUI
+  support. The AppImage is their supported GUI path.
 
 ## Recorded cross-distro evidence (1.0.2)
 
+- WS-5 fixtures (`tests/test_ws5_fixtures.py`): 18 os-release rows covering
+  Arch, Debian, Ubuntu, Fedora, Tumbleweed, Leap, Alpine, RHEL, Rocky, Alma,
+  Pop!_OS, Mint, Kali, Raspbian, Nobara, Bazzite, CachyOS, and Manjaro;
+  apt/dpkg, dnf4/dnf5 (including NEVRA normalization), zypper table and
+  history, apk, and rpm output; localized `de_DE` apt output proves child
+  commands run with `LC_ALL=C` / `LANG=C`.
+- Python 3.10/3.11 compatibility: source suite in `debian:12` (Python 3.11.2,
+  GTK 4.8.3, libadwaita 1.2.2) and `ubuntu:22.04` (Python 3.10.12, GTK 4.6.9,
+  libadwaita 1.1.7) each reported **435 passed, 260 skipped**. The skips are
+  259 GUI tests (runtime below native floor) plus `RELEASE_TAG` in
+  `test_version_consistency.py`; no non-GUI logic failed. The runtime guard
+  now lives in `package_purger.runtime_guard`, so tests can check the floor
+  without importing the GUI package.
+- Official matrix run (2026-12-18,
+  `dist/test-runs/20261218T181438Z-ws5-official/distro/distro-summary.txt`):
+  all six T1 rows PASS with dummy purge (`694 passed, 1 skipped` each),
+  `rocky-10` PASS (`299 passed, 1 skipped`, non-GUI subset), `pop-24.04` PASS
+  (`694 passed, 1 skipped`), and the four AppImage rows
+  `SKIPPED: AppImage artifact not built` until Phase 6.
+- Automated destructive dummy-package purge (`scripts/distro-dummy-test.sh`):
+  each native row installs a harmless package, creates `/opt/$PKG` and
+  `/work/home/.config/$PKG` leftovers, runs `remove --yes --no-snapshot`,
+  verifies removal, lists trash, and restores both entries. Alpine builds an
+  `abuild` v3 APK; openSUSE Tumbleweed uses repository `hello` because its
+  `rpm-build` has a Lua 4/5 ABI mismatch.
 - XD-4 dnf5: `fedora:latest` (`dnf` 5.4.6.0) reads `/var/log/dnf5.log`;
   `dnf5 repoquery --unneeded` and `dnf5 autoremove --assumeno` both run.
   In-container code check returned `pm: dnf`, `removed: []`, `orphans: []`.

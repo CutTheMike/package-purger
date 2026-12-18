@@ -139,7 +139,7 @@ class Dnf5Tests(unittest.TestCase):
             mock.patch.object(pkgman.shutil, "which", side_effect=lambda n: "/usr/bin/dnf5" if n == "dnf5" else None),
             mock.patch.object(pkgman, "run", side_effect=fake_run),
         ):
-            self.assertEqual(pkgman.orphans(), ["foo", "bar"])
+            self.assertEqual(pkgman.orphans(), ["bar", "foo"])
         self.assertEqual(calls[0][:2], ["dnf5", "repoquery"])
 
     def test_dnf_autoremove_simulation_fallback(self):
@@ -357,7 +357,7 @@ class PrivilegeAndTrashTests(unittest.TestCase):
 
 class RuntimeGuardTests(unittest.TestCase):
     def test_version_floor_accepts_and_rejects(self):
-        from package_purger.gui import runtime_guard
+        from package_purger import runtime_guard
 
         self.assertIsNone(runtime_guard.check_version_pair((4, 10, 0), (1, 5, 0)))
         self.assertIsNone(runtime_guard.check_version_pair((4, 22, 4), (1, 9, 2)))
@@ -368,7 +368,7 @@ class RuntimeGuardTests(unittest.TestCase):
         self.assertIn("libadwaita 1.4", old)
 
     def test_ensure_runtime_exits_without_traceback(self):
-        from package_purger.gui import runtime_guard
+        from package_purger import runtime_guard
 
         with (
             mock.patch.object(runtime_guard, "check_runtime", return_value=(False, "old runtime")),

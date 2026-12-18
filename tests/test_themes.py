@@ -21,9 +21,13 @@ try:
     from package_purger.gui import PackagePurgerWindow, _contrast_ratio, _named_color_defines
 
     GUI_AVAILABLE = True
-except Exception as _exc:
+except BaseException as _exc:
     try:
         import gi  # noqa: F401
+        from package_purger.runtime_guard import check_runtime
+
+        if not check_runtime()[0]:
+            raise ImportError("unsupported GUI runtime")
     except Exception:
         GUI_AVAILABLE = False
     else:
@@ -499,6 +503,7 @@ class TextScaleTests(unittest.TestCase):
             )
         return captured.get("css", "")
 
+    @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
     def test_scale_110_root_only_no_compounding(self):
         css = self._capture_css(
             {"text_scale": 110, "compact": False, "reduce_motion": "system", "custom_accent": False}
@@ -506,12 +511,14 @@ class TextScaleTests(unittest.TestCase):
         self.assertIn(":root { font-size: 110%; }", css)
         self.assertNotIn("* { font-size:", css)
 
+    @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
     def test_system_scale_adds_no_css(self):
         css = self._capture_css(
             {"text_scale": "system", "compact": False, "reduce_motion": "system", "custom_accent": False}
         )
         self.assertNotIn("font-size", css)
 
+    @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
     def test_100_scale_adds_no_css(self):
         css = self._capture_css(
             {"text_scale": 100, "compact": False, "reduce_motion": "system", "custom_accent": False}

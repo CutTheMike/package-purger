@@ -451,19 +451,31 @@ def _parse_apt_autoremove(out: str) -> list[str]:
 
 
 def _parse_zypper_unneeded(out: str) -> list[str]:
-    """Parse `zypper packages --unneeded` table rows `i | name | ...`."""
+    """Parse `zypper packages --unneeded` table rows.
+
+    Real output has a leading status column and a repository column:
+    ``i | @System | foo | 1.2-1 | 1.2-1 | x86_64``. Older/synthetic rows may
+    omit them, so fall back to a two-column ``i | name`` layout.
+    """
     names: list[str] = []
     for line in out.splitlines():
         if "|" not in line:
             continue
         fields = [f.strip() for f in line.split("|")]
-        if len(fields) < 2:
+        if not fields:
             continue
-        name = fields[1]
-        if name in ("Name", "name", "") or name.startswith("--"):
+        status = fields[0]
+        if len(fields) >= 6:
+            if status not in ("i", "i+", "i-", "v", "S"):
+                continue
+            name = fields[2]
+        else:
+            if status not in ("i", "i+", "v", "", "S"):
+                continue
+            name = fields[1] if len(fields) > 1 else ""
+        if name in ("Name", "name", "") or name.startswith("--") or set(name) <= {"-", "+"}:
             continue
-        if fields[0] in ("i", "i+", "v", "", "S"):
-            names.append(name)
+        names.append(name)
     return names
 
 
@@ -506,13 +518,16 @@ def _parse_dnf_autoremove(out: str) -> list[str]:
         if low.startswith(("removing", "removed:", "packages to remove")):
             in_remove = True
             continue
-        if low.startswith(("transaction", "nothing to do", "complete", "dependencies resolved", "installing")):
+        if low.startswith("transaction"):
+            # Summary counts ("Removing:\n 2 packages") are not package rows.
+            break
+        if low.startswith(("nothing to do", "complete", "dependencies resolved", "installing")):
             in_remove = False
             continue
         if not in_remove:
             continue
         token = line.split()[0].strip(",")
-        if token in ("Package", "Name", "Removing", "Removed", "State"):
+        if token in ("Package", "Name", "Removing", "Removed", "State") or token.isdigit():
             continue
         token = re.sub(r"\.(x86_64|noarch|aarch64|i686|ppc64le|s390x|armv7hl|riscv64)$", "", token)
         marker = token.rfind("-")
@@ -527,14 +542,20 @@ def _parse_dnf_autoremove(out: str) -> list[str]:
 def _dnf_orphans(pm: str) -> list[str]:
     fronts = _dnf_frontends(pm)
     for front in fronts:
-        cp = run([front, "repoquery", "--unneeded", "-q"], check=False, capture=True)
-        names = [x for x in (cp.stdout or "").split() if x]
+        try:
+            cp = run([front, "repoquery", "--unneeded", "-q"], check=False, capture=True)
+        except (FileNotFoundError, OSError):
+            continue
+        # repoquery prints NEVRA tokens; report bare package names.
+        names = sorted(
+            {_extract_rpm_name(x) for x in (cp.stdout or "").split() if x}
+        )
         if names:
             return names
     for front in fronts:
         try:
             cp = run([front, "autoremove", "-q", "--assumeno"], check=False, capture=True)
-        except FileNotFoundError:
+        except (FileNotFoundError, OSError):
             continue
         names = _parse_dnf_autoremove(cp.stdout or "")
         if names:

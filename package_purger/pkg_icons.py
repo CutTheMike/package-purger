@@ -235,7 +235,8 @@ def reset_icon_caches() -> None:
             cache = getattr(mod, "_ICON_RESOLVE_CACHE", None)
             if cache is not None:
                 cache.clear()
-    except Exception:
+    except (Exception, SystemExit):
+        # GUI runtime unavailable (old GTK/Adw floor): no GUI caches to clear.
         pass
 
 

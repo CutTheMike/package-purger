@@ -6,7 +6,7 @@ import sys
 import types
 from typing import TYPE_CHECKING
 
-from .runtime_guard import ensure_runtime as _ensure_runtime
+from ..runtime_guard import ensure_runtime as _ensure_runtime
 
 _ensure_runtime()
 

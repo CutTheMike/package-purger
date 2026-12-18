@@ -581,13 +581,20 @@ def _parent_refused(pr: Path) -> bool:
         pr = Path(pr).resolve(strict=False)
     except OSError:
         pr = Path(pr)
-    protected = set(paths.protected_set())
     try:
         protected_subtrees = {Path(s).resolve(strict=False) for s in paths.PROTECTED_SUBTREES}
     except OSError:
         protected_subtrees = set(paths.PROTECTED_SUBTREES)
-    # PROTECTED_ROOTS that are protected dirs themselves stay refused
-    protected |= protected_subtrees
+    try:
+        allowed_roots = {Path(r).resolve(strict=False) for r in paths.all_roots(True)}
+    except OSError:
+        allowed_roots = set(paths.all_roots(True))
+    protected = set(paths.protected_set()) | protected_subtrees
+    # System roots such as /opt and /usr/share are protected from deletion
+    # themselves, but are also allowed roots whose direct children purge may
+    # move. Restoring into them is valid; only non-allowed protected roots
+    # (home, /etc, /) and protected subtrees stay refused.
+    protected -= allowed_roots
     if pr in protected:
         return True
     for sub in protected_subtrees:
