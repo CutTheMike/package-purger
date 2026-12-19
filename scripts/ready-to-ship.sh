@@ -724,10 +724,13 @@ build_alpine() {
             adduser -D builder 2>/dev/null || true; addgroup builder abuild 2>/dev/null || true
             chmod -R a+rwX /build /out
             su builder -s /bin/sh -c "abuild-keygen -a -n"
-            mkdir -p /etc/apk/keys && cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
+            mkdir -p /etc/apk/keys
+            key_pub="$(find /home/builder/.abuild /home/builder/.config/abuild -name "*.rsa.pub" 2>/dev/null | head -n1)"
+            [ -n "$key_pub" ] || { echo "abuild-keygen did not create an abuild public key" >&2; exit 1; }
+            cp "$key_pub" /etc/apk/keys/
             su builder -s /bin/sh -c "cd /build && abuild checksum && (abuild -f -d -P /build/packages || true)"
             find /build/packages -name "*.apk" -exec cp {} /out/ \; 2>/dev/null || true
-            find /build/packages /home/builder/.abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
+            find /build/packages /home/builder/.abuild /home/builder/.config/abuild -name "*.rsa.pub" -exec cp {} /out/ \; 2>/dev/null || true
         ' || { skipped alpine "*-noarch.apk" "container abuild failed"; return; }
         local _a _produced=0
         for _a in "$OUT"/package-purger-gui*.apk; do
@@ -758,7 +761,7 @@ _apk_collect() { # packages-dir
     done < <(find "$dir" -name '*.apk' -print0 2>/dev/null)
     # ship abuild public key (honest; private key NOT touched/printed)
     while IFS= read -r -d '' f; do cp "$f" "$OUT/"; record_built "$(basename "$f")"; done \
-        < <(find "$dir" "$HOME/.abuild" -name '*.rsa.pub' -print0 2>/dev/null || true)
+        < <(find "$dir" "$HOME/.abuild" "$HOME/.config/abuild" -name '*.rsa.pub' -print0 2>/dev/null || true)
 }
 
 # ----------------------------------------------------------------------------
