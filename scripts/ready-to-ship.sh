@@ -108,7 +108,8 @@ Formats (5 native + AppImage + source): $ALL_KINDS
 arm64: optional opt-in (ARM_TEST=1) for noarch test on aarch64; default builds/tests host arch only.
 
 Options:
-  --output DIR          Artifact output dir (default: \$ROOT/dist/release/vX.Y.Z)
+  --output DIR          Artifact output dir (default: \$ROOT/dist/release/vX.Y.Z);
+                        if it exists, prompts to overwrite it first
   --only LIST           Comma list of kinds to build: $ALL_KINDS
   --arches LIST         Space list (default: "$DEFAULT_ARCHES"); arm test uses aarch64
   --skip-checks         Skip the verification gate (not recommended)
@@ -116,6 +117,7 @@ Options:
   --no-native-sign      SHA256SUMS + SHA256SUMS.sig only; no per-package native signing
   --no-containers       Never use podman; host tools only
   --yes                 Do not ask for confirmation before mutating the tree
+                        (existing output dir still needs interactive overwrite confirmation)
   ARM_TEST=1            Enable arm64 (aarch64) test of noarch artifacts (default: 0)
   -h, --help            This help
 
@@ -178,6 +180,30 @@ pick_python() {
 }
 
 PY="$(pick_python)"
+
+clean_existing_output() {
+    if [ ! -e "$OUT" ] && [ ! -L "$OUT" ]; then return 0; fi
+    local abs_out
+    abs_out="$(realpath -m -- "$OUT" 2>/dev/null || printf '%s' "$OUT")"
+    case "$abs_out" in
+        "/"|"/home"|"/tmp"|"$ROOT"|"$HOME")
+            die "refusing to overwrite unsafe output path: $OUT";;
+    esac
+    warn "output directory already exists: $OUT"
+    if [ ! -t 0 ]; then
+        die "output directory exists: $OUT; run interactively to confirm overwrite, or remove it first"
+    fi
+    printf 'Output directory exists: %s\nOverwrite existing contents? [y/N] ' "$OUT" >&2
+    local reply=""
+    read -r reply || true
+    case "$reply" in
+        y|Y|yes|YES)
+            rm -rf -- "$OUT"
+            log "removed existing output directory: $OUT"
+            ;;
+        *) die "aborted: output directory exists: $OUT";;
+    esac
+}
 
 current_version() {
     sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$ROOT/pyproject.toml" | head -n1
@@ -1046,7 +1072,6 @@ main() {
     log "release version parsed: $VERSION (current in pyproject: ${cur:-none})"
 
     : "${OUT:=$ROOT/dist/release/v$VERSION}"
-    mkdir -p "$OUT"
 
     # --- signing mode ---
     NO_NATIVE_SIGN="${NO_NATIVE_SIGN:-0}"
@@ -1102,6 +1127,10 @@ EOF
             die "non-interactive; pass --yes to proceed"
         fi
     fi
+
+    # --- overwrite existing output (with confirmation), then create it ---
+    clean_existing_output
+    mkdir -p "$OUT"
 
     # --- stamp version in place ---
     stamp_version
