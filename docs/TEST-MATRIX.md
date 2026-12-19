@@ -175,19 +175,21 @@ Execution order inside each container:
 - XD-8 runtime guard: `ubuntu:22.04` (GTK 4.6.9, libadwaita 1.1.7) was rejected
   with `Required: GTK 4.10+ and libadwaita 1.5+.` and the AppImage pointer;
   no traceback.
-- Phase 6 clean artifact build + signing (2026-12-19, commit `8b7f4a5`):
-  `./scripts/ready-to-ship.sh 1.0.2 --yes --no-sign` built all artifacts with
-  zero skips; native signing left `SHA256SUMS` covering 10 files and verified
-  `SHA256SUMS.sig` plus all detached `.sig` sidecars. RPMs carry v6 plus legacy
-  v4 OpenPGP signatures; `rpmkeys --checksig` reports `digests signatures OK`
-  in `opensuse/tumbleweed:latest` (RPM 4.20) and `fedora:latest` (RPM 6.1).
+- Phase 6/7 clean artifact build + signing (2026-12-19, commit `ce93054`):
+  `./scripts/ready-to-ship.sh 1.0.2 --yes` completed one signed run (rc=0, 11
+  built, 7 native-signed, 0 skipped); `SHA256SUMS` covers 10 files and
+  `SHA256SUMS.sig` plus all detached `.sig` sidecars verify. RPMs carry v6 plus
+  legacy v4 OpenPGP signatures; `rpmkeys --checksig` reports `digests signatures
+  OK` in `opensuse/tumbleweed:latest` (RPM 4.20) and `fedora:latest` (RPM 6.1).
+  Existing output dirs now require interactive overwrite confirmation; non-TTY
+  refuses overwrite and `n` aborts without deleting.
 - Phase 6 AppImage audit: `unsquashfs -o <--appimage-offset>` found 2484
   entries; present `AppRun`, `com.packagepurger.Gui.desktop`, metainfo, icons,
   Python 3.14, `package_purger/__init__.py`, `package_purger/gui/__init__.py`,
   GTK/libadwaita, `libfribidi.so.0`, `libharfbuzz.so.0`, `libfontconfig.so.1`,
   `libfreetype.so.6`, `libstdc++.so.6`, and `libgcc_s.so.1`.
-- Phase 6 final full gate on signed artifacts (2026-12-19,
-  `dist/test-runs/20261219T191136Z/summary.txt`): **22 checks, 0 failed**;
+- Phase 7 final full gate on signed artifacts (2026-12-19,
+  `dist/test-runs/20261219T193025Z/summary.txt`): **22 checks, 0 failed**;
   host pytest `694 passed, 1 skipped`, all six T1 rows PASS, `rocky-10`,
   `rocky-9`, `pop-24.04`, `debian-12`, `ubuntu-22.04`,
   `opensuse-leap-15.6`, and `pop-22.04` PASS.

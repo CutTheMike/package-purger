@@ -3,6 +3,27 @@
 All notable changes to Package Purger are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.2] - 2026-12-19
+
+### Added
+- Add local Podman distro test automation (`scripts/test-all.sh`, `scripts/distro-test.sh`), git hook/timer installer, and expanded distro matrix.
+- Automate destructive dummy-package purge checks for every native distro row.
+- Add cross-distro os-release, package-manager output, locale, restore-guard, and NEVRA fixtures.
+- Move the GTK/libadwaita runtime floor to `package_purger.runtime_guard` with a clear AppImage pointer.
+
+### Changed
+- Harden package-manager detection and output parsing for apt/dpkg, dnf4/dnf5, zypper, apk, and rpm across derivative distros.
+- Run child commands with `LC_ALL=C` / `LANG=C`, and fix cross-distro path, privilege, and trash handling.
+- Icon matching now prefers no icon over a wrong icon, with cached ownership checks and Exec/TryExec evidence.
+- Recovery uses checkbox multi-select, hides empty/unrecoverable entries, preserves checked keys, and restores only checked paths.
+- Bundle AppImage runtime libraries (`libfribidi`, `libharfbuzz`, `libfontconfig`, `libfreetype`, `libstdc++`, `libgcc_s`) and fix Alpine dependency to `gtk4.0>=4.10`.
+- Release builder signs RPMs with v4+v6 OpenPGP tags, writes binary Arch `.sig`, supports newer abuild key/output paths, verifies signed artifacts in the distro matrix, and asks before overwriting an existing output directory.
+- Stamp version 1.0.2 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
+
+### Fixed
+- Prevent wrong package icon matches, empty uncorrectable recovery entries, and stale release output directories.
+- Fix Alpine and openSUSE RPM installation/signature verification in artifact tests.
+
 ## [1.0.1] - 2026-12-16
 
 ### Added

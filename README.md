@@ -135,6 +135,31 @@ See [docs/safety.md](docs/safety.md).
 - **Formats**: Flatpak apps, AppImages.
 - System package changes need `sudo` / root; the GUI asks when needed.
 
+### Release 1.0.2 support matrix
+
+Native packages require Python >= 3.10, PyGObject, GTK >= 4.10,
+libadwaita >= 1.5, and gobject-introspection. The AppImage bundles its runtime.
+
+| System | Native package | AppImage | Notes |
+| --- | --- | --- | --- |
+| Arch Linux (latest) | yes | - | T1 container PASS |
+| Debian stable / Ubuntu 24.04 | yes | - | T1 container PASS |
+| Fedora latest | yes | - | T1 container PASS; `dnf` 5 |
+| openSUSE Tumbleweed | yes | - | T1 container PASS; signed RPM v4+v6 |
+| Alpine latest | yes | - | T1 container PASS; `gtk4.0` |
+| Rocky Linux 10 | yes | - | RHEL 10 stand-in; non-GUI subset (no Xvfb) |
+| Pop!_OS 24.04 | proxy | - | `ubuntu:24.04` library proxy only |
+| Debian 12 / Ubuntu 22.04 | - | yes | Below GTK/libadwaita floor; AppImage PASS |
+| openSUSE Leap 15.6 | - | yes | AppImage PASS |
+| Pop!_OS 22.04 | - | yes | `ubuntu:22.04` library proxy only |
+| Rocky Linux 9 | - | yes | RHEL 9 stand-in; AppImage PASS |
+
+- **Architectures**: all native artifacts are `noarch` pure-Python; no arm64
+  rebuild is needed. arm64 runtime testing is **not claimed** for 1.0.2 — the
+  final gate recorded `SKIPPED` because no aarch64 host or qemu binfmt exists.
+- **Real-VM skips**: SELinux-enforcing Rocky/RHEL and COSMIC/Wayland Pop!_OS
+  smoke tests need real VMs; containers provide the documented proxy rows.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) — install, launch, first purge.

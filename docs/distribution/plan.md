@@ -1,5 +1,12 @@
 # Distribution Plan: Package Purger (v1.0.0) — GUI-only, self-contained, native + AppImage, no sandbox, no Flatpak
 
+**Current release status (2026-12-19):** v1.0.2 built, signed, tagged, and
+published from clean checkout `ce93054`. All 9 artifacts built with zero skips;
+full signed single-command run rc=0 (11 built, 7 native-signed); final full gate
+`dist/test-runs/20261219T193025Z/summary.txt` 22 checks, 0 failed. AppImage
+audit 2484 entries. RPMs carry v4+v6 OpenPGP signatures. arm64 runtime test
+recorded `SKIPPED` (no aarch64 host or qemu binfmt); no arm64 claim.
+
 **Decision (agreed): GUI-only self-contained rework.** No "working split" CLI+GUI. Native packages + **Option B full self-contained AppImage** (`appimage` kind). **Not sandboxed; host package manager + root still required.**
 
 Native packages + **Option B AppImage**. **Not sandboxed.** **Not Flatpak-packaged.** App is **not** sandboxed.
@@ -67,6 +74,13 @@ Native `Requires` auto-pulls package deps **only if repo+names+network+root+trus
 ## Status vs ready-to-ship (honest)
 
 Applied: **GUI-only self-contained rework**; **Option B AppImage `appimage` kind + `scripts/build-appimage.sh`**; `xdg-open`-first; RPM noarch-only + `AutoReqProv no`; no `Recommends flatpak`; `bash -n`; tests; Flatpak packaging removed; **source `.zip`**; **AppStream metainfo**; per-format GUI-only self-contained audit; `ARM_TEST`.
+
+v1.0.2 (2026-12-19): local Podman matrix, dummy-package purge checks, and
+runtime-floor guard are in place; all native/AppImage artifacts built and
+signed; RPM v4+v6 signing and binary Arch `.sig` verified; Alpine abuild key
+and output paths handled; existing release output dirs require interactive
+overwrite confirmation. `docs/TEST-MATRIX.md` records the 22/0 final gate and
+the exact arm64 skip.
 
 Not automated here (documented; user-run, **no CI** — workflows removed by maintainer decision, 2026-12-08): actual GNOME Software repo hosting + signing infra; **Fedora COPR** upload; `createrepo_c` repo generation; OBS/AUR submission; apt repo signing; apk key generation (`abuild-keygen`); **real arm64 hardware test** (arm test runs only when native aarch64 or podman+qemu binfmt is available; otherwise `SKIPPED`); GitHub Actions CI (intentionally not wired). `docs/distribution/plan.md` = target.
 

@@ -1,13 +1,15 @@
 # Package Purger v1.0.2 Release Notes
 
-**Status:** release candidate at CP4; not tagged, pushed, or published.
-**Built from:** clean checkout at `8b7f4a5`, version stamped to `1.0.2`.
+**Status:** released 2026-12-19; tag `v1.0.2`.
+**Built from:** clean checkout at `ce93054`, version stamped to `1.0.2`, by
+`./scripts/ready-to-ship.sh 1.0.2 --yes` in one signed run.
 **Model:** GUI-only self-contained `package-purger-gui`, pure-Python, NOT
 sandboxed, AppImage kind (Option B), no Flatpak, no CLI-only artifact; CLI in
 module (`python3 -m package_purger`).
 **Signing:** `SHA256SUMS` + `SHA256SUMS.sig`, native package signatures, and
 detached sidecars; GPG fingerprint
 `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951`.
+**Release:** https://github.com/CutTheMike/package-purger/releases/tag/v1.0.2
 
 ## Changes since v1.0.1
 
@@ -21,23 +23,25 @@ detached sidecars; GPG fingerprint
 - Alpine dependency corrected to `gtk4.0>=4.10`.
 - RPM signing uses v6 plus legacy v4 OpenPGP tags for RPM 4.x compatibility;
   Arch detached signature is binary.
+- Release builder detects existing output directories and asks before
+  overwriting; newer abuild key/output paths are supported.
 
 ## Artifacts and SHA-256
 
 | Artifact | SHA-256 |
 | --- | --- |
-| `package-purger-gui-1.0.2-1-any.pkg.tar.zst` | `ba41dfb8b4c2948845b5e724f917265a1702f6ecdfa04c7436189810d25cbffb` |
+| `package-purger-gui-1.0.2-1-any.pkg.tar.zst` | `f6de54a3a42ec5269da2c0c1788c6ec2e168abebbeb49d21bc6edf143d38eb12` |
 | `package-purger-gui_1.0.2-1_all.deb` | `07684dd30b8e18b2b58173a4bb2c0edad8cfcff1b006ab98c743269582b18142` |
-| `package-purger-gui_1.0.2-1_amd64.buildinfo` | `cb503d71953c3e558c4cd7227d73e9c65d7297bbd362b830dda0f3e0987bddfc` |
-| `package-purger-gui_1.0.2-1_amd64.changes` | `90df120b061fee36a59c7e3b602ae36bf7d5c3a05b60f2682238e16df477bb8e` |
-| `package-purger-gui-1.0.2-1.fedora.noarch.rpm` | `92ee76e92cf72251bd0b1e52d571baa33b16df9f86d85ca2a45520d431f6294b` |
-| `package-purger-gui-1.0.2-1.suse.noarch.rpm` | `01c8fc662984552e1ab10465da07ca55517e3dbf39577d1c5caa512972a16408` |
-| `package-purger-gui-1.0.2-r0-noarch.apk` | `afbecc60a2d2815eed9871b63d0d879364e15eee25dd7a4b1be140af07564bd1` |
-| `package-purger-gui-1.0.2-source.zip` | `31aa4c0dd2acbce0132b02cb6300e07e836f07335ac04aa748ec2787f96bee1e` |
-| `package-purger-gui-1.0.2-x86_64.AppImage` | `34002e339cdf03a9d7678fd647637e6a10aa123742af8c9b7302974290adf5fc` |
+| `package-purger-gui_1.0.2-1_amd64.buildinfo` | `5c5ae4018b8d98d6b337c637d298f3b5829da0ced9d37653ed43f33916953224` |
+| `package-purger-gui_1.0.2-1_amd64.changes` | `f733b4bcc572195e0af4d307c3aa1fe28679633d933799640f57cad9d5d507da` |
+| `package-purger-gui-1.0.2-1.fedora.noarch.rpm` | `dc01674c1df9be3287918d23042cbeeb77d2b45759ea0138cc9e6ddc5f8bf77f` |
+| `package-purger-gui-1.0.2-1.suse.noarch.rpm` | `360187e4c4cdb6576ff09ea3507f0668d0039641209853fb73ae4a1c665d4531` |
+| `package-purger-gui-1.0.2-r0-noarch.apk` | `4645717b276c645940aebeccc249d0236aa5e5fd02f2cf435844b1acf748f555` |
+| `package-purger-gui-1.0.2-source.zip` | `b3a80f46f3e9a33cf63959a794baa6ef74d6b82e0c536e4b72c002a1199d42fb` |
+| `package-purger-gui-1.0.2-x86_64.AppImage` | `67ba28859e996f9f3c6d0eda9c2d54ce8cfc00cc661199ac0f87dca42674f7ac` |
 
 Additional files: `RELEASE-NOTES.md`, `SHA256SUMS`, `SHA256SUMS.sig`,
-`builder-6b26d696.rsa.pub`, and detached `.sig` sidecars for `.deb`,
+`builder-6b26db10.rsa.pub`, and detached `.sig` sidecars for `.deb`,
 `.buildinfo`, `.changes`, and `.pkg.tar.zst`.
 
 ## AppImage audit
@@ -51,7 +55,9 @@ GTK 4/libadwaita, `libfribidi.so.0`, `libharfbuzz.so.0`,
 ## Verification
 
 Final full gate on signed artifacts:
-`dist/test-runs/20261219T191136Z/summary.txt` — **22 checks, 0 failed**.
+`dist/test-runs/20261219T193025Z/summary.txt` — **22 checks, 0 failed**.
+Single-command signed build: `./scripts/ready-to-ship.sh 1.0.2 --yes` — rc=0,
+11 built, 7 native-signed, 0 skipped.
 
 - Host: pytest `694 passed, 1 skipped` (`RELEASE_TAG` unset), ruff, pyflakes,
   mypy, compileall, desktop-file, AppStream, CLI smoke, GUI smoke PASS.
@@ -72,8 +78,3 @@ Final full gate on signed artifacts:
   format error`. No arm64-tested claim is made; native artifacts are `noarch`.
 - **SELinux enforcing / COSMIC Wayland:** documented skips requiring real
   Rocky/RHEL and Pop!_OS VMs. Ubuntu-proxy rows and Xvfb smoke ran instead.
-
-## CP4 note
-
-Do not tag, push, or publish until CP4 review approves the artifact list and
-release notes.

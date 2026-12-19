@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts built, signed, and validated at `8b7f4a5`; CP4 review pending (no tag/push/publish).
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts built, signed, and validated at `ce93054`; CP4 approved and Phase 7 complete (2026-12-19): tag `v1.0.2` and release published.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -152,8 +152,7 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   artifact (`dist/test-runs/20261219T173752Z/summary.txt`). Test GUI import
   guards narrowed to `(Exception, SystemExit)` and `docs/TEST-MATRIX.md`
   staged-check order aligned with the harness before approval.
-- **Next:** CP4 review of the signed `1.0.2` artifacts and release notes.
-  Phase 7 tagging/publishing has not started.
+- **Next:** v1.0.2 released (2026-12-19). No later release plan started.
 
 ## 4. Decision log
 
@@ -538,7 +537,7 @@ come last.
 - **CP2:** Review WS-2, WS-3, and WS-4 diffs plus their failing-then-passing
   tests.
 - **CP3:** Review the full matrix summary before building release artifacts.
-- **CP4:** Review release notes and artifact list before tagging or publishing.
+- **CP4:** Review release notes and artifact list before tagging or publishing. Approved (2026-12-19) for `v1.0.2`.
 
 ## 9. Validation commands
 
@@ -686,7 +685,7 @@ Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
 
 ### Phase 6 - Artifacts
 
-- [x] Build Arch package. -> `package-purger-gui-1.0.2-1-any.pkg.tar.zst` built from clean `8b7f4a5`; installed in `arch` row.
+- [x] Build Arch package. -> `package-purger-gui-1.0.2-1-any.pkg.tar.zst` built from clean `ce93054`; installed in `arch` row.
 - [x] Build Debian package. -> `.deb` + `.buildinfo` + `.changes`; installed in Debian/Ubuntu rows.
 - [x] Build Fedora RPM. -> `.fedora.noarch.rpm`; installed in `fedora-latest` and `rocky-10` rows.
 - [x] Build openSUSE RPM. -> `.suse.noarch.rpm`; installed in `opensuse-tumbleweed` via `zypper`.
@@ -694,19 +693,19 @@ Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
 - [x] Build AppImage. -> `x86_64.AppImage`; smoke PASS on `rocky-9`, `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04`.
 - [x] Audit AppImage contents. -> `unsquashfs` 2484 entries; AppRun, desktop, metainfo, icons, Python 3.14, GTK/libadwaita, `libfribidi`, `libharfbuzz`, `libfontconfig`, `libfreetype`, `libstdc++`, `libgcc_s`, `package_purger` modules present.
 - [x] Build source zip. -> `package-purger-gui-1.0.2-source.zip`; earlier smoke passed (`pip install` + CLI + Xvfb GUI).
-- [x] Install and smoke each artifact. -> Final full gate `dist/test-runs/20261219T191136Z/summary.txt`: 22 checks, 0 failed.
+- [x] Install and smoke each artifact. -> Final full gate `dist/test-runs/20261219T193025Z/summary.txt`: 22 checks, 0 failed; one-command signed build `./scripts/ready-to-ship.sh 1.0.2 --yes` rc=0, 11 built, 7 native-signed, 0 skipped.
 - [x] Run arm64 test or record skip. -> `SKIPPED`: host `x86_64`; no `qemu-aarch64`/`qemu-arm64` binfmt; `podman run --platform linux/arm64 alpine:latest uname -m` fails with `exec container process /bin/uname: Exec format error`. No arm64 claim.
 - [x] Sign artifacts. -> GPG key `F205ECAFAF030951`; RPMs embedded v4+v6 OpenPGP signatures and verified with `rpmkeys --checksig` on RPM 4.20 and 6.1; detached `.sig` for `.deb`/`.buildinfo`/`.changes` (armored) and `.pkg.tar.zst` (binary); APK embedded abuild signature.
 - [x] Generate and verify checksums. -> `SHA256SUMS` covers 10 files; `sha256sum -c SHA256SUMS`, `gpg --verify SHA256SUMS.sig SHA256SUMS`, and all detached sidecars verified.
 
 ### Phase 7 - Release
 
-- [ ] Update changelog.
-- [ ] Write release notes.
-- [ ] Update README support matrix.
-- [ ] Update distribution plan status.
-- [ ] Bump version with `scripts/set-version.sh`.
-- [ ] Run version consistency with `RELEASE_TAG`.
-- [ ] Run final full gate.
-- [ ] Tag.
-- [ ] Publish artifacts and notes.
+- [x] Update changelog. -> `CHANGELOG.md` 1.0.2 section.
+- [x] Write release notes. -> `docs/RELEASE-1.0.2.md` and release `RELEASE-NOTES.md` with final hashes/skips.
+- [x] Update README support matrix. -> `README.md` release 1.0.2 support matrix.
+- [x] Update distribution plan status. -> `docs/distribution/plan.md` current release status and honest limitations.
+- [x] Bump version with `scripts/set-version.sh`. -> version `1.0.2` stamped; consistency verified.
+- [x] Run version consistency with `RELEASE_TAG`. -> `RELEASE_TAG=v1.0.2` pytest 4 passed.
+- [x] Run final full gate. -> `dist/test-runs/20261219T193025Z/summary.txt`: 22 checks, 0 failed.
+- [x] Tag. -> annotated tag `v1.0.2`.
+- [x] Publish artifacts and notes. -> GitHub release `v1.0.2` with signed artifacts, checksums, signature, notes, and Alpine pubkey.
