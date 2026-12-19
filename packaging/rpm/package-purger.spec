@@ -5,7 +5,7 @@
 # Self-contained: ships full `package_purger` module + `package-purger-gui`.
 # No separate `package-purger` CLI package; CLI users can clone the repo.
 Name:           package-purger-gui
-Version:        1.0.1
+Version:        1.0.2
 Release:        1
 Summary:        GTK4/libadwaita GUI for Package Purger
 License:        GPL-2.0-only
