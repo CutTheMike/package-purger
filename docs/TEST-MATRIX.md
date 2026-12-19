@@ -49,12 +49,12 @@ skips there are allowed but must be recorded.
 | `opensuse-tumbleweed` | `opensuse/tumbleweed:latest` | suse | T1 | yes | zypper install ./rpm; artifact install, GUI smoke, CLI, dummy purge (repo `hello`; rpmbuild Lua ABI mismatch) |
 | `alpine-latest` | `alpine:latest` | alpine | T1 | yes | apk add --allow-untrusted ./apk; gtk4.0/libadwaita/py3-gobject3 present; dummy purge via abuild v3 APK |
 | `rocky-10` | `rockylinux:10` | fedora | T1e | no | RHEL 10 compatible stand-in; dnf install ./rpm; CLI; dummy purge; GUI smoke skipped (no Xvfb/Xorg in Rocky 10); SELinux enforcing is a documented skip |
-| `rocky-9` | `rockylinux:9` | appimage | T1e | no | RHEL 9 compatible stand-in; AppImage smoke; CLI (artifact pending Phase 6) |
+| `rocky-9` | `rockylinux:9` | appimage | T1e | no | RHEL 9 compatible stand-in; AppImage smoke; CLI |
 | `pop-24.04` | `ubuntu:24.04` | debian | T1e | no | Pop!_OS library proxy only (no official image); dummy purge; real VM needed for COSMIC/Wayland |
-| `debian-12` | `debian:12` | appimage | T2 | no | AppImage smoke (artifact pending Phase 6) |
-| `ubuntu-22.04` | `ubuntu:22.04` | appimage | T2 | no | AppImage smoke (artifact pending Phase 6) |
-| `opensuse-leap-15.6` | `opensuse/leap:15.6` | appimage | T2 | no | AppImage smoke if image available (artifact pending Phase 6) |
-| `pop-22.04` | `ubuntu:22.04` | appimage | T2 | no | Pop!_OS library proxy only; AppImage smoke (artifact pending Phase 6) |
+| `debian-12` | `debian:12` | appimage | T2 | no | AppImage smoke |
+| `ubuntu-22.04` | `ubuntu:22.04` | appimage | T2 | no | AppImage smoke |
+| `opensuse-leap-15.6` | `opensuse/leap:15.6` | appimage | T2 | no | AppImage smoke if image available |
+| `pop-22.04` | `ubuntu:22.04` | appimage | T2 | no | Pop!_OS library proxy only; AppImage smoke |
 
 Runtime floor for native packages: Python >= 3.10, GTK >= 4.10,
 libadwaita >= 1.5, PyGObject, gobject-introspection.
@@ -97,11 +97,12 @@ Execution order inside each container:
    in the disposable container only and discards it afterward.
 3. **Artifact install + smoke** (`--full`, or `--artifacts`): locate the built
    artifact for the row kind (newest `dist/release/v*` unless
-   `--artifact-dir` is set), install it with the native package manager, run
-   `python3 -m package_purger --help` (native), and launch the GUI under Xvfb
-   for 8 seconds. AppImage rows only run the AppImage with
-   `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact records
-   `SKIPPED`.
+   `--artifact-dir` is set), import the release public key exported from the
+   artifact's embedded/detached signature for Arch/RPM rows, install it with
+   the native package manager, run `python3 -m package_purger --help` (native),
+   and launch the GUI under Xvfb for 8 seconds. AppImage rows only run the
+   AppImage with `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact
+   records `SKIPPED`.
 
 ## Honest limitations
 
@@ -124,8 +125,9 @@ Execution order inside each container:
   detection for removed packages therefore returns empty unless the operator
   writes `/var/log/apk.log`; orphan detection still uses
   `apk list --orphaned`.
-- AppImage rows stay `SKIPPED` until Phase 6 builds the AppImage artifact; the
-  skip reason names the missing artifact.
+- AppImage rows run on the built `1.0.2` artifact and PASS on `rocky-9`,
+  `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, and `pop-22.04`; a missing
+  artifact still records `SKIPPED` with the reason.
 - Debian 12 and Ubuntu 22.04 ship GTK/libadwaita below the native GUI floor:
   Debian 12 has Python 3.11.2 with GTK 4.8.3 and libadwaita 1.2.2; Ubuntu
   22.04 has Python 3.10.12 with GTK 4.6.9 and libadwaita 1.1.7. Their source
@@ -173,6 +175,27 @@ Execution order inside each container:
 - XD-8 runtime guard: `ubuntu:22.04` (GTK 4.6.9, libadwaita 1.1.7) was rejected
   with `Required: GTK 4.10+ and libadwaita 1.5+.` and the AppImage pointer;
   no traceback.
+- Phase 6 clean artifact build + signing (2026-12-19, commit `8b7f4a5`):
+  `./scripts/ready-to-ship.sh 1.0.2 --yes --no-sign` built all artifacts with
+  zero skips; native signing left `SHA256SUMS` covering 10 files and verified
+  `SHA256SUMS.sig` plus all detached `.sig` sidecars. RPMs carry v6 plus legacy
+  v4 OpenPGP signatures; `rpmkeys --checksig` reports `digests signatures OK`
+  in `opensuse/tumbleweed:latest` (RPM 4.20) and `fedora:latest` (RPM 6.1).
+- Phase 6 AppImage audit: `unsquashfs -o <--appimage-offset>` found 2484
+  entries; present `AppRun`, `com.packagepurger.Gui.desktop`, metainfo, icons,
+  Python 3.14, `package_purger/__init__.py`, `package_purger/gui/__init__.py`,
+  GTK/libadwaita, `libfribidi.so.0`, `libharfbuzz.so.0`, `libfontconfig.so.1`,
+  `libfreetype.so.6`, `libstdc++.so.6`, and `libgcc_s.so.1`.
+- Phase 6 final full gate on signed artifacts (2026-12-19,
+  `dist/test-runs/20261219T191136Z/summary.txt`): **22 checks, 0 failed**;
+  host pytest `694 passed, 1 skipped`, all six T1 rows PASS, `rocky-10`,
+  `rocky-9`, `pop-24.04`, `debian-12`, `ubuntu-22.04`,
+  `opensuse-leap-15.6`, and `pop-22.04` PASS.
+- arm64 (2026-12-19): `SKIPPED`. Host is `x86_64`; no `qemu-aarch64` or
+  `qemu-arm64` in `/proc/sys/fs/binfmt_misc`; `podman run --platform
+  linux/arm64 alpine:latest uname -m` fails with `exec container process
+  /bin/uname: Exec format error`. Native artifacts are `noarch`; no arm64
+  runtime claim is made.
 
 ## Result semantics
 

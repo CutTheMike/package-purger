@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts not started.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts built, signed, and validated at `8b7f4a5`; CP4 review pending (no tag/push/publish).
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -152,8 +152,8 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   artifact (`dist/test-runs/20261219T173752Z/summary.txt`). Test GUI import
   guards narrowed to `(Exception, SystemExit)` and `docs/TEST-MATRIX.md`
   staged-check order aligned with the harness before approval.
-- **Next:** Phase 6 artifacts, AppImage audit/smoke, and arm64 evidence. No
-  later phase has started.
+- **Next:** CP4 review of the signed `1.0.2` artifacts and release notes.
+  Phase 7 tagging/publishing has not started.
 
 ## 4. Decision log
 
@@ -679,25 +679,25 @@ Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
 - [x] Run suite in Fedora container. -> T1 row PASS, `694 passed, 1 skipped`.
 - [x] Run suite in openSUSE container. -> T1 row PASS, `694 passed, 1 skipped`.
 - [x] Run suite in Alpine container or record skip. -> T1 row PASS, `694 passed, 1 skipped`.
-- [ ] Run Rocky 10 and Rocky 9 rows. -> Rocky 10 PASS (non-GUI subset `299 passed, 1 skipped`; no Xvfb in Rocky 10) and dummy purge PASS; Rocky 9 AppImage row waits for the Phase 6 artifact.
-- [ ] Run Pop!_OS native/AppImage rows. -> `pop-24.04` Ubuntu-proxy row PASS with dummy purge; `pop-22.04` AppImage row waits for the Phase 6 artifact.
-- [ ] Run AppImage rows on old-runtime distros. -> `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04` recorded `SKIPPED: AppImage artifact not built`; rerun in Phase 6.
+- [x] Run Rocky 10 and Rocky 9 rows. -> Rocky 10 PASS (non-GUI subset `299 passed, 1 skipped`; no Xvfb in Rocky 10) and dummy purge PASS; Rocky 9 AppImage row PASS on signed artifact.
+- [x] Run Pop!_OS native/AppImage rows. -> `pop-24.04` Ubuntu-proxy row PASS with dummy purge; `pop-22.04` AppImage row PASS on signed artifact.
+- [x] Run AppImage rows on old-runtime distros. -> `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04` all PASS on signed artifact (`20261219T191136Z`).
 - [x] Record every `SKIPPED` reason. -> `docs/TEST-MATRIX.md`.
 
 ### Phase 6 - Artifacts
 
-- [ ] Build Arch package.
-- [ ] Build Debian package.
-- [ ] Build Fedora RPM.
-- [ ] Build openSUSE RPM.
-- [ ] Build Alpine APK or record skip.
-- [ ] Build AppImage.
-- [ ] Audit AppImage contents.
-- [ ] Build source zip.
-- [ ] Install and smoke each artifact.
-- [ ] Run arm64 test or record skip.
-- [ ] Sign artifacts.
-- [ ] Generate and verify checksums.
+- [x] Build Arch package. -> `package-purger-gui-1.0.2-1-any.pkg.tar.zst` built from clean `8b7f4a5`; installed in `arch` row.
+- [x] Build Debian package. -> `.deb` + `.buildinfo` + `.changes`; installed in Debian/Ubuntu rows.
+- [x] Build Fedora RPM. -> `.fedora.noarch.rpm`; installed in `fedora-latest` and `rocky-10` rows.
+- [x] Build openSUSE RPM. -> `.suse.noarch.rpm`; installed in `opensuse-tumbleweed` via `zypper`.
+- [x] Build Alpine APK or record skip. -> `-r0-noarch.apk` + abuild pubkey; installed in `alpine-latest`.
+- [x] Build AppImage. -> `x86_64.AppImage`; smoke PASS on `rocky-9`, `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04`.
+- [x] Audit AppImage contents. -> `unsquashfs` 2484 entries; AppRun, desktop, metainfo, icons, Python 3.14, GTK/libadwaita, `libfribidi`, `libharfbuzz`, `libfontconfig`, `libfreetype`, `libstdc++`, `libgcc_s`, `package_purger` modules present.
+- [x] Build source zip. -> `package-purger-gui-1.0.2-source.zip`; earlier smoke passed (`pip install` + CLI + Xvfb GUI).
+- [x] Install and smoke each artifact. -> Final full gate `dist/test-runs/20261219T191136Z/summary.txt`: 22 checks, 0 failed.
+- [x] Run arm64 test or record skip. -> `SKIPPED`: host `x86_64`; no `qemu-aarch64`/`qemu-arm64` binfmt; `podman run --platform linux/arm64 alpine:latest uname -m` fails with `exec container process /bin/uname: Exec format error`. No arm64 claim.
+- [x] Sign artifacts. -> GPG key `F205ECAFAF030951`; RPMs embedded v4+v6 OpenPGP signatures and verified with `rpmkeys --checksig` on RPM 4.20 and 6.1; detached `.sig` for `.deb`/`.buildinfo`/`.changes` (armored) and `.pkg.tar.zst` (binary); APK embedded abuild signature.
+- [x] Generate and verify checksums. -> `SHA256SUMS` covers 10 files; `sha256sum -c SHA256SUMS`, `gpg --verify SHA256SUMS.sig SHA256SUMS`, and all detached sidecars verified.
 
 ### Phase 7 - Release
 
