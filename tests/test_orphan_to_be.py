@@ -9,7 +9,7 @@ try:
     from package_purger.gui import PackagePurgerWindow, PurgeRowItem
 
     GTK_AVAILABLE = True
-except BaseException:  # no GTK/PyGObject or old runtime: skip GUI tests cleanly
+except (Exception, SystemExit):  # no GTK/PyGObject or old runtime: skip GUI tests cleanly
     PackagePurgerWindow = None
     PurgeRowItem = None
     GTK_AVAILABLE = False

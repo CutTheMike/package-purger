@@ -26,7 +26,7 @@ try:
     from package_purger.gui import PackagePurgerWindow, PurgeGroup, PurgeRowItem
 
     GUI_AVAILABLE = True
-except BaseException as _exc:
+except (Exception, SystemExit) as _exc:
     try:
         import gi  # noqa: F401
         from package_purger.runtime_guard import check_runtime

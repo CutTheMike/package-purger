@@ -1,6 +1,6 @@
 # Next Release Plan (after v1.0.1)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18) and awaiting CP3 review; Phase 6 artifacts not started.
+- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts not started.
 - **Date:** 2026-12-16
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
@@ -145,8 +145,15 @@ Confirmed on 2026-12-17 (Phase 0 close-out):
   `SKIPPED: AppImage artifact not built` until Phase 6.
 - **Gate after WS-5:** `694 passed, 1 skipped`; ruff, pyflakes, mypy,
   compileall pass. Summary: `dist/test-runs/20261218T181440Z/summary.txt`.
-- **Next:** CP3 review of the matrix summary, then Phase 6 artifacts. No later
-  phase has started.
+- **CP3 (2026-12-19):** approved. Host gate rerun: `694 passed, 1 skipped`;
+  ruff, pyflakes, mypy, compileall pass (`dist/test-runs/20261219T173533Z/summary.txt`).
+  Full matrix rerun: six T1 rows and `rocky-10`/`pop-24.04` PASS with source
+  tests and dummy purge; four AppImage rows SKIPPED until Phase 6 builds the
+  artifact (`dist/test-runs/20261219T173752Z/summary.txt`). Test GUI import
+  guards narrowed to `(Exception, SystemExit)` and `docs/TEST-MATRIX.md`
+  staged-check order aligned with the harness before approval.
+- **Next:** Phase 6 artifacts, AppImage audit/smoke, and arm64 evidence. No
+  later phase has started.
 
 ## 4. Decision log
 

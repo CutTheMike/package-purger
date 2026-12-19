@@ -77,20 +77,15 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
 
 ## Staged checks
 
+Execution order inside each container:
+
 1. **Source test** (native kinds): copy repo to the container work dir, start
    `Xvfb :99`, run `python -m pytest -q -p no:cacheprovider` as the uid 1000
    `--userns=keep-id` user with `HOME` under the run work dir (no container
    root test run; covers distro Python versions). If the image has no Xvfb
    (Rocky/RHEL 10), GUI test modules are excluded and the GUI launch smoke is
    skipped with an explicit reason.
-2. **Artifact install + smoke** (`--full`, or `--artifacts`): locate the built
-   artifact for the row kind (newest `dist/release/v*` unless
-   `--artifact-dir` is set), install it with the native package manager, run
-   `python3 -m package_purger --help` (native), and launch the GUI under Xvfb
-   for 8 seconds. AppImage rows only run the AppImage with
-   `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact records
-   `SKIPPED`.
-3. **Destructive dummy-package purge** (all native rows): install one harmless
+2. **Destructive dummy-package purge** (all native rows): install one harmless
    dummy package per distro, create leftover files under `/opt/$PKG` and
    `/work/home/.config/$PKG`, run `python -m package_purger remove $PKG --yes
    --no-snapshot`, verify the package and leftovers are gone, list trash, and
@@ -100,6 +95,13 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
    the repository `hello` package because its `rpm-build` hits a Lua ABI
    mismatch (`rpm` needs Lua 5.4, `librpmbuild` links Lua 5.5). The test runs
    in the disposable container only and discards it afterward.
+3. **Artifact install + smoke** (`--full`, or `--artifacts`): locate the built
+   artifact for the row kind (newest `dist/release/v*` unless
+   `--artifact-dir` is set), install it with the native package manager, run
+   `python3 -m package_purger --help` (native), and launch the GUI under Xvfb
+   for 8 seconds. AppImage rows only run the AppImage with
+   `APPIMAGE_EXTRACT_AND_RUN=1` under Xvfb. A missing artifact records
+   `SKIPPED`.
 
 ## Honest limitations
 
@@ -152,6 +154,10 @@ Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
   `rocky-10` PASS (`299 passed, 1 skipped`, non-GUI subset), `pop-24.04` PASS
   (`694 passed, 1 skipped`), and the four AppImage rows
   `SKIPPED: AppImage artifact not built` until Phase 6.
+- CP3 matrix rerun (2026-12-19,
+  `dist/test-runs/20261219T173752Z/summary.txt`): same result on the reviewed
+  tree; six T1 rows and `rocky-10`/`pop-24.04` PASS with dummy purge, four
+  AppImage rows `SKIPPED: AppImage artifact not built` until Phase 6.
 - Automated destructive dummy-package purge (`scripts/distro-dummy-test.sh`):
   each native row installs a harmless package, creates `/opt/$PKG` and
   `/work/home/.config/$PKG` leftovers, runs `remove --yes --no-snapshot`,

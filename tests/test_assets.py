@@ -52,7 +52,7 @@ class IconAssetTests(unittest.TestCase):
             from gi.repository import Gdk, Gtk
 
             from package_purger.gui import install_wm_class
-        except BaseException as exc:
+        except (Exception, SystemExit) as exc:
             self.skipTest(f"GTK not available: {exc}")
         if Gdk.Display.get_default() is None:
             self.skipTest("no display")
@@ -75,7 +75,7 @@ class IconAssetTests(unittest.TestCase):
             from gi.repository import Gdk, Gtk
 
             from package_purger.gui import ICON_DIR, install_icons
-        except BaseException as exc:
+        except (Exception, SystemExit) as exc:
             self.skipTest(f"GTK not available: {exc}")
 
         if Gdk.Display.get_default() is None:
