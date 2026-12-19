@@ -933,7 +933,7 @@ write_release_notes() {
             echo
             echo "**Status:** release candidate; version stamped to $VERSION by scripts/$SCRIPT_NAME."
             echo "**Model:** GUI-only self-contained \`package-purger-gui\`, pure-Python, NOT sandboxed,"
-            echo "no AppImage, no Flatpak, no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
+            echo "AppImage kind (Option B), no Flatpak, no CLI-only artifact; CLI in module (\`python3 -m package_purger\`)."
             echo "**Signing:** SHA256SUMS + SHA256SUMS.sig (+native); see release artifacts."
             echo
             echo "## Changes"

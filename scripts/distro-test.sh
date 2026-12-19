@@ -137,15 +137,17 @@ case "$KIND" in
         case "$IDS" in
             *debian*|*ubuntu*)
                 apt-get update -qq
-                apt-get install -y -qq xvfb libfuse2t64 >/dev/null 2>&1 \
-                    || apt-get install -y -qq xvfb libfuse2 >/dev/null 2>&1 || true
+                apt-get install -y -qq xvfb libegl1 libgbm1 >/dev/null
+                apt-get install -y -qq libfuse2t64 >/dev/null 2>&1 \
+                    || apt-get install -y -qq libfuse2 >/dev/null 2>&1 || true
                 ;;
             *fedora*|*rhel*)
-                dnf -q -y install xvfb fuse-libs >/dev/null 2>&1 || true
+                dnf -q -y install xorg-x11-server-Xvfb libglvnd-egl mesa-libgbm >/dev/null 2>&1 || true
+                dnf -q -y install fuse-libs >/dev/null 2>&1 || true
                 ;;
             *suse*|*opensuse*)
                 zypper -nq refresh >/dev/null 2>&1 || true
-                zypper -nq install xvfb fuse3 >/dev/null 2>&1 || true
+                zypper -nq install xorg-x11-server-Xvfb Mesa-libEGL1 libgbm1 fuse3 >/dev/null 2>&1 || true
                 ;;
         esac
         ;;

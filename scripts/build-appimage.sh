@@ -207,6 +207,46 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 export ARCH="$ARCH"
 
 LIBRARY_ARGS=(--library="$ADWAITA_LIB")
+
+# linuxdeploy's default exclude list keeps these "system" libraries out of the
+# AppDir, but minimal Debian/Ubuntu images lack fribidi, harfbuzz, fontconfig
+# (and occasionally freetype). GTK/Pango need them at startup, so bundle them
+# explicitly for a truly self-contained runtime.
+add_runtime_library() { # pkg-config name soname
+    local pkg="$1" soname="$2" libdir candidate
+    libdir="$(pkg-config --variable=libdir "$pkg" 2>/dev/null || true)"
+    candidate=""
+    if [[ -n "$libdir" && -f "$libdir/$soname" ]]; then
+        candidate="$libdir/$soname"
+    fi
+    if [[ -z "$candidate" ]]; then
+        candidate="$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n { print $NF; exit }' || true)"
+    fi
+    if [[ -z "$candidate" || ! -f "$candidate" ]]; then
+        echo "error: required runtime library not found: $soname (pkg-config $pkg)" >&2
+        exit 1
+    fi
+    LIBRARY_ARGS+=(--library="$candidate")
+}
+add_soname_library() { # soname
+    local soname="$1" candidate
+    candidate="$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n { print $NF; exit }' || true)"
+    if [[ -z "$candidate" || ! -f "$candidate" ]]; then
+        echo "error: required runtime library not found: $soname" >&2
+        exit 1
+    fi
+    LIBRARY_ARGS+=(--library="$candidate")
+}
+add_runtime_library fribidi libfribidi.so.0
+add_runtime_library harfbuzz libharfbuzz.so.0
+add_runtime_library fontconfig libfontconfig.so.1
+add_runtime_library freetype2 libfreetype.so.6
+# Bundled libicuuc comes from the build host and needs the build host's newer
+# libstdc++ symbols (e.g. GLIBCXX_3.4.30); linuxdeploy blacklists both, so add
+# them explicitly for older hosts such as RHEL 9.
+add_soname_library libstdc++.so.6
+add_soname_library libgcc_s.so.1
+
 if [[ -n "$PY_SONAME" && -f "$APP_LIB/$PY_SONAME" ]]; then
     LIBRARY_ARGS+=(--library="$APP_LIB/$PY_SONAME")
 fi

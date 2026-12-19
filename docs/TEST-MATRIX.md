@@ -70,7 +70,7 @@ Installed inside each container by `scripts/distro-test.sh`:
 | `fedora` | `python3 python3-pytest python3-gobject gtk4 libadwaita xorg-x11-server-Xvfb` |
 | `suse` | `python313 python313-pytest python313-gobject python313-gobject-Gdk python313-gobject-cairo libgtk-4-1 libadwaita-1-0 typelib-1_0-Adw-1 typelib-1_0-Gtk-4_0 xorg-x11-server-Xvfb` |
 | `alpine` | `python3 py3-pytest py3-gobject3 gtk4.0 libadwaita xvfb util-linux` |
-| `appimage` rows | `xvfb` plus best-effort FUSE libs; no GTK/PyGObject runtime installed |
+| `appimage` rows | `xvfb` + host EGL/GBM display libs + best-effort FUSE libs; no GTK/PyGObject runtime installed |
 
 Alpine evidence: `alpine:latest` ships `gtk4.0` 4.22.4, `libadwaita` 1.9.2,
 `py3-gobject3` 3.56.3; the GTK package name is `gtk4.0`, not `gtk4`.

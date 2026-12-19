@@ -30,7 +30,7 @@ sudo dnf install python3-gobject gtk4 libadwaita
 sudo zypper install python3-gobject gtk4 libadwaita
 
 # Alpine (apk)
-sudo apk add py3-gobject3 gtk4 libadwaita gobject-introspection
+sudo apk add py3-gobject3 gtk4.0 libadwaita gobject-introspection
 ```
 
 
