@@ -304,10 +304,12 @@ require_gpg_key() {
     return 1
 }
 
-# detached armor signature for non-in-package formats -> artifact.sig
-gpg_detach() { # artifact [key]
-    local f="$1" key="${2:-$RELEASE_KEY_ID}"
-    local args=(--batch --yes --pinentry-mode loopback --detach-sign --armor)
+# detached signature for non-in-package formats -> artifact.sig
+# mode=armor (default) for .deb/.changes/.buildinfo; mode=binary for Arch (.sig)
+gpg_detach() { # artifact [key] [armor|binary]
+    local f="$1" key="${2:-$RELEASE_KEY_ID}" mode="${3:-armor}"
+    local args=(--batch --yes --pinentry-mode loopback --detach-sign)
+    [ "$mode" = armor ] && args+=(--armor)
     [ -n "$key" ] && args+=(--local-user "$key")
     rm -f "$f.sig"
     if [ -n "${GPG_PASSPHRASE:-}" ]; then
@@ -968,7 +970,11 @@ do_native_signing() {
         case "$base" in
             *.rpm)
                 if have rpmsign && [ -n "${RPM_SIGN_KEY_ID:-$key}" ]; then
-                    if rpmsign --addsign --key-id "${RPM_SIGN_KEY_ID:-$key}" "$f" 2>/dev/null; then record_signed "$base";
+                    local rpmsign_args=(--addsign)
+                    # RPM 6 defaults to v6 OPENPGP signatures, which RPM 4.x
+                    # (openSUSE Tumbleweed) cannot verify. Add legacy v4 tags.
+                    if rpmsign --help 2>&1 | grep -q -- '--rpmv4'; then rpmsign_args+=(--rpmv4); fi
+                    if rpmsign "${rpmsign_args[@]}" --key-id "${RPM_SIGN_KEY_ID:-$key}" "$f" 2>/dev/null; then record_signed "$base";
                     else gpg_detach "$f" "$key"; note "rpmsign failed for $base; emitted detached .sig instead"; fi
                 else
                     gpg_detach "$f" "$key"; note "rpmsign unavailable/no key for $base; emitted detached .sig (not in-package RPM sig)"
@@ -981,7 +987,8 @@ do_native_signing() {
                     gpg_detach "$f" "$key"; note "dpkg-sig unavailable/no key for $base; emitted detached .sig (not in-package .deb sig)"
                 fi;;
             *.pkg.tar.zst)
-                gpg_detach "$f" "${ARCH_SIGN_KEY:-$key}"; note "Arch native sig = detached .sig sidecar ($base.sig)";;
+                # pacman rejects armored detached signatures.
+                gpg_detach "$f" "${ARCH_SIGN_KEY:-$key}" binary; note "Arch native sig = detached binary .sig sidecar ($base.sig)";;
             *.apk)
                 note "Alpine apk: signing inside apk via abuild key (not GPG); verify with shipped *.rsa.pub ($base)";;
             *.dsc|*.changes|*.buildinfo)

@@ -242,6 +242,18 @@ fi
 
 if [ -n "$PKG_FILE" ] && [ -f "/pkg/$PKG_FILE" ]; then
     echo "== install artifact: $PKG_FILE =="
+    if [ -s /work/release-pub.asc ]; then
+        case "$KIND" in
+            arch)
+                pacman-key --init >/dev/null 2>&1 || true
+                pacman-key --add /work/release-pub.asc >/dev/null 2>&1 || true
+                if [ -s /work/release-pub.fpr ]; then
+                    pacman-key --lsign-key "$(cat /work/release-pub.fpr)" >/dev/null 2>&1 || true
+                fi
+                ;;
+            fedora|suse) rpm --import /work/release-pub.asc >/dev/null;;
+        esac
+    fi
     case "$KIND" in
         arch)    pacman -U --noconfirm "/pkg/$PKG_FILE" >/dev/null;;
         debian)  apt-get install -y -qq "/pkg/$PKG_FILE" >/dev/null;;
@@ -336,6 +348,29 @@ run_row() { # id image kind tier notes
     mkdir -p "$work"
     write_check_script "$work/check.sh"
     chmod 755 "$work/check.sh"
+    if [ -n "$pkg_path" ] && command -v gpg >/dev/null 2>&1; then
+        local gpg_key_id=""
+        case "$kind" in
+            arch)
+                if [ -f "$pkg_path.sig" ]; then
+                    gpg_key_id="$(gpg --list-packets "$pkg_path.sig" 2>/dev/null \
+                        | sed -nE 's/.*keyid ([0-9A-Fa-f]+).*/\1/p' | head -n1 || true)"
+                fi
+                ;;
+            fedora|suse)
+                if command -v rpm >/dev/null 2>&1; then
+                    gpg_key_id="$(rpm -qp --qf '%{RSAHEADER:pgpsig}\n%{OPENPGP:pgpsig}\n' "$pkg_path" 2>/dev/null \
+                        | sed -nE 's/.*Key ID ([0-9a-fA-F]+).*/\1/p' | head -n1 || true)"
+                fi
+                ;;
+        esac
+        if [ -n "$gpg_key_id" ]; then
+            gpg --armor --export "$gpg_key_id" > "$work/release-pub.asc" 2>/dev/null || true
+            gpg --with-colons --list-keys "$gpg_key_id" 2>/dev/null \
+                | awk -F: '/^fpr:/{print $10; exit}' > "$work/release-pub.fpr" || true
+            [ -s "$work/release-pub.asc" ] || rm -f "$work/release-pub.asc" "$work/release-pub.fpr"
+        fi
+    fi
 
     local py_cmd="python3"
     [ "$kind" = "arch" ] && py_cmd="python"

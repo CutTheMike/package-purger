@@ -100,7 +100,9 @@ EOF
     alpine)
         apk add --no-cache abuild >/dev/null
         abuild-keygen -a -n >/dev/null 2>&1
-        cp "$HOME"/.abuild/*.rsa.pub /etc/apk/keys/
+        key_pub="$(find "$HOME/.abuild" "$HOME/.config/abuild" -maxdepth 1 -name '*.rsa.pub' 2>/dev/null | head -n1)"
+        [ -n "$key_pub" ] || { echo "abuild-keygen did not create an abuild public key" >&2; exit 1; }
+        cp "$key_pub" /etc/apk/keys/
         mkdir -p "$B/abuild/$PKG"
         cat > "$B/abuild/$PKG/APKBUILD" <<'EOF'
 pkgname=pp-dummy
@@ -119,7 +121,10 @@ package() {
 }
 EOF
         ( cd "$B/abuild/$PKG" && abuild -r -d -F >/dev/null )
-        APK_PKG="$(find "$HOME/packages" -name "${PKG}-*.apk" | head -n1)"
+        # abuild 3.18 writes to $HOME/packages; newer abuild uses
+        # ${XDG_DATA_HOME:-$HOME/.local/share}/abuild when XDG_DATA_HOME is set.
+        APK_PKG="$(find "$HOME/packages" "${XDG_DATA_HOME:-$HOME/.local/share}/abuild" \
+            -name "${PKG}-*.apk" 2>/dev/null | head -n1)"
         [ -n "$APK_PKG" ] || { echo "abuild did not produce $PKG apk" >&2; exit 1; }
         apk add --allow-untrusted "$APK_PKG" >/dev/null
         ;;
