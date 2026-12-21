@@ -268,7 +268,10 @@ environment and falls back to English.
 
 - New key `language` in `DEFAULT_GUI_SETTINGS`, default `"auto"`.
 - Settings -> Appearance -> Language group with `Adw.ComboRow`:
-  - first entry `Auto (System)`,
+  - first entry `Auto (System)` — same wording as Color mode, Theme,
+    Reduce motion, and Text scale (`tests/test_ux_consistency.py` asserts
+    this). Use one shared label constant for all system-following rows so
+    the wording cannot drift.
   - then each available language by endonym (`Deutsch`, `Español`, ...),
   - English (`English`) always listed.
   - In 1.0.3 only `Auto (System)` and `English` are listed because no
@@ -314,9 +317,9 @@ environment and falls back to English.
   plural forms; assert `_()`, `ngettext()`, and `text.count()` use it.
 - `text.py` helpers: singular/plural in English and in a fake multi-form
   catalog; named placeholder order.
-- Language setting: default `"auto"`, saved, listed options start with
-  `Auto (System)`, English is always listed, and any available catalog adds
-  its endonym.
+- Language setting: default `"auto"`, saved, first option is
+  `Auto (System)` matching Color mode, Theme, Reduce motion, and Text scale;
+  English is always listed, and any available catalog adds its endonym.
 - Log/journal stability: a log line and journal entry are identical for
   `en` and a fake translation.
 - String extraction lint: AST scan of GUI/CLI modules reports user-visible
