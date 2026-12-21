@@ -1,545 +1,678 @@
-# Next Release Plan (after v1.0.1)
+# Next Release Plan (after v1.0.2)
 
-- **Status:** Phase 0 closed; WS-1 automation complete and CP1 approved; WS-2 through WS-4 implemented and committed (`7f607aa`); CP2 review findings fixed and CP2 closed (2026-12-18); WS-5 complete (2026-12-18); CP3 approved (2026-12-19); Phase 6 artifacts built, signed, and validated at `ce93054`; CP4 approved and Phase 7 complete (2026-12-19): tag `v1.0.2` and release published.
-- **Date:** 2026-12-16
+- **Status:** Phase 0 closed (2026-12-21) — decisions Q1–Q8 resolved; plan
+  approved for implementation.
+- **Date:** 2026-12-21
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
-- **Working version:** `v1.0.2` (patch) — confirmed in Phase 0.
-- **Primary focus:** cross-distro correctness and testing, icon-detection
-  correctness, Recovery UX cleanup.
-- **Related documents:** `docs/distribution/plan.md`,
-  `docs/release-checklist.md`.
+- **Working version:** `v1.0.3` (patch) — confirmed in Phase 0.
+- **Primary focus:** multi-language pipeline with automatic system language
+  detection, compact Settings option-row buttons, GitHub Releases update
+  flow, and fixes from the v1.0.2 post-release audit.
+- **Related documents:** `docs/release-checklist.md`, `docs/TEST-MATRIX.md`,
+  `docs/gui-guide.md`, `docs/safety.md`, `docs/distribution/plan.md`,
+  `docs/RELEASE-1.0.2.md`.
 
 ## 1. Purpose
 
-v1.0.1 shipped, but it was validated mainly on the maintainer's Arch Linux host.
-The v1.0.1 release notes already list gaps:
+v1.0.2 shipped on 2026-12-19 with cross-distro, icon, and Recovery fixes.
+The project now has four needs:
 
-- Debian, openSUSE, and Alpine artifacts were not built in the local release run.
-- The AppImage contents audit returned an empty listing.
-- arm64 was not tested.
-
-This release closes those gaps and fixes two user-facing correctness problems:
-
-1. Package icons can be matched to the wrong application, for example the Rust
-   programming-language package showing the Rust video-game icon.
-2. Recovery shows empty or no-longer-recoverable entries and uses a selection
-   model that differs from the other tabs.
+1. **Localization.** The GUI and CLI are English-only. A dead gettext stub
+   exists in `package_purger/gui/_legacy.py` but no catalog, no setting, and
+   no build support. Users need a language setting with an `Auto (System)`
+   default and at least one real translation pipeline.
+2. **Settings button redesign.** Action buttons inside Settings rows render
+   as large boxed buttons that dominate each row. Per-group reset is a full
+   row with a large `Reset` button, repeated for every group.
+3. **In-app updates.** The app has no update check. Releases are published on
+   GitHub with deterministic artifact names, `SHA256SUMS`, and
+   `SHA256SUMS.sig`. The app can detect its install method already
+   (`package_purger/install_method.py`).
+4. **Audit fixes.** The post-v1.0.2 audit found real correctness issues
+   (import-time `Path.home()`, missing subprocess timeouts, missing
+   `--version`, stale AppStream release date, dead i18n code) and
+   maintainability issues (`_legacy.py` rebind shim, hardcoded subtab list).
 
 ## 2. Scope
 
 ### In scope
 
-- A local, repeatable distro test harness using Podman.
-- Automatic local test triggers: pre-push gate and nightly full matrix.
-- Cross-distro bug audit and fixes for package-manager, path, locale, privilege,
-  and runtime-compatibility differences.
-- Icon-detection matching rules that prefer no icon over a wrong icon.
-- Recovery UX cleanup:
-  - hide empty entries,
-  - hide entries with no recoverable paths,
-  - simpler toolbar,
-  - checkbox multi-selection consistent with other tabs.
-- Regression tests for every fix.
-- Rebuild and smoke-test all release artifacts: Arch, Debian, Fedora, openSUSE,
-  Alpine, AppImage, source zip.
-- Honest documentation of supported distro versions and remaining limitations.
-- Release notes and changelog for the next version.
+- gettext-based localization of GUI and CLI strings, with plural support and
+  named placeholders.
+- A Language setting with `Auto (System)` detection from the process locale
+  environment, plus explicit language overrides.
+- Translation catalog layout, extraction/compile scripts, packaging changes,
+  and tests.
+- Compact buttons on Settings option rows: the action buttons inside
+  preference rows (Open, Copy, Export, Import, Reset, Clear, Create) stay
+  text labels but use compact styling. The per-group `Reset group` rows are
+  removed; the global `Reset all settings` button stays in Diagnostics.
+  Settings sidebar subtabs and the main tab bar are not changed.
+- Update check against GitHub Releases (`releases/latest`):
+  - manual check and optional automatic check (throttled),
+  - version comparison,
+  - install-method to artifact mapping,
+  - download with mandatory SHA-256 verification and optional GPG signature
+    verification,
+  - AppImage self-replace and native package command/install path,
+  - CLI `update` subcommand and `--version`.
+- Audit findings AUD-1 through AUD-17 (Section 7), each with a test.
+- Regression tests for every workstream.
+- Documentation updates: `docs/gui-guide.md`, `docs/safety.md` (network use),
+  `README.md`, `CHANGELOG.md`, `docs/RELEASE-1.0.3.md`.
+- Rebuild and smoke-test all release artifacts, same matrix as v1.0.2.
 
 ### Out of scope
 
-- Recovery entry deletion. Removed from this plan at the user's request.
-- **Bundling GTK4, libadwaita, PyGObject, or Python into native packages.**
-  Native packages keep system runtime dependencies. The AppImage is the
-  portable-runtime path.
-- Flatpak packaging. The application purges Flatpak apps, but is not packaged
-  as one.
-- Sandboxing.
-- New package formats beyond the existing five native formats, AppImage, and
-  source zip.
+- Bundling GTK, libadwaita, PyGObject, or Python into native packages
+  (unchanged: AppImage is the portable runtime path).
+- Flatpak packaging and sandboxing.
 - Snap support.
-- GitHub Actions CI unless the maintainer changes the earlier no-CI decision.
 - arm64 claims without an actual arm64 run.
+- GitHub Actions CI (no-CI decision stands; local scripts and hooks only).
+- Automatic silent self-update. Every install action requires user
+  confirmation.
+- Translating logs, journal records, or machine-readable CLI output. Those
+  stay stable English/structured data.
+- Live in-place UI language switching without restart, unless Phase 2 shows
+  it is safe (see Q3).
+- Shipping machine-only translations that were never reviewed (see Q2).
 
-## 3. Baseline
+## 3. Baseline and audit method
 
-Recorded on the maintainer host:
+Recorded on the maintainer host on 2026-12-21:
 
 - OS: Arch Linux.
-- Python: 3.14.10 in `.venv`.
-- Podman: 6.2.1.
-- `xvfb-run`: available.
-- Local container images already present: Arch, Debian stable, Fedora, openSUSE
-  Tumbleweed, Alpine, openSUSE Leap 15.5.
-- Test suite: **612 passed, 1 skipped** with
-  `.venv/bin/python -m pytest -q -p no:cacheprovider`.
-- The one skip is `tests/test_version_consistency.py` because `RELEASE_TAG` was
-  not set.
+- Python: 3.14.10 (`/usr/bin/python3`).
+- GTK 4.24, libadwaita 1.10.
+- `.venv` was present but empty (no `bin/python`). Recreated with:
+  `uv venv --system-site-packages --python /usr/bin/python3 .venv` and
+  `uv pip install pytest pyflakes ruff mypy`. Installed pytest 9.2.0,
+  ruff 0.17.8.
+- Test suite: **694 passed, 1 skipped, 3 warnings** in 78.09s with
+  `.venv/bin/python -m pytest -q -p no:cacheprovider`. Skip is
+  `tests/test_version_consistency.py` because `RELEASE_TAG` is not set.
+- Gates: `ruff check .` passed; `pyflakes package_purger` clean;
+  `mypy package_purger` clean (46 files); `compileall` clean.
+- The 3 warnings are GTK deprecations in `settings.py:54` and
+  `tests/test_settings_implementation.py:164` (AUD-8).
+- Settings UI evidence captured with a temporary Xvfb script
+  (`/tmp/opencode/shot_settings.py`, not committed):
+  `/tmp/opencode/shot/settings-appearance.png` and
+  `/tmp/opencode/shot/settings-diagnostics.png`. The screenshots show
+  row-suffix buttons about 48 px tall (row height is set by the button), a
+  full `Reset group` row per group, and two large buttons side by side in the
+  `Config path` row.
+- CLI check: `.venv/bin/python -m package_purger --version` fails with
+  `error: the following arguments are required: command` (AUD-6).
+- No network calls exist in the codebase today. The only server is the local
+  MTP HTTP server on `127.0.0.1` with basic auth.
 
-Confirmed on 2026-12-17 (Phase 0 close-out):
-
-- `pytest -q -p no:cacheprovider`: **612 passed, 1 skipped** (122s), same skip.
-- `.venv` shipped only `pytest`; installed `pyflakes 4.1.0`, `ruff 0.17.7`,
-  `mypy 2.5.0` for the gate.
-- Gate gaps found and fixed before Phase 1:
-  - ruff had 327 errors (320 E402, 6 E741, 1 E714). Fixed E741 in
-    `journal.py`/`tests/test_purge_stage1.py`, E714 in `cli.py`, moved an
-    import in `os_detect.py`; added scoped E402 per-file ignores for
-    `package_purger/__init__.py`, `package_purger/gui/_legacy.py`, and
-    `tests/*.py` in `pyproject.toml`.
-  - mypy had 1 error (`package_purger/gui/__main__.py:3` no attribute `main`).
-    Fixed with a `TYPE_CHECKING` re-export in `package_purger/gui/__init__.py`.
-  - ruff, pyflakes, mypy, compileall now pass.
-- Podman rootless with `--userns=keep-id --user 0:0` mounts the repo
-  read-only and maps container writes to host uid 1000.
-- Local images: `archlinux:latest`, `alpine:latest`, `debian:stable`,
-  `fedora:latest`, `opensuse/tumbleweed:latest`, `leap:15.5`. Not local yet:
-  `ubuntu:24.04`, `ubuntu:22.04`, `debian:12`, `rockylinux:10`,
-  `rockylinux:9`, `opensuse/leap:15.6`.
-
-## 3a. Progress update (2026-12-17)
-
-- **WS-1:** complete. Local harness (`test-all.sh`, `distro-test.sh`,
-  `tests/matrix.tsv`, hook/timer installers, `docs/TEST-MATRIX.md`), CP1 fixes,
-  and CP1 approval done.
-- **WS-2:** complete (XD-1 through XD-10). Container evidence recorded in
-  `docs/TEST-MATRIX.md`: Fedora dnf5, Alpine apk, and the old-runtime guard on
-  Ubuntu 22.04. SELinux-enforcing and COSMIC/Wayland checks remain documented
-  skips because they need real VMs.
-- **WS-3:** complete. Score model, cached ownership checks, Exec/TryExec
-  evidence, exact/derived separation, ambiguity and raw-icon guards,
-  `NoDisplay` handling, and AppImage integration. Rust game collision test is
-  green.
-- **WS-4:** complete through user review. Checkbox multi-select, inline paths
-  under each entry, no separate path pane, no path checkboxes, no Preview, no
-  Restore all, no hidden-entry count. Unrecoverable entries keep a disabled
-  checkbox and an explicit reason.
-- **Gate:** `660 passed, 1 skipped`; ruff, pyflakes, mypy, compileall pass.
-  Latest summary: `dist/test-runs/20261217T223118Z/summary.txt`.
-- **CP2 review fixes (2026-12-18):** restore plan resolved on the main thread
-  and missing entries restore nothing; trash symlink-component guard and
-  invoking-uid mount trash; dnf `Removing` prose ignored and NEVRA normalized;
-  runtime-guard dialog runs a main loop; pacman cache protection and invoking
-  home under sudo; select-all honors the search filter; checked keys kept only
-  for visible selectable entries; raw owned icons matched by exact name only;
-  AppImage ambiguity suppresses theme-name fallback; restore records grouped
-  per entry; PM cache keyed on binary availability.
-- **Gate after CP2 fixes:** `674 passed, 1 skipped`; ruff, pyflakes, mypy,
-  compileall pass. Summary: `dist/test-runs/20261218T165840Z/summary.txt`.
-- **WS-5 (2026-12-18):** regression expansion done. `tests/test_ws5_fixtures.py`
-  adds 18 os-release rows and apt/dpkg, dnf4/dnf5, zypper, apk, rpm output
-  fixtures, localized output proving `LC_ALL=C`, and trash restore-parent
-  guards. Fixtures drove parser fixes in `pkgman.py` (dnf autoremove summary
-  rows, NEVRA normalization, per-front errors, 6-column zypper table) and a
-  restore guard fix in `trash.py` (direct children of allowed system roots).
-  Python 3.10/3.11: `debian:12` (3.11.2) and `ubuntu:22.04` (3.10.12) each ran
-  `435 passed, 260 skipped`; the skips are GUI tests below the GTK/libadwaita
-  floor plus `RELEASE_TAG`. `scripts/distro-dummy-test.sh` now performs the
-  destructive dummy purge on every native row. `package_purger.runtime_guard`
-  moved out of the GUI package so tests can check the floor without importing
-  the GUI.
-- **WS-5 matrix (2026-12-18):** official run
-  `dist/test-runs/20261218T181438Z-ws5-official/distro/distro-summary.txt`:
-  all six T1 rows PASS with dummy purge, `rocky-10` PASS (non-GUI subset because
-  Rocky 10 has no Xvfb/Xorg), `pop-24.04` PASS, and the AppImage rows
-  `SKIPPED: AppImage artifact not built` until Phase 6.
-- **Gate after WS-5:** `694 passed, 1 skipped`; ruff, pyflakes, mypy,
-  compileall pass. Summary: `dist/test-runs/20261218T181440Z/summary.txt`.
-- **CP3 (2026-12-19):** approved. Host gate rerun: `694 passed, 1 skipped`;
-  ruff, pyflakes, mypy, compileall pass (`dist/test-runs/20261219T173533Z/summary.txt`).
-  Full matrix rerun: six T1 rows and `rocky-10`/`pop-24.04` PASS with source
-  tests and dummy purge; four AppImage rows SKIPPED until Phase 6 builds the
-  artifact (`dist/test-runs/20261219T173752Z/summary.txt`). Test GUI import
-  guards narrowed to `(Exception, SystemExit)` and `docs/TEST-MATRIX.md`
-  staged-check order aligned with the harness before approval.
-- **Next:** v1.0.2 released (2026-12-19). No later release plan started.
+Audit covered: `package_purger/*.py`, `package_purger/gui/**`,
+`pyproject.toml`, `MANIFEST.in`, `scripts/set-version.sh`,
+`scripts/ready-to-ship.sh`, `docs/release-checklist.md`, AppStream metadata,
+and the test suite. Findings are in Section 7.
 
 ## 4. Decision log
 
+All decisions accepted on 2026-12-21.
+
 | ID | Decision | Status |
 | --- | --- | --- |
-| D1 | Native artifacts keep system GTK/libadwaita dependencies. Do not bundle the runtime. | Accepted |
-| D2 | The AppImage is the compatibility path for distros below the GTK4/libadwaita floor. | Accepted |
-| D3 | Native support targets the latest stable release of each distro family, with older releases documented as AppImage-only. | Accepted; T1 matrix confirmed (2026-12-18) |
-| D4 | Testing automation stays local on this machine unless the maintainer asks for CI. | Accepted |
-| D5 | Recovery entry deletion is removed from scope. The journal is not rewritten by this feature. | Accepted (user request) |
-| D6 | Recovery filtering is a UI concern. Empty and unrecoverable entries are hidden, not deleted from the journal. | Accepted |
-| D7 | Recovery entry selection uses checkbox multi-select, matching Installed, Leftovers, and AppImages. | Accepted |
-| D8 | Icon matching must prefer no icon over an incorrect icon. | Accepted |
-| D9 | Recovery paths render inline under each entry; the entry checkbox is the only selection control. No separate path pane or path checkboxes. | Accepted (user request) |
-| D10 | Recovery `Preview` is removed as redundant with the dry-run output of the restore flow. | Accepted (user request) |
-| D11 | Hidden-entry counts are not shown in the Recovery status line. | Accepted (user request) |
+| D1 | Localization uses stdlib `gettext` only. No new runtime dependency. | Accepted |
+| D2 | Catalogs live inside the Python package at `package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo`, so native packages, AppImage, pip, and source checkouts all find them without packaging path changes. | Accepted |
+| D3 | `Auto (System)` is the default language and resolves from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` in that order, falling back to English. | Accepted |
+| D4 | Log lines, journal records, and `--json` output are not translated. | Accepted |
+| D5 | Settings option-row action buttons keep short text labels and use compact styling (smaller height and padding, flat where it fits). The Settings sidebar subtabs and the main tab bar are not changed. Per-group `Reset group` rows are removed; the global `Reset all settings` button stays in Diagnostics. | Accepted (user choice) |
+| D6 | The update check uses the GitHub REST API `releases/latest` over HTTPS with stdlib `urllib`. No token, no telemetry beyond the request. | Accepted |
+| D7 | Update downloads are never installed without explicit user confirmation. | Accepted |
+| D8 | SHA-256 verification against release `SHA256SUMS` is mandatory before any install action. Missing `SHA256SUMS` disables in-app install and shows the manual link. | Accepted |
+| D9 | GPG verification is attempted when `gpg` is available and the maintainer key fingerprint `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951` is present in the user's keyring. Keys are never auto-imported. The UI reports which check ran. | Accepted |
+| D10 | Native package updates do not overwrite package-manager-owned files. The app downloads to a user cache, verifies, and shows the exact package-manager command. In-app privileged install is P2. | Accepted |
+| D11 | AppImage updates self-replace via download to the same directory, verify, `chmod 0755`, atomic `os.replace`, then offer restart. | Accepted |
+| D12 | Update check runs at most once per 24 h unless the user clicks `Check for updates`. Failures are silent in the background. | Accepted |
+| D13 | Import-time home directory resolution is removed in favor of lazy `paths.invoking_home()` and XDG-aware helpers. | Accepted |
+| D14 | Version target is `1.0.3` (patch). Maintainer decision even though the release adds user-visible features. | Accepted (user choice) |
+| D15 | 1.0.3 ships the gettext pipeline, `Auto (System)` detection, and the English source only. No translated catalog ships in 1.0.3; reviewed catalogs can be added later without code changes. | Accepted (user choice) |
+| D16 | A language change applies after restart. The UI saves the setting and shows a persistent notice with a `Restart now` action. Live rebuild of all tabs is P2. | Accepted (user choice) |
 
 ### Open questions
 
 | ID | Question | Recommendation | Resolution |
 | --- | --- | --- | --- |
-| Q1 | Ship as `1.0.2` or `1.1.0`? | `1.0.2` if Recovery changes are treated as fixes; `1.1.0` if the new selection UX and test harness count as minor features. | Resolved: `1.0.2`. |
-| Q2 | Is Alpine a supported native target? | Keep it only if the Alpine image provides GTK4 >= 4.10 and libadwaita >= 1.5. Otherwise document AppImage-only or drop it honestly. | Resolved: native T1. `alpine:latest` provides `gtk4.0` 4.22.4, `libadwaita` 1.9.2, `py3-gobject3` 3.56.3. |
-| Q3 | Are real VMs available for GUI checks? | Use containers for logic and one VM each for Fedora, Debian, and openSUSE final GUI validation if possible. | Resolved (1.0.2): no real VMs available; container source runs cover logic, and SELinux-enforcing / COSMIC/Wayland GUI smoke stay documented skips. |
-| Q4 | How much RHEL/Rocky/Pop!_OS support is promised? | Treat Rocky as the RHEL-compatible test stand-in. Treat Pop!_OS 24.04 as native, 22.04 as AppImage. Record substitutions honestly. | Resolved (1.0.2): Rocky 10/9 containers are RHEL-compatible stand-ins; Pop!_OS uses Ubuntu library proxies. No native Pop!_OS/COSMIC claim without a real VM. |
-| Q5 | Keep a separate `Restore all` action? | Remove it. `Select all` + `Restore` is equivalent and simpler. | Resolved: removed in WS-4. |
+| Q1 | Ship as `1.1.0` or `1.0.3`? | `1.1.0`: new language setting and update feature are minor features. | Resolved: `1.0.3` (user choice). |
+| Q2 | Which languages ship in 1.0.3? | Ship the pipeline, `Auto`, and English source. Add only catalogs that receive review (maintainer or community). Candidate set for later: `de`, `es`, `fr`, `pt_BR`, `ru`, `zh_CN`. Do not ship unreviewed machine translations as complete languages. | Resolved: pipeline + English only in 1.0.3. |
+| Q3 | Does a language change apply live or after restart? | Restart with a `Restart now` action. Live rebuild of all tabs is P2 because tab state, worker threads, and MTP callbacks live on the window. | Resolved: restart with `Restart now`. |
+| Q4 | Is the automatic update check on by default? | On, once per 24 h, with a `Check for updates automatically` switch and a documented privacy note. No request carries user data beyond the standard HTTP request. | Resolved: on, once per 24 h. |
+| Q5 | Should native package updates run in-app? | Command + `Copy command` + `Open folder`. In-app install through `privilege.privileged()` is P2. AppImage self-replace is P1. | Resolved: command-first. |
+| Q6 | Settings button design: which buttons and what style? | The oversized buttons are the action buttons inside Settings option rows, not the sidebar subtabs or tab bar. Keep short text labels with compact styling. Remove per-group reset rows; keep the global reset in Diagnostics. | Resolved: compact text labels on option-row actions; remove per-group reset. |
+| Q7 | Is `gpg` required for update verification? | No. Checksum is mandatory; signature is verified when possible and reported honestly. | Resolved: SHA-256 mandatory, GPG when available. |
+| Q8 | Catalog location inside the package or `/usr/share/locale`? | Inside the package (D2): one path works for all formats and avoids per-packaging locale file lists. | Resolved: inside the package. |
 
 ## 5. Priority definitions
 
-- **P0 - Blocker:** correctness, safety, or release-blocking test infrastructure.
+- **P0 - Blocker:** correctness, safety, or release-blocking infrastructure.
   Must be complete before the release build.
-- **P1 - Required:** user-visible fix or validation required for the release
+- **P1 - Required:** user-visible feature or fix required for the release
   claims. Can slip only with an explicit documented limitation.
-- **P2 - Optional:** polish, extra distro coverage, or arm64 when hardware exists.
-  Never blocks the release, but skipped work must be reported.
+- **P2 - Optional:** polish, extra coverage, or follow-up refactors. Never
+  blocks the release, but skipped work must be reported.
 
-## 6. Distro test matrix
+## 6. Workstream overview
 
-Runtime floor for **native** packages: Python >= 3.10, GTK4 >= 4.10,
-libadwaita >= 1.5, PyGObject, gobject-introspection. The AppImage bundles its own
-runtime.
+| WS | Title | Priority | Main files |
+| --- | --- | --- | --- |
+| WS-1 | Localization and Auto language | P1 | `package_purger/i18n.py` (new), `text.py`, `cli.py`, `gui/**`, `config.py`, `pyproject.toml`, `MANIFEST.in`, `scripts/` |
+| WS-2 | Settings button redesign | P1 | `gui/tabs/settings.py`, `gui/themes.py`, `gui/tabs/uninstall.py`, `gui/widgets/` |
+| WS-3 | GitHub Releases update flow | P1 | `package_purger/update_check.py` (new), `install_method.py`, `cli.py`, `gui/tabs/settings.py`, `gui/_legacy.py`, `config.py` |
+| WS-4 | Audit fixes | P0/P1/P2 | Section 7 files |
+| WS-5 | Regression tests and gates | P0 | `tests/**`, `scripts/test-all.sh` |
+| WS-6 | Artifacts, docs, release | P0 | `scripts/**`, `docs/**`, `CHANGELOG.md`, `README.md`, packaging |
 
-| Tier | Target | Environment | Package path | Required checks |
-| --- | --- | --- | --- | --- |
-| T1 | Arch Linux | `archlinux:latest` | `pacman -U` | install, GUI Xvfb smoke, CLI help, dry-run scan |
-| T1 | Debian stable | `debian:stable` | `apt install ./…deb` | install, GUI smoke, CLI, purge dummy package |
-| T1 | Ubuntu 24.04 LTS | `ubuntu:24.04` | `apt install ./…deb` | install, GUI smoke, CLI, purge dummy package |
-| T1 | Fedora latest | `fedora:latest` | `dnf install ./…rpm` | install, GUI smoke, CLI, purge dummy package |
-| T1 | openSUSE Tumbleweed | `opensuse/tumbleweed:latest` | `zypper install ./…rpm` | install, GUI smoke, CLI, purge dummy package |
-| T1 | Alpine latest | `alpine:latest` | `apk add --allow-untrusted ./…apk` | install, GUI smoke, CLI, purge dummy package, **only if GUI runtime exists** |
-| T1e | Rocky Linux 10 / RHEL 10 compatible | `rockylinux:10` | Fedora noarch RPM if runtime meets floor | install, GUI smoke, CLI, SELinux check |
-| T1e | Rocky Linux 9 / RHEL 9 compatible | `rockylinux:9` | AppImage | AppImage smoke, CLI |
-| T1e | Pop!_OS 24.04 | Real VM, or `ubuntu:24.04` as a library proxy | Debian `.deb` | install, GUI smoke on COSMIC/Wayland in VM |
-| T2 | Debian 12 | `debian:12` | AppImage | AppImage smoke |
-| T2 | Ubuntu 22.04 | `ubuntu:22.04` | AppImage | AppImage smoke |
-| T2 | openSUSE Leap 15.6 | `opensuse/leap:15.6` if available | AppImage | AppImage smoke |
-| T2 | Pop!_OS 22.04 | Real VM, or `ubuntu:22.04` as a library proxy | AppImage | AppImage smoke |
+## 7. Audit findings
 
-Notes:
+Each finding has an ID, evidence, impact, fix, and test. Priorities follow
+Section 5.
 
-- RHEL has no free official container image. Rocky Linux is the compatible
-  stand-in. Record the substitution in the matrix output.
-- There is no official Pop!_OS container image. Ubuntu is a library/package
-  proxy only. COSMIC and Wayland behavior needs a real VM.
-- Every row must be marked `PASS`, `FAIL`, or `SKIPPED` with a reason. Missing
-  image or missing tool is `SKIPPED`, never `PASS`.
+### Correctness and safety
 
-## 7. Workstreams
+| ID | Priority | Finding | Evidence | Fix | Test |
+| --- | --- | --- | --- | --- | --- |
+| AUD-1 | P1 | `appimage.py` captures `HOME = Path.home()` at import time and builds `APPIMAGE_SEARCH_ROOTS` from it. Under `sudo` this resolves to `/root`, so user AppImages are not found and `_allowed_appimage_path()` rejects valid user paths. `XDG_DATA_HOME` and `~/.local/bin` are handled inconsistently. | `package_purger/appimage.py:15`, `appimage.py:17-25`, `appimage.py:246` | Resolve roots lazily from `paths.invoking_home()` plus XDG dirs. Keep a function `search_roots()` and update callers. Do not cache at import. | Test with simulated `SUDO_UID`/`HOME`: roots point at invoking home; `_allowed_appimage_path` accepts invoking user path; purge/restore path test. |
+| AUD-2 | P1 | `paths.is_user_root()` uses `Path.home()`. Under `sudo` a real user path is not recognized as a user root. | `package_purger/paths.py:365` | Use `invoking_home()` with `resolve()`. | Unit test with patched `HOME` and `SUDO_UID`. |
+| AUD-3 | P1 | Flatpak data cleanup uses `Path.home() / ".var" / "app" / app_id`. Under `sudo` it checks `/root/.var` and skips the invoking user's data. | `package_purger/operations.py:74` | Use `paths.invoking_home()` or a shared helper for the Flatpak data root. | Test with simulated invoking uid/home: leftover data is found and trashed. |
+| AUD-4 | P1 | Dead-desktop scan roots and `.var` leftover scan use `Path.home()`, same sudo problem. | `package_purger/scanner.py:124`, `scanner.py:180`, `scanner.py:336` | Use `paths.invoking_home()` and `XDG_DATA_HOME` consistently. | Scanner tests with patched home; existing dead-desktop tests stay green. |
+| AUD-5 | P2 | Journal, log dir, and trash fallbacks use `Path.home()` when XDG variables are unset. Under `sudo` these can land under `/root`. | `package_purger/journal.py:25`, `package_purger/log_setup.py:39`, `package_purger/trash.py:66` | Fall back to `paths.invoking_home()`; keep XDG first. | Path tests for unset XDG plus `SUDO_UID`. |
+| AUD-6 | P2 | CLI has no `--version` flag. `docs/release-checklist.md` step 4 tells the releaser to smoke-test `--version`, which currently exits with a usage error. | `package_purger/cli.py:753-756`, `docs/release-checklist.md:4` | Add `--version` printing `Package Purger <version>` from `package_purger.__version__`. Also required by WS-3. | `tests/test_cli_version.py`: `--version` exits 0, prints version, no command required. |
+| AUD-7 | P2 | Subprocess calls without timeout can hang the GUI indefinitely (Flatpak queries, cache refresh at startup, Flatpak uninstall). | `package_purger/flatpak.py:38`, `flatpak.py:98`, `flatpak.py:123`, `package_purger/operations.py:47`, `operations.py:66`, `package_purger/icons.py:270`, `icons.py:278`, `icons.py:286` | Add bounded timeouts (for example 10 s queries, 120 s uninstall, 15 s cache refresh) and treat timeout as failure with the existing error paths. | Tests with a fake subprocess that sleeps or raises `TimeoutExpired`; GUI scan completes. |
+| AUD-8 | P2 | Deprecated GTK `StyleContext` API produces 3 warnings in the test run and will be removed in a future GTK. | `package_purger/gui/tabs/settings.py:54`, `tests/test_settings_implementation.py:164` | Replace widget-level `get_style_context().add_provider()` with a display-level provider or app CSS class loaded in `themes.py`. Update the test to inspect CSS classes instead of `get_border()`. | Test run has zero deprecation warnings; sidebar border test still passes. |
+| AUD-9 | P2 | `runtime_guard.py` has a silent `except Exception: pass` around dialog destroy. Minor, but violates the project's logging pattern. | `package_purger/runtime_guard.py:137-140` | Log at debug like other GUI guards. | Optional; covered by existing runtime guard tests. |
 
-### WS-1: Local test automation (P0)
+### Localization blockers
 
-**Goal:** one entry point for tests, with triggers that do not depend on the
-developer remembering commands.
+| ID | Priority | Finding | Evidence | Fix | Test |
+| --- | --- | --- | --- | --- | --- |
+| AUD-10 | P1 | Dead gettext scaffolding: `_legacy.py` imports gettext, binds domain `package-purger` to a nonexistent `package_purger/locale` directory, sets `_`, and never uses `_`. No `.po`/`.mo` files exist; no build script compiles them; `MANIFEST.in` and `pyproject.toml` package-data exclude locale files. | `package_purger/gui/_legacy.py:508-523`, `pyproject.toml` package-data, `MANIFEST.in` | Replace with `package_purger/i18n.py` (WS-1). Remove the dead block. Add catalog paths to packaging. | `tests/test_i18n.py`; build audit checks `.mo` presence in artifacts. |
+| AUD-11 | P1 | About 1,520 string literals with spaces exist in `package_purger/`, including GUI labels, dialogs, toasts, CLI help, and errors. None are wrapped for translation. F-strings embed counts and sentences, which fixes English word order. | AST count: `gui/tabs/settings.py` 218, `cli.py` 195, `gui/tabs/purge.py` 92, `snapshots.py` 87, `gui/tabs/recovery.py` 75, `self_uninstall.py` 74, `pkgman.py` 69, `operations.py` 65, `gui/_legacy.py` 62, total 1,520 (includes log/help text) | WS-1 wraps user-visible strings and converts sentence f-strings to named placeholders. | Extraction check; `test_i18n` coverage; lint test for unwrapped user-visible literals with an explicit allowlist. |
+| AUD-12 | P2 | `text.py` pluralization is English-only and count helpers build sentences with f-strings. `count_parenthesized` is unused dead code. `_IRREGULARS` has an odd `entr(y/ies)` key. | `package_purger/text.py:40-75` | Use `ngettext`-based helpers with named placeholders; delete unused helper and odd key. | Plural tests with a catalog that has 1/2/5 plural forms (for example a fake Slavic catalog). |
+| AUD-13 | P2 | AppStream metainfo release date is `2026-12-05`, but `CHANGELOG.md` and `docs/RELEASE-1.0.2.md` say the release was `2026-12-19`. `set-version.sh` stamps the date at stamp time, not release time. | `package_purger/data/com.packagepurger.Gui.metainfo.xml:68`, `CHANGELOG.md:6`, `docs/RELEASE-1.0.2.md:3` | Release step updates the metainfo date to the actual release date and adds a short `<description>` for the release. Add a checklist item and a test that the top release entry matches `CHANGELOG.md`. | `tests/test_packaging_metadata.py` extension. |
+
+### Performance, design, maintainability
+
+| ID | Priority | Finding | Evidence | Fix | Test |
+| --- | --- | --- | --- | --- | --- |
+| AUD-14 | P2 | AppImage scan walks `$HOME` and every second-level directory and opens every executable file to read 16 bytes. Big homes (`node_modules`, `.venv`, `.cache`) make the AppImages tab and scans slow. | `package_purger/appimage.py:211-237`, `appimage.py:38-57` | Skip hidden directories except known ones, skip heavy cache/build directories, or limit second-level scan to known AppImage folders. Keep explicit paths working. | Timing/scan test with a synthetic deep tree; hidden cache dirs are not scanned. |
+| AUD-15 | P1 (WS-2) | Settings row action buttons are oversized: row-suffix buttons are about 48 px tall and dominate rows; `Reset group` is a full row with a large button repeated for every group; the `Config path` row has two large buttons side by side. | Screenshots `/tmp/opencode/shot/settings-appearance.png` and `settings-diagnostics.png`; code `gui/tabs/settings.py:805-996`, `settings.py:1520-1526` | WS-2 redesign. | Screenshot review at CP2 plus widget tests. |
+| AUD-16 | P2 | `_filter_settings` hardcodes a tuple of 10 subtab names. Adding or renaming a subtab silently breaks search filtering. Search with no matches leaves the content area blank with no message. | `package_purger/gui/tabs/settings.py:462-473`, `settings.py:452-486` | Iterate visible stack pages instead of the hardcoded tuple. Show a `No settings match` placeholder when no page matches. | Tests: new subtab is searchable; no-match query shows placeholder. |
+| AUD-17 | P2 | `_legacy.py` is 1,953 lines and the extracted tabs are bound back into its globals with `rebind()` (`types.FunctionType` with legacy globals). This makes module state duplicated, hides code from mypy, and keeps import-time coupling. | `package_purger/gui/_legacy.py:1-1953`, `package_purger/gui/_compat.py:11-29`, imports at `_legacy.py:44-506` | Follow-up refactor: move shared window helpers into explicit mixins or modules with passed dependencies; remove `rebind`. Split per tab. Not a 1.0.3 blocker; track as P2. | Existing GUI tests; mypy over extracted modules. |
+
+## 8. Workstreams
+
+### WS-1: Localization and Auto language (P1)
+
+**Goal:** every user-visible GUI and CLI string can be translated. The
+default language setting `Auto (System)` follows the user's locale
+environment and falls back to English.
+
+**New module `package_purger/i18n.py`**
+
+- `DOMAIN = "package-purger"`.
+- `locale_dir()` resolves the bundled catalog directory relative to the
+  package. An environment override `PACKAGE_PURGER_LOCALE_DIR` exists for
+  tests.
+- `available_languages() -> list[Language]` scans `locale/*/LC_MESSAGES`
+  for compiled `.mo` files and returns language codes with endonym display
+  names from a static table. English is always present as the source
+  language.
+- `detect_system_language(env=None) -> str`:
+  - Read `LANGUAGE` (colon-separated priority list), then `LC_ALL`,
+    `LC_MESSAGES`, `LANG`.
+  - Strip encoding and modifier (`de_DE.UTF-8` -> `de_DE`, `sr_RS@latin` ->
+    `sr_RS`).
+  - Match exact catalog code, then language prefix (`pt_BR` -> `pt`, `de_AT`
+    -> `de`).
+  - `C`, `POSIX`, empty, and unknown values fall back to `en`.
+  - `env=None` uses `os.environ`.
+- `init(language: str | None = None) -> str`: resolve setting
+  (`"auto"` -> `detect_system_language()`), load `gettext.translation` with
+  `fallback=True`, install `_`, `ngettext`, `pgettext` helpers, and return
+  the effective language code. Never raises.
+- `gettext` helpers exported: `_(msg)`, `ngettext(singular, plural, n)`,
+  `N_(msg)` for deferred strings.
+- Do not call `locale.setlocale(LC_ALL, "")`. Package-manager parsing must
+  stay on the forced C locale in `pkgman.run()`.
+
+**String rules**
+
+- Wrap user-visible strings in `_()` at render time, not at module import
+  time, so a language set after import still applies. Module-level constants
+  that hold text use `N_()` and are translated where displayed.
+- Use named placeholders: `_("Delete %(packages)s and %(leftovers)s?")`,
+  never f-strings or positional `%s` in translated sentences.
+- Keep Pango markup out of translatable strings where possible. Where markup
+  is required (`&amp;`), translate the text only and build markup in code.
+- Logs, journal entries, exception messages, and `--json` payloads stay
+  English. Tests assert that log lines and journal records do not change with
+  the language.
+- CLI: call `i18n.init()` before `build_parser()` and wrap `description`,
+  `help`, and user-facing errors. Command names and flags stay English.
+- GUI: wrap labels, subtitles, tooltips, dialog titles/buttons, toasts,
+  banners, notifications, empty states, and status lines. Reuse `text.py`
+  helpers after rewriting them on `ngettext`.
+- `text.py`: rewrite `count`, `found_line`, `purge_summary`,
+  `scan_cancelled` on `ngettext` with named placeholders. Remove
+  `count_parenthesized` and the `entr(y/ies)` key (AUD-12).
+
+**Language setting**
+
+- New key `language` in `DEFAULT_GUI_SETTINGS`, default `"auto"`.
+- Settings -> Appearance -> Language group with `Adw.ComboRow`:
+  - first entry `Auto (System)`,
+  - then each available language by endonym (`Deutsch`, `Español`, ...),
+  - English (`English`) always listed.
+  - In 1.0.3 only `Auto (System)` and `English` are listed because no
+    translated catalog ships (D15). The list grows automatically when a
+    catalog is added to `package_purger/locale/`.
+- Changing the setting saves `language` and shows a persistent toast or
+  banner: `Language changed. Restart to apply.` with a `Restart now` button
+  that spawns a new instance and quits (D16; live rebuild is P2).
+- CLI: respect the same environment detection through `i18n.init()`.
+  `PACKAGE_PURGER_LANG` overrides for tests and debugging; document it.
+- For RTL languages: GTK widget direction must be set from the resolved
+  language (`Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)`) when
+  an RTL catalog is added. RTL layout verification is P2 and documented.
+
+**Catalog layout and scripts**
+
+- Source catalogs: `po/<lang>.po`; template `po/package-purger.pot`.
+- Compiled catalogs: `package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo`.
+  `.mo` files are build outputs; decide in Phase 0 whether they are committed
+  (needed for source checkouts and pip) or compiled by `scripts/compile-locales.sh`
+  in every build path. Recommendation: commit `.mo` for pip/source users and
+  recompile in `ready-to-ship.sh` and `build-appimage.sh`; add a freshness
+  check.
+- `scripts/update-pot.sh`: extract strings (`xgettext` or a small Python
+  extractor for `_()`, `ngettext()`, `N_()`) into the POT; `--check` mode
+  fails when the POT is stale.
+- `scripts/compile-locales.sh`: run `msgfmt --check --statistics` for every
+  `.po`; fail on errors.
+- `pyproject.toml`: add `"locale/*/LC_MESSAGES/*.mo"` to package-data.
+  `MANIFEST.in`: include `po/*.po`, `po/*.pot`, and the compiled locale tree.
+- Packaging: because catalogs are inside `package_purger/`, existing package
+  recipes pick them up through the Python package. Verify in each artifact
+  with an audit check that at least one `.mo` exists.
+
+**Tests (`tests/test_i18n.py` and additions)**
+
+- Auto detection matrix: `LANG=de_DE.UTF-8`, `LANG=pt_BR.UTF-8`,
+  `LANGUAGE=fr:de`, `LC_ALL=C`, `LANG=POSIX`, empty env, unknown locale.
+- Explicit setting overrides env; `auto` ignores a stale explicit value.
+- Missing `.mo` falls back to English without error.
+- Fake catalog test: build a temporary `.mo` in a test (or ship a test
+  catalog under `tests/fixtures/locale`) with a different word order and
+  plural forms; assert `_()`, `ngettext()`, and `text.count()` use it.
+- `text.py` helpers: singular/plural in English and in a fake multi-form
+  catalog; named placeholder order.
+- Language setting: default `"auto"`, saved, listed options start with
+  `Auto (System)`, English is always listed, and any available catalog adds
+  its endonym.
+- Log/journal stability: a log line and journal entry are identical for
+  `en` and a fake translation.
+- String extraction lint: AST scan of GUI/CLI modules reports user-visible
+  string literals not wrapped in `_()`/`N_()` (explicit allowlist for logs,
+  CSS, icon names, paths, test ids). Start with an allowlist and burn it
+  down during WS-1; gate fails on new unwrapped user-visible strings.
+- Catalog compile check in the gate: `scripts/compile-locales.sh` passes.
+
+**Acceptance**
+
+- With a `de` catalog installed (test fixture in 1.0.3; a future reviewed
+  catalog later), `LANG=de_DE.UTF-8` shows translated GUI and CLI text;
+  untranslated strings fall back to English.
+- With no catalogs (1.0.3 default), `Auto (System)` resolves to English and
+  the UI works with no traceback.
+- `Auto (System)` is default; explicit language overrides env.
+- No traceback when catalogs or `gettext` data are missing.
+- Logs and journal stay English.
+- All user-visible strings are extracted; `--check` and compile scripts pass.
+- Existing 694 tests stay green.
+
+### WS-2: Settings option-row button redesign (P1)
+
+**Goal:** the action buttons inside Settings option rows stop dominating
+rows. They keep short text labels and use compact styling consistent with the
+rest of the app. This workstream does not change the Settings sidebar
+subtabs, the search entry, or the main tab bar.
+
+**Scope**
+
+- In scope: buttons that sit inside Settings option rows (`Adw.ActionRow`
+  suffix buttons) and the per-group reset rows.
+- Out of scope: Settings sidebar subtabs, main tab bar, search entry,
+  dialog buttons, Ko-fi image button.
+
+**Evidence**
+
+- `/tmp/opencode/shot/settings-appearance.png`: the `Reset group` row holds a
+  large `Reset` button about 48 px tall.
+- `/tmp/opencode/shot/settings-diagnostics.png`: nine large boxed buttons
+  (`Open`, `Reset`, `Copy`, `Export`, `Import`, `Open folder`, `Copy path`)
+  fill the right side of every row. Row height is driven by the button.
+
+**Design**
+
+1. **Remove per-group reset rows.**
+   - Delete the `Reset group` `Adw.ActionRow` and the per-group reset
+     button created by `_add_settings_group_reset()` (`settings.py:1520`).
+   - Remove the per-group reset wiring and the `_reset_settings_group`
+     helper if nothing else uses it.
+   - Keep the global `Reset all settings` button in Diagnostics
+     (`_reset_settings`, `settings.py:970` area) with its confirmation.
+   - Keep the `_add_settings_group_reset` reset key lists only if they are
+     still needed for defaults; otherwise drop them with the rows.
+2. **Compact text buttons for option-row actions.**
+   - Shared helper in `gui/widgets/` (for example
+     `settings_action_button(label, callback, destructive=False)`):
+     a `Gtk.Button(label=label)` with `valign=Gtk.Align.CENTER` and the
+     compact CSS class. Keep the existing labels: `Open`, `Copy`, `Reset`,
+     `Clear…`, `Export`, `Import`, `Open folder`, `Copy path`, `Create`,
+     `Add`. Whether the button is flat is a CP2 screenshot decision.
+   - CSS in `themes.py`: `.compact-action { min-height: 28px; padding: 2px 10px;
+     font-size: 0.9em; }`. Buttons must not grow the row height beyond the
+     normal `Adw.ActionRow` height. Check against compact density mode.
+   - `Config path` row: two compact text buttons (`Open folder`, `Copy path`)
+     that fit on one row.
+   - `Clear journal…` and `Reset all settings…` keep destructive styling
+     and their confirmation dialogs.
+   - `Add` in the protected-path entry row stays a compact text button.
+   - Tooltips remain where a label is short or ambiguous; accessible names
+     come from the button label.
+3. **Consistency.**
+   - Use the same helper for every option-row button in all Settings pages.
+   - Align the About `Uninstall…` button with the same compact sizing;
+     keep its text label and confirmation.
+   - Ko-fi image button stays unchanged.
+4. **Accessibility.**
+   - Text labels stay visible; no icon-only controls are introduced.
+   - Keyboard focus order stays row order; no action becomes hover-only.
+   - Destructive actions keep confirmation dialogs.
 
 **Deliverables**
 
-- `scripts/test-all.sh`
-- `scripts/distro-test.sh`
-- `tests/matrix.tsv`
-- `scripts/install-git-hooks.sh`
-- `scripts/systemd/package-purger-test.service`
-- `scripts/systemd/package-purger-test.timer`
-- `docs/TEST-MATRIX.md`
-
-**`test-all.sh` interface**
-
-```bash
-./scripts/test-all.sh --fast      # host: pytest, ruff, pyflakes, mypy, compileall
-./scripts/test-all.sh --distro    # container matrix
-./scripts/test-all.sh --full      # fast + distro + GUI Xvfb + artifact install
-./scripts/test-all.sh --only arch,fedora --jobs 3
-```
-
-Behavior:
-
-- Write logs to `dist/test-runs/<UTC timestamp>/`.
-- Write `summary.txt` with one line per check: `PASS`, `FAIL`, or `SKIPPED`.
-- Exit `0` only when all required checks pass.
-- Exit nonzero if a required distro is skipped.
-- Send `notify-send` on completion when available.
-- Never mount the host repository writable into a destructive test container.
-
-**`distro-test.sh` design**
-
-- Read `tests/matrix.tsv` with columns:
-  `id`, `image`, `kind`, `tier`, `notes`.
-- Run Podman rootless with `--rm`, `--userns=keep-id`, read-only repo mount,
-  and a writable per-run temp directory.
-- Install the matching runtime and test tools inside the container.
-- Resolve exact distro package names during implementation and record them in
-  `docs/TEST-MATRIX.md`.
-- Run containers in parallel with a bounded job count.
-- Cache image pulls and package downloads where practical.
-- For destructive checks, install a harmless dummy package, create known
-  config/data files, run the purge workflow, verify removal and recovery, then
-  discard the container.
-
-**Triggers**
-
-- Pre-commit hook: `test-all.sh --fast`.
-- Pre-push hook: `test-all.sh --distro`.
-- Nightly systemd user timer: `test-all.sh --full`.
-- Optional file watcher while actively editing:
-  `watchexec --exts py,toml,sh,css -- ./scripts/test-all.sh --fast`.
-
-Install hooks with `scripts/install-git-hooks.sh` because `.git/hooks` is not
-version-controlled.
-
-**Acceptance**
-
-- `test-all.sh --fast` passes on the host.
-- `test-all.sh --distro` runs at least Arch, Debian, Fedora, openSUSE, and
-  Alpine, or records an honest `SKIPPED` with reason.
-- Logs and summary survive a failed run.
-- No test can purge a host package.
-
-### WS-2: Cross-distro correctness audit (P0/P1)
-
-**Goal:** fix assumptions that only hold on Arch.
-
-| ID | Priority | Suspect | Evidence | Fix | Tests |
-| --- | --- | --- | --- | --- | --- |
-| XD-1 | P0 | `/usr/lib64` missing from `SYSTEM_ROOTS` | `package_purger/paths.py:9` | Add `/usr/lib64`; evaluate `/usr/libexec`, `/lib64` | Path-root test; Fedora/openSUSE leftover fixture |
-| XD-2 | P0 | Package-manager state dirs not protected | `paths.py:40` protected roots/subtrees | Protect `/var/lib/dnf`, `/var/lib/zypp`, `/var/lib/apt`, `/var/lib/apk`, `/var/cache/dnf`, `/var/cache/zypp`, `/var/cache/apt` | `is_protected()` tests for each dir |
-| XD-3 | P0 | Child commands inherit locale | `pkgman.run()` at `pkgman.py:105` | Force `LC_ALL=C` and `LANG=C` in the child environment only | Parser fixtures with localized output |
-| XD-4 | P1 | dnf5 log and `repoquery` differences | `pkgman.py:353`, `pkgman.py:464` | Detect dnf5; read `/var/log/dnf5.log`; add `dnf repoquery --unneeded` fallback or `dnf autoremove` simulation | Fedora container integration test |
-| XD-5 | P1 | Alpine removed-package history is empty | `pkgman.py:371` returns `[]` for apk | Evaluate `apk audit` or log-based leftovers; document if impossible | Alpine fixture + integration test |
-| XD-6 | P1 | PM detection can claim a manager that is absent | `os_detect.py:435` returns `dnf` for Fedora family even without dnf | Require the binary; fall back to `rpm`, `yum`, or `unknown` with an honest reason | Simulated `PATH` tests |
-| XD-7 | P1 | Privilege and trash paths under sudo | `privilege.py:274`, `trash.py` XDG paths | Test `sudo` env reset; ensure trash lands in the invoking user's trash or a documented system quarantine; test `pkexec`/`doas` fallback | Privilege env tests; trash location test |
-| XD-8 | P1 | Runtime floor is not checked before import | GUI startup | Detect GTK/libadwaita versions; show a clear dialog pointing to the AppImage; no traceback | Version-guard unit test; old-runtime container smoke |
-| XD-9 | P2 | Derivative detection is incomplete | `os_detect.py:97-147` | Add fixtures for RHEL/Rocky/Alma/Pop/Mint/Kali/Raspberry Pi OS/Nobara/Bazzite/CachyOS/Manjaro | os-release table tests |
-| XD-10 | P2 | SELinux and Wayland behavior are untested | RHEL/Rocky/Pop | Run GUI smoke under enforcing SELinux and COSMIC/Wayland where available | Documented VM evidence |
-
-**Acceptance**
-
-- Every P0 item has a failing test first, then a fix.
-- Each P1 item is fixed or explicitly documented as a limitation in the release
-  notes.
-- The full matrix records no unexpected `SKIPPED` for Tier 1.
-
-### WS-3: Icon-detection correctness (P1)
-
-**Goal:** never show a wrong application icon for a package.
-
-**Root cause**
-
-- `package_purger/pkg_icons.py:343` `_is_match()` accepts a desktop entry when
-  its `id`, `stem`, `Icon=`, or `StartupWMClass=` equals the package name.
-- `_name_variants()` also adds prefix-stripped names, for example
-  `python-rust` -> `rust`.
-- Step 3 at `pkg_icons.py:373` adds the bare package name and any raw icon file
-  with that name.
-- `gui/tabs/installed.py:287` calls the resolver with `include_owned=False`, so
-  package-owned desktop files are never consulted on the Installed tab.
-- A game desktop entry or a generic `rust.png`/`rust.svg` can therefore win over
-  the actual Rust language tooling.
-
-**Matching rules**
-
-1. Add a score model instead of a flat match set:
-   - `100`: package-owned `.desktop` file, or exact Flatpak app id.
-   - `90`: desktop id/stem exact and `Exec`/`TryExec` basename matches the
-     package or a known alias.
-   - `80`: `StartupWMClass` exact with executable evidence.
-   - `40`: `Icon=` exact.
-   - `10`: bare theme name or prefix-stripped variant.
-2. Verify ownership on name collisions with `pkgman.other_owner(desktop_path)`,
-   cached. Accept when the owner is the package. Accept a user-owned entry only
-   when `Exec`/`TryExec` matches. Reject when another package owns it.
-3. Parse `Exec` and `TryExec` into real executable names. Handle `env`, absolute
-   paths, and Flatpak `run <app-id>` forms. Reject `Exec=steam ...` for `rust`.
-4. Keep exact and derived name variants separate. Never use derived variants for
-   raw icon lookup.
-5. If two entries match with equal evidence and different icons, return no
-   icon. Prefer no icon over a wrong icon.
-6. Return a raw icon file only when a desktop entry references it or the package
-   owns it.
-7. Skip `NoDisplay=true` entries unless they are package-owned.
-8. Apply the same evidence rules to AppImage desktop integration matching.
+- Updated `gui/tabs/settings.py`, `gui/widgets/` helper, `gui/themes.py`
+  CSS, `gui/tabs/uninstall.py` sizing alignment.
+- Before/after screenshots of Appearance, Safety, Backup & Recovery,
+  Diagnostics, About for the CP2 review (temporary screenshots stay outside
+  the repo unless the maintainer wants them committed).
 
 **Tests**
 
-- Fake Rust game desktop entry (`Icon=rust`, `Exec=steam`, `Categories=Game`)
-  plus package `rust`: game icon is never returned.
-- Package-owned desktop beats a global same-name desktop.
-- `Exec` mismatch is rejected.
-- Ambiguous same-name entries return no bare icon.
-- `firefox`, VS Code, and a Flatpak app id still resolve.
-- A lone `rust.svg` is not returned.
-- Installed-tab path with `include_owned=False` still rejects the game entry.
-- `reset_icon_caches()` clears the ownership cache.
+- `tests/test_settings_buttons.py`:
+  - every Settings option-row action button has the compact CSS class;
+  - no `Reset group` row exists in any Settings page; `_reset_settings_group`
+    is gone or unused;
+  - the global `Reset all settings` button still exists and resets defaults
+    while keeping the MTP password (extend `test_reset_rebuilds_applies_and_keeps_mtp_password`);
+  - option-row buttons keep text labels (`Open`, `Copy`, `Reset`, `Clear…`,
+    `Export`, `Import`, `Create`, `Add`);
+  - `Config path` row has two compact buttons on one row;
+  - every button has a non-empty label or accessible name;
+  - destructive buttons keep confirmation (existing dialog tests).
+- Existing tests that reference `settings_snapshot_button` keep passing.
+- GUI Xvfb smoke passes.
 
 **Acceptance**
 
-- The Rust example returns no icon or the correct language icon, never the game
-  icon.
-- Existing icon tests stay green.
-- Icon smoke runs on each Tier 1 distro.
+- No Settings option row is dominated by a full-height boxed button; row
+  height stays normal.
+- All Settings actions remain reachable, labeled, and keyboard accessible.
+- Per-group reset rows are gone; global reset in Diagnostics still works.
+- CP2 screenshot review approves the result.
+- Existing tests updated and green.
 
-### WS-4: Recovery UX cleanup (P1)
+### WS-3: GitHub Releases update flow (P1)
 
-**Goal:** show only actionable recovery entries and make the tab behave like the
-other list tabs.
+**Goal:** the app can tell the user when a newer GitHub release exists,
+download the right artifact for this install, verify it, and offer a safe
+update path.
 
-Recovery entry deletion is not part of this workstream.
+**Core module `package_purger/update_check.py`** (stdlib only, no GTK)
 
-**UI changes**
+- Constants:
+  - `REPO = "CutTheMike/package-purger"`
+  - `LATEST_URL = "https://api.github.com/repos/CutTheMike/package-purger/releases/latest"`
+  - `MAINTAINER_FPR = "D573AAFE35E8FB9F8C8A204AF205ECAFAF030951"`
+  - `USER_AGENT = f"package-purger/{__version__}"`
+- `fetch_latest_release(*, timeout=8, etag=None, opener=None) -> FetchResult`
+  - `urllib.request` with `Accept: application/vnd.github+json`,
+    `X-GitHub-Api-Version: 2022-11-28`, `User-Agent`, optional
+    `If-None-Match`.
+  - Cap response size (for example 512 KiB).
+  - HTTPS only. Reject redirects to non-HTTPS. `urllib` verifies TLS by
+    default; do not disable.
+  - Map failures to a result type: network error, timeout, HTTP 403/429
+    rate limit (`X-RateLimit-Remaining: 0`), 404, malformed JSON, too large.
+    Never raise to GUI callers.
+  - 304 returns `not_modified` and keeps cached data.
+- `ReleaseInfo` dataclass: `version` (tag without `v`), `tag`, `html_url`,
+  `published_at`, `notes`, `assets` (`name`, `url`, `size`).
+  Ignore drafts. Ignore prereleases unless the running version is a
+  prerelease.
+- `parse_version(text) -> tuple[int, int, int, int, str]` and
+  `is_newer(current, latest) -> bool`:
+  - numeric `X.Y.Z` comparison; prerelease sorts before its release;
+    non-version tags return `False`; local fallback versions compare
+    normally.
+- Cache/state file `$XDG_CACHE_HOME/package-purger/update-check.json` (fallback
+  `~/.cache/...` via `invoking_home()`):
+  - `{last_checked, etag, latest_version, latest_tag, html_url, dismissed_version}`.
+  - Default throttle 24 h. Manual check bypasses throttle. Failures are
+    cached for at most 1 h to avoid hammering a down API.
+- `select_asset(release, method_info, os_info) -> Asset | None`:
+  - AppImage -> `package-purger-gui-<ver>-x86_64.AppImage` (match suffix
+    `-x86_64.AppImage`; never pick another arch).
+  - Debian/Ubuntu `.deb` -> `package-purger-gui_<ver>-1_all.deb`.
+  - RPM: Fedora/RHEL family -> `package-purger-gui-<ver>-1.fedora.noarch.rpm`;
+    openSUSE/SLES -> `package-purger-gui-<ver>-1.suse.noarch.rpm`. Use
+    `os_detect.detect_os()` fields (`id`, `id_like`) to choose.
+  - Arch -> `package-purger-gui-<ver>-1-any.pkg.tar.zst`.
+  - Alpine -> `package-purger-gui-<ver>-r0-noarch.apk`.
+  - pip / source checkout -> `package-purger-gui-<ver>-source.zip` is not
+    installed automatically; return `None` and show the command hint.
+  - Unknown -> `None`; always offer the release page link.
+  - Asset names come from the API; validate with `os.path.basename` and
+    reject path separators or `..`.
+- `verify_download(path, sums_text, asset_name, sig_text=None, gpg_keyring=None) -> VerifyResult`:
+  - SHA-256 computed locally, compared to the `SHA256SUMS` line for the
+    asset. Mismatch or missing entry -> fail, delete the partial file.
+  - Optional GPG: if `gpg` is available and the maintainer key is present in
+    the keyring, verify `SHA256SUMS.sig` against `SHA256SUMS`; report
+    `signature=verified|unavailable|failed`. Signature failure blocks
+    install. Never auto-import keys.
+- `download_asset(asset, dest_dir, *, progress=None, cancel=None, timeout=30)`:
+  - Stream to `<dest>.part` in a `0700` directory under
+    `~/.cache/package-purger/updates/<version>/` or the AppImage's directory
+    for self-replace. Size cap from API metadata plus slack. Atomic rename
+    after verification.
+- `update_plan(method_info, os_info, asset) -> UpdatePlan`:
+  - AppImage: `kind="self_replace"`, target = running AppImage path
+    (`APPIMAGE` env or `sys.argv[0]`); requires writable directory.
+    `install()` verifies, `chmod 0755`, `os.replace`, keeps the old file as
+    `<name>.old` until next successful start (cleanup best effort).
+  - Native: `kind="command"`, `command` list:
+    - Arch: `sudo pacman -U <file>`
+    - Debian: `sudo apt install <file>`
+    - Fedora/RHEL: `sudo dnf install <file>`
+    - openSUSE: `sudo zypper install <file>`
+    - Alpine: `sudo apk add <file>` (note signature/key trust in the UI if
+      apk rejects the key)
+  - pip: `pipx upgrade package-purger` or
+    `pip install --upgrade <source-zip>` hint; source checkout: `git pull`.
+  - No command is executed without explicit user action.
 
-- Entry list: checkbox column, `Gtk.NoSelection`, multi-select.
-- `Select all` toggles to `Deselect selected`, same wording as other tabs.
-- Toolbar:
-  - `Refresh` icon button.
-  - Search entry.
-  - `Select all`.
-  - `Restore` (suggested action, disabled until something is checked).
-- Remove `Restore all`. `Select all` + `Restore` replaces it.
-- Remove `Preview` (redundant with restore dry-run output).
-- Move `Cancel` into the progress row and show it only while restoring.
-- Paths render inline under their entry. No separate path pane and no path
-  checkbox: the entry checkbox is the only selection control.
+**CLI**
 
-**Filtering rules**
+- `package-purger --version` prints `Package Purger <version>` (AUD-6).
+- `package-purger update check [--json] [--force]`:
+  - prints `Up to date (vX.Y.Z).` or `Update available: vX.Y.Z` plus the
+    release URL and the install hint for the detected method;
+  - `--json` returns structured fields (`current`, `latest`, `available`,
+    `url`, `asset`, `method`, `error`);
+  - exit 0 when check succeeded (up to date or update available); exit 1 on
+    check failure. Document exit codes.
+- `package-purger update download [--yes]`: P2, not required for 1.0.3.
 
-- Hide entries with no paths.
-- Hide entries whose paths are all terminal-unrecoverable.
-- Keep entries with at least one `will-restore` or `exists->overwrite` path.
-- Keep `not-in-scope(system)` entries, but label them
-  `System path - enable in Settings`.
-- Terminal states to hide: `protected`, `outside-allowed`, `no-snapshot`,
-  `snapshot-root-unavailable`, `not-in-snapshot`, `trash-missing`,
-  `already-restored`.
-- Partial entries stay visible. Impossible paths are disabled and unchecked.
-- Status line: visible entry count only; hidden entries are not mentioned.
-- Preserve checked entries across refresh with an in-memory key derived from the
-  entry content. No journal schema change.
-- Recompute hidden status on refresh. Do not delete journal entries.
+**GUI**
 
-**Restored tracking without a journal schema change**
+- New settings keys:
+  - `check_updates`: bool, default `True` (Q4).
+  - `update_dismissed_version`: string, default `""`.
+- Settings -> About:
+  - `Updates` group:
+    - row `Check for updates automatically` (switch);
+    - row `Check for updates` with compact button (WS-2 style);
+    - status row: `Up to date` / `Update available: vX.Y.Z` /
+      `Could not check for updates` / `Last checked ...`;
+    - when an update is available: `View release`, `Download update`
+      (per method), `Copy command` for native, `Restart now` after AppImage
+      replace.
+  - Update check runs on a worker thread; UI updates only via
+    `GLib.idle_add`. Never block startup or settings rendering.
+- Startup: after the window is shown, if `check_updates` is on and the cache
+  is stale, run one background check. On update:
+  - show an info banner in the main window: `Package Purger vX.Y.Z is
+    available.` with `View release` and dismiss. Dismiss stores
+    `update_dismissed_version` so it does not return for that version.
+  - background failure is silent (logged at debug/info only).
+- Download/install flow:
+  - confirmation dialog showing version, asset name, size, source URL;
+  - progress row with cancel;
+  - download -> `SHA256SUMS` fetch -> verify -> show `Signature verified` or
+    `Checksum verified (signature not checked)` -> install/self-replace or
+    show command;
+  - any failure leaves no partial file and shows a clear error.
+- Network disclosure: Settings -> About or Diagnostics note that update
+  checks contact `api.github.com` and downloads come from
+  `github.com/CutTheMike/package-purger/releases`. Document in
+  `docs/safety.md`.
 
-- `journal.record_restore()` already appends restore records. Extend it to
-  record per-path results, or append one record per restored path.
-- Recovery builds an index of successful restore records by path and timestamp.
-- A delete entry path is treated as `already-restored` when a successful restore
-  record is newer than the delete record and targets the same path.
-- A later delete of the same path creates a newer delete record, so it is not
-  hidden by the older restore.
+**Tests (`tests/test_update_check.py`, `tests/test_update_gui.py`)**
 
-**Data-model changes**
-
-- `RecoveryEntryItem`: add `selected`, `status`, `recoverable_count`.
-- `RecoveryPathItem`: add an in-memory `entry_key`, `available`, `status`.
-  `entry_key` is derived from entry content and is not persisted to the journal.
-
-**Tests**
-
-- Empty entry is hidden.
-- Trash-missing entry is hidden.
-- Snapshot-root-unavailable entry is hidden.
-- Partial entry shows only possible paths.
-- System-scope entry is shown with the Settings hint.
-- Checkbox selection and `Select all` match Installed/Leftovers behavior.
-- Restore uses only checked entries and checked paths.
-- Path pane follows checked entries.
-- Refresh preserves checked keys.
-- Fully restored entry is hidden. Partially restored entry keeps remaining
-  paths.
-- Existing `test_recovery_gui.py`, `test_recovery_hardening.py`, and
-  `test_journal.py` stay green.
+- Version comparison: newer patch/minor/major, equal, older, prerelease
+  ordering, non-version tags, empty strings.
+- Fetch: mocked `urlopen` for 200, 304, 403 rate limit, 429, 404, timeout,
+  malformed JSON, oversized body, redirect to non-HTTPS (rejected).
+- No real network in tests: patch `urllib.request.urlopen`; optional guard
+  env `PACKAGE_PURGER_NO_NETWORK=1` in tests.
+- Cache throttle: second call within 24 h makes no request; `--force`
+  bypasses; failure cached at most 1 h.
+- Asset selection table per install method and distro family, including
+  unknown method and wrong architecture.
+- Verification: matching hash, mismatched hash, missing entry in
+  `SHA256SUMS`, missing `SHA256SUMS` file, GPG unavailable, GPG present and
+  valid, GPG invalid (blocks), key absent.
+- Path safety: asset names with `..` or `/` rejected; download dir is user
+  owned; partial file removed on failure/cancel.
+- AppImage self-replace: simulated file replace in temp dir; `.old` backup;
+  non-writable dir falls back to manual link.
+- Native commands: exact command lists per distro family.
+- CLI: `--version`; `update check --json` with mocked API; exit codes;
+  no network when `check_updates` is off.
+- GUI: About rows exist and show status; banner appears once per version;
+  dismiss persists; worker uses `GLib.idle_add`; no check when disabled.
+- Settings defaults and config validation for new keys.
 
 **Acceptance**
 
-- No empty or unrecoverable entry is visible.
-- Toolbar has no redundant action.
-- Entry selection uses the same checkbox model as other tabs.
-- No restore runs on unchecked entries.
-- No journal entry is deleted by this feature.
+- A real release newer than the running version is detected against the
+  live GitHub API in a manual smoke (not in the automated suite).
+- No automatic network call when `check_updates` is off.
+- Checksum mismatch or missing `SHA256SUMS` blocks install.
+- AppImage update replaces the file atomically and offers restart.
+- Native install path shows the correct command for each distro family.
+- No partial files remain after cancel or failure.
+- Privacy and network behavior documented.
 
-### WS-5: Regression-test expansion (P0/P1)
+### WS-4: Audit fixes (P0/P1/P2)
 
-Add tests before or with each fix.
+Implement AUD-1 through AUD-17 from Section 7. P0/P1 items must land with
+failing-then-passing tests. P2 items may be deferred only with a written
+reason in the release notes.
 
-- os-release fixtures: Arch, Debian, Ubuntu, Fedora, openSUSE Tumbleweed/Leap,
-  Alpine, RHEL, Rocky, Alma, Pop!_OS, Mint, Kali, Raspberry Pi OS, Nobara,
-  Bazzite, CachyOS, Manjaro.
-- Package-manager output fixtures: apt/dpkg, dnf4, dnf5, zypper, apk, rpm.
-  Include localized output to prove `LC_ALL=C` handling.
-- Path and protection tests: `/usr/lib64`, package-manager state dirs.
-- Icon collision tests from WS-3.
-- Recovery UX tests from WS-4.
-- Python 3.10 and 3.11 compatibility: run the suite inside Debian/Ubuntu
-  containers, not only on the host Python 3.14.
+Order:
 
-### WS-6: Artifacts, AppImage, and arm64 (P1/P2)
+1. AUD-1 to AUD-5 (home/XDG correctness) — small, isolated, testable.
+2. AUD-6 (`--version`) — needed by WS-3.
+3. AUD-7 (timeouts) and AUD-8 (GTK deprecations).
+4. AUD-10 to AUD-12 as part of WS-1.
+5. AUD-13 (metainfo date) with release scripts.
+6. AUD-14 (AppImage scan performance).
+7. AUD-15 as WS-2.
+8. AUD-16 (settings search) and AUD-9 (logging).
+9. AUD-17 (`_legacy.py` rebind) is a tracked follow-up; do not block 1.0.3
+   on it unless the WS-1/WS-2 edits make it worse.
 
-- Build all artifacts with `scripts/ready-to-ship.sh` from a clean checkout.
-- Install, launch, and uninstall each native artifact in its matching container.
-- Validate desktop file, AppStream metainfo, icons, and dependency resolution.
-- AppImage:
-  - Require a non-empty `unsquashfs` audit.
-  - Smoke on Debian 12 and Ubuntu 22.04 as the old-runtime path.
-  - Smoke on Fedora latest as the current-runtime path.
-  - Confirm the bundled GTK runtime is used when the host lacks GTK.
-- arm64:
-  - Run `ARM_TEST=1` only when native aarch64 or Podman + qemu binfmt is
-    available.
-  - Otherwise record `SKIPPED` with the exact reason.
-- Record every artifact hash and every skip in the release notes.
+### WS-5: Regression tests and gates (P0)
 
-### WS-7: Release readiness (P0)
+- Add tests with each fix and feature.
+- Extend `scripts/test-all.sh --fast` with:
+  - `scripts/compile-locales.sh` (when catalogs exist),
+  - `scripts/update-pot.sh --check`,
+  - the i18n string lint.
+- Keep `--distro` matrix rows and the dummy purge unchanged; add an artifact
+  audit check that `.mo` files are present in every format.
+- Add a GUI smoke that switches to Settings and takes the same screenshot
+  check under Xvfb (optional script under `scripts/`).
+- Run the suite on host Python 3.14 and in the container matrix (Python 3.10
+  and 3.11 rows) to catch gettext/argparse differences.
 
-- Decide the version number.
-- Update `CHANGELOG.md`, `docs/RELEASE-X.Y.Z.md`, `README.md` support matrix,
-  and `docs/distribution/plan.md` status.
-- Run `scripts/set-version.sh X.Y.Z`.
-- Run the full gate:
-  - host pytest,
-  - container matrix,
-  - mypy,
-  - pyflakes,
-  - ruff,
-  - compileall,
-  - desktop-file validation,
-  - AppStream validation,
-  - GUI Xvfb smoke,
-  - CLI smoke,
-  - version consistency with `RELEASE_TAG=vX.Y.Z`.
-- Build and sign artifacts.
-- Generate and verify `SHA256SUMS` and `SHA256SUMS.sig`.
-- Tag only after artifacts pass smoke.
-- Publish release notes with honest limitations.
+### WS-6: Artifacts, docs, and release (P0)
 
-## 8. Execution workflow
+- Update `docs/gui-guide.md` (Language setting, Updates group, redesigned
+  Settings actions).
+- Update `docs/safety.md` with the update network behavior and verification.
+- Update `README.md` features and support matrix.
+- Write `docs/RELEASE-1.0.3.md` and the `CHANGELOG.md` section.
+- Update `docs/release-checklist.md` for the metainfo date, POT freshness,
+  locale compile, and `--version` smoke.
+- Run `scripts/set-version.sh 1.0.3`.
+- Build, sign, checksum, and smoke all artifacts (same set as v1.0.2).
+- Record hashes and any skips honestly.
+- Tag `v1.0.3` only after all artifacts pass smoke.
+- Publish the GitHub release with the artifacts the update flow expects.
 
-### Phase order
+## 9. Execution phases
 
 | Phase | Work | Priority | Depends on | Exit gate |
 | --- | --- | --- | --- | --- |
-| 0 | Baseline, decisions, branch/worktree | P0 | none | Plan approved; version/support questions answered or deferred |
-| 1 | Test harness + automation (WS-1) | P0 | Phase 0 | `--fast` passes; `--distro` runs and reports honestly |
-| 2 | Cross-distro correctness (WS-2) | P0/P1 | Phase 1 | P0 fixes tested; P1 fixed or documented |
-| 3 | Icon detection (WS-3) | P1 | Phase 1 | Rust collision test passes; no wrong icon |
-| 4 | Recovery UX (WS-4) | P1 | Phase 1 | Empty/unrecoverable entries hidden; checkbox UX matches |
-| 5 | Regression expansion + full matrix (WS-5) | P0 | Phases 2-4 | Full Tier 1 matrix passes |
-| 6 | Artifacts + AppImage + arm64 (WS-6) | P1/P2 | Phase 5 | Every artifact built or honestly skipped |
-| 7 | Release readiness (WS-7) | P0 | Phase 6 | Signed artifacts, checksums, notes, tag checklist |
+| 0 | Resolve Q1-Q8, confirm version, capture before screenshots | P0 | none | Closed 2026-12-21: `1.0.3`; decisions recorded in Section 4 |
+| 1 | WS-1 i18n infrastructure, string wrapping, Auto detection, catalogs | P1 | Phase 0 | `test_i18n` green; POT check and compile pass; manual `LANG=de_DE.UTF-8` run |
+| 2 | WS-2 Settings button redesign | P1 | Phase 0 | Before/after screenshots approved at CP2; widget tests green |
+| 3 | WS-3 update flow (core, CLI, GUI) | P1 | Phase 1 (translated strings), Phase 2 (button helper) | Update tests green; manual live API smoke; checksum failure blocks |
+| 4 | WS-4 audit fixes | P0/P1/P2 | Phase 1 | Every P0/P1 finding has a test; P2 deferred items listed |
+| 5 | WS-5 full validation | P0 | Phases 1-4 | Host suite, linters, container matrix, GUI smoke pass |
+| 6 | WS-6 artifacts, docs, release | P0 | Phase 5 | Signed artifacts, checksums, notes, tag checklist |
 
 ### Parallel lanes
 
-After Phase 1, three lanes can run in parallel:
-
-- **Lane A (correctness):** WS-2 -> WS-5 -> WS-6.
-- **Lane B (icons):** WS-3 -> WS-5.
-- **Lane C (recovery):** WS-4 -> WS-5.
-
-Release work (WS-7 documentation) can start early, but the version bump and tag
-come last.
+- **Lane A (i18n):** WS-1 -> parts of WS-4 (AUD-10 to AUD-12) -> WS-5.
+- **Lane B (design):** WS-2 -> parts of WS-4 (AUD-15) -> WS-5.
+- **Lane C (updates):** WS-3 -> WS-5 (depends on `--version` from WS-4).
+- **Lane D (audit fixes):** AUD-1 to AUD-9, AUD-13, AUD-14, AUD-16 can run
+  in parallel with A-C.
 
 ### Approval checkpoints
 
-- **CP1:** Review WS-1 scripts and matrix before running destructive container
-  tests.
-- **CP2:** Review WS-2, WS-3, and WS-4 diffs plus their failing-then-passing
-  tests.
-- **CP3:** Review the full matrix summary before building release artifacts.
-- **CP4:** Review release notes and artifact list before tagging or publishing. Approved (2026-12-19) for `v1.0.2`.
+- **CP1:** Plan and Q1-Q8 decisions approved (closed 2026-12-21).
+- **CP2:** Review WS-1, WS-2, WS-3 diffs and the before/after Settings
+  screenshots.
+- **CP3:** Review audit-fix diff, full test/matrix summary, and remaining
+  P2 list before building artifacts.
+- **CP4:** Review release notes, artifact list, and update-flow smoke
+  before tagging or publishing.
 
-## 9. Validation commands
+## 10. Validation commands
 
 Host:
 
@@ -549,6 +682,8 @@ Host:
 .venv/bin/python -m pyflakes package_purger
 .venv/bin/python -m mypy package_purger
 .venv/bin/python -m ruff check .
+bash scripts/compile-locales.sh
+bash scripts/update-pot.sh --check
 xvfb-run -a bash scripts/gui-smoke-xvfb.sh 8
 ```
 
@@ -563,149 +698,149 @@ Automation:
 Release:
 
 ```bash
-scripts/set-version.sh X.Y.Z
-RELEASE_TAG=vX.Y.Z .venv/bin/python -m pytest tests/test_version_consistency.py
-scripts/ready-to-ship.sh X.Y.Z
-(cd dist/release/vX.Y.Z && sha256sum -c SHA256SUMS)
-(cd dist/release/vX.Y.Z && gpg --verify SHA256SUMS.sig SHA256SUMS)
+scripts/set-version.sh 1.0.3
+RELEASE_TAG=v1.0.3 .venv/bin/python -m pytest tests/test_version_consistency.py
+scripts/ready-to-ship.sh 1.0.3
+(cd dist/release/v1.0.3 && sha256sum -c SHA256SUMS)
+(cd dist/release/v1.0.3 && gpg --verify SHA256SUMS.sig SHA256SUMS)
 ```
 
-## 10. Risks and mitigations
+## 11. Risks and mitigations
 
 | ID | Risk | Mitigation |
 | --- | --- | --- |
-| R1 | Native runtime floor excludes older distros | AppImage path; document the floor; clear runtime dialog |
-| R2 | Destructive container tests damage host data | Read-only repo mount, disposable containers, dummy packages, no host package manager calls |
-| R3 | Localized package-manager output breaks parsers | `LC_ALL=C` for child commands; localized fixtures |
-| R4 | Icon heuristics produce false negatives | Prefer no icon; test known apps; keep exact/owned matches first |
-| R5 | Hiding an entry that later becomes recoverable | Recompute on refresh; never delete journal entries |
-| R6 | Scope creep from Recovery UX | Delete-entry feature explicitly removed; keep the WS-4 list closed |
-| R7 | No CI means automation depends on this machine | systemd timer, logs, summary file, notification |
-| R8 | Alpine lacks a usable GTK runtime | Mark unsupported or AppImage-only honestly |
-| R9 | RHEL/Rocky/Pop claims outrun evidence | Rocky as RHEL stand-in; Ubuntu as Pop library proxy; real VM for COSMIC |
-| R10 | arm64 unavailable | `SKIPPED` with reason; no unverified claim |
+| R1 | Wrapping 1,500+ strings breaks markup, word order, or counts | Named placeholders, `ngettext`, keep markup out of strings, string lint test, fake-catalog tests |
+| R2 | Language switch needs restart and confuses users | Persistent notice with `Restart now`; live rebuild evaluated as P2 |
+| R3 | Unreviewed machine translations ship as complete | 1.0.3 ships English source only (D15); future catalogs ship only after review; English fallback for missing strings |
+| R4 | Settings redesign hides actions or breaks accessibility | Tooltips plus accessible labels; CP2 screenshot review; widget tests |
+| R5 | Update check leaks data or surprises users | Off switch, documented request, no token, 24 h throttle, no telemetry |
+| R6 | GitHub API rate limit or outage | ETag cache, 24 h throttle, 1 h failure cache, silent background failure, manual release link |
+| R7 | Malicious or corrupted download | HTTPS only, pinned repo, mandatory SHA-256, optional GPG with pinned fingerprint, no auto-exec |
+| R8 | Wrong artifact for a distro | Explicit method/distro-family mapping table with tests; unknown method falls back to release page |
+| R9 | AppImage self-replace breaks a running app | Download to same dir, atomic `os.replace`, `.old` backup, restart prompt, non-writable fallback |
+| R10 | Native package update conflicts with package manager | Never overwrite files; show exact package-manager command; P2 in-app install only through confirmation |
+| R11 | XDG/home fixes change existing path behavior | Simulated `SUDO_UID` tests; keep XDG first and fall back to invoking home |
+| R12 | Container matrix rows lack gettext tooling | `msgfmt`/`xgettext` only needed on the build host; runtime uses compiled `.mo`; verify `.mo` presence in artifacts |
+| R13 | `_legacy.py` refactor expands scope | Keep AUD-17 as tracked P2 follow-up; do not block 1.0.3 |
+| R14 | arm64 still untested | Same as v1.0.2: `SKIPPED` with reason; no claim |
 
-## 11. Out of scope and removed items
+## 12. Out of scope and removed items
 
-- Recovery entry deletion. Removed at the user's request.
-- Bundling GTK/libadwaita/PyGObject/Python into `.deb`, `.rpm`, `.apk`, or
-  `.pkg.tar.zst`.
+- Bundling GTK/libadwaita/PyGObject/Python into native packages.
 - Flatpak packaging and sandboxing.
-- New distro formats.
-- CI unless requested.
 - Snap support.
+- CI unless requested.
 - arm64 release claims without a run.
+- Automatic silent updates.
+- Translating logs, journal, or JSON output.
+- Recovery entry deletion (removed in the previous plan, stays removed).
 
-## 12. Task checklist
+## 13. Task checklist
 
-### Phase 0 - Baseline
+### Phase 0 - Plan approval
 
-- [x] Confirm version target (`1.0.2` vs `1.1.0`). -> `1.0.2`.
-- [x] Confirm support floor and Tier 1 distro list.
-- [x] Confirm Alpine native support if the runtime exists. -> native T1.
-- [x] Create a working branch or worktree. -> stay on `main` (maintainer decision).
-- [x] Record baseline test output. -> 612 passed, 1 skipped; gate gaps fixed.
+Decisions confirmed by the maintainer on 2026-12-21.
 
-### Phase 1 - Automation
+- [x] Confirm version target `1.0.3` (Q1). -> `1.0.3`.
+- [x] Confirm languages shipped in 1.0.3 (Q2). -> pipeline + English only.
+- [x] Confirm restart-required language switch (Q3). -> restart with `Restart now`.
+- [x] Confirm update check default and privacy wording (Q4). -> on, once per 24 h.
+- [x] Confirm native update is command-first (Q5). -> command-first.
+- [x] Approve Settings redesign approach (Q6). -> compact text labels on option-row actions; remove per-group reset rows.
+- [x] Confirm GPG verification policy (Q7). -> SHA-256 mandatory, GPG when available.
+- [x] Confirm catalog location (Q8). -> inside the Python package.
+- [ ] Re-record baseline on the agreed `.venv` setup.
 
-- [x] Add `scripts/test-all.sh`.
-- [x] Add `scripts/distro-test.sh`.
-- [x] Add `tests/matrix.tsv`.
-- [x] Add `scripts/install-git-hooks.sh`.
-- [x] Add systemd user service and timer.
-- [x] Add `docs/TEST-MATRIX.md`.
-- [x] Prove `--fast` passes. -> 5/5 PASS (`dist/test-runs/20261217T162546Z/summary.txt`).
-- [x] Prove `--distro` runs and records honest skips. -> 6/6 T1 rows PASS (`dist/test-runs/distro-phase1f/summary.txt`); a missing-artifact run recorded `SKIPPED` and exited 1 (`dist/test-runs/distro-skip-proof/distro-summary.txt`).
+### Phase 1 - Localization (WS-1)
 
-Phase 1 proof surfaced these fixes (in WS-1 scope, not WS-2):
+- [ ] Add `package_purger/i18n.py` with `init`, `detect_system_language`,
+      `available_languages`, `_`, `ngettext`, `N_`.
+- [ ] Remove dead gettext block from `gui/_legacy.py` (AUD-10).
+- [ ] Add `language` setting default `"auto"` in `config.py`.
+- [ ] Add Language combo row under Settings -> Appearance.
+- [ ] Add restart notice and `Restart now` action.
+- [ ] Rewrite `text.py` helpers on `ngettext` and named placeholders
+      (AUD-12).
+- [ ] Wrap user-visible GUI strings (all tabs, dialogs, toasts, banners,
+      notifications, helpers).
+- [ ] Wrap CLI help and errors; call `i18n.init()` before parser build.
+- [ ] Add `scripts/update-pot.sh` and `scripts/compile-locales.sh`.
+- [ ] Add `po/package-purger.pot` (English source). No translated catalog
+      ships in 1.0.3 (D15).
+- [ ] Add locale files to `pyproject.toml`, `MANIFEST.in`, and build scripts.
+- [ ] Add i18n tests and string lint.
+- [ ] Manual run with `LANG=de_DE.UTF-8` using a temporary test catalog;
+      confirm English fallback with no catalog.
 
-- `tests/self_check.py` assumed pacman; it now accepts the detected distro
-  package manager (`pacman`, `apt`, `dnf`, `yum`, `zypper`, `apk`).
-- `tests/test_remediation.py` assumed Arch CLI wording; it now asserts that
-  `--force-system --yes` does not prompt instead of matching one distro message.
-- Settings rebuild segfaulted on GTK 4.14 (Ubuntu 24.04) when removing pages
-  from a `Gtk.Stack` attached to a `Gtk.StackSidebar`; the sidebar is parked on
-  a throwaway stack during the rebuild, then reattached.
+### Phase 2 - Settings redesign (WS-2)
 
-### Phase 2 - Cross-distro fixes
+- [ ] Add compact text button helper in `gui/widgets/`.
+- [ ] Add `.compact-action` CSS in `gui/themes.py`.
+- [ ] Delete per-group `Reset group` rows and `_add_settings_group_reset`.
+- [ ] Keep global `Reset all settings` in Diagnostics.
+- [ ] Convert option-row action buttons to compact text buttons (same
+      labels).
+- [ ] Fit `Config path` row's two compact buttons on one row.
+- [ ] Align About `Uninstall…` styling.
+- [ ] Capture before/after screenshots for CP2.
+- [ ] Add `tests/test_settings_buttons.py`; update existing tests.
+- [ ] GUI smoke passes.
 
-- [x] XD-1 `/usr/lib64`.
-- [x] XD-2 package-manager state protection.
-- [x] XD-3 locale normalization.
-- [x] XD-4 dnf5.
-- [x] XD-5 Alpine removed-package history.
-- [x] XD-6 PM detection honesty.
-- [x] XD-7 privilege and trash path.
-- [x] XD-8 runtime version guard.
-- [x] XD-9 derivative fixtures.
-- [x] XD-10 SELinux/Wayland evidence or documented skip.
+### Phase 3 - Update flow (WS-3)
 
-### Phase 3 - Icon detection
+- [ ] Add `package_purger/update_check.py` (fetch, parse, compare, cache,
+      asset selection, verification, update plan).
+- [ ] Add `--version` to CLI (AUD-6).
+- [ ] Add `update check` CLI subcommand with `--json` and `--force`.
+- [ ] Add settings keys `check_updates` and `update_dismissed_version`.
+- [ ] Add Settings -> About -> Updates group.
+- [ ] Add startup background check, banner, dismiss.
+- [ ] Add download/verify/install flow with progress and cancel.
+- [ ] Add AppImage self-replace with `.old` backup and restart.
+- [ ] Add native command mapping and `Copy command`.
+- [ ] Document network behavior in `docs/safety.md`.
+- [ ] Add update tests; no real network in tests.
+- [ ] Manual live API smoke with a newer release tag (mocked or real).
 
-- [x] Add failing Rust collision test.
-- [x] Add score model.
-- [x] Add ownership verification cache.
-- [x] Add `Exec`/`TryExec` parsing.
-- [x] Separate exact and derived variants.
-- [x] Add ambiguity guard.
-- [x] Add raw-icon guard.
-- [x] Skip `NoDisplay` unless owned.
-- [x] Apply to AppImage integration.
-- [x] Keep existing icon tests green.
+### Phase 4 - Audit fixes (WS-4)
 
-### Phase 4 - Recovery UX
+- [ ] AUD-1 lazy AppImage roots.
+- [ ] AUD-2 `is_user_root` invoking home.
+- [ ] AUD-3 Flatpak data dir invoking home.
+- [ ] AUD-4 scanner roots invoking home.
+- [ ] AUD-5 journal/log/trash fallbacks invoking home.
+- [ ] AUD-7 subprocess timeouts.
+- [ ] AUD-8 remove GTK deprecation warnings.
+- [ ] AUD-9 log runtime guard exception.
+- [ ] AUD-13 metainfo release date and release notes.
+- [ ] AUD-14 AppImage scan performance.
+- [ ] AUD-16 settings search iterates pages; no-match placeholder.
+- [ ] AUD-17 `_legacy.py` rebind refactor (P2, may be deferred).
 
-- [x] Add `selected` and status properties to recovery items.
-- [x] Replace single selection with checkbox multi-select.
-- [x] Add `Select all` / `Deselect selected`.
-- [x] Simplify toolbar.
-- [x] Move Cancel to progress row.
-- [x] Filter empty entries.
-- [x] Filter terminal-unrecoverable entries.
-- [x] Keep system-scope entries with a hint.
-- [x] Disable impossible paths in partial entries.
-- [x] Show paths for checked entries.
-- [x] Restore only checked entries and paths.
-- [x] Preserve checked keys on refresh.
-- [x] Track restored paths from restore records.
-- [x] Add Recovery UX tests.
+### Phase 5 - Full validation (WS-5)
 
-### Phase 5 - Full validation
+- [ ] Host pytest green with new tests.
+- [ ] ruff, pyflakes, mypy, compileall clean.
+- [ ] Zero deprecation warnings in pytest output.
+- [ ] Locale compile and POT freshness checks pass.
+- [ ] i18n string lint passes.
+- [ ] Container matrix rows pass (Arch, Debian, Ubuntu 24.04, Fedora,
+      openSUSE, Alpine, Rocky 10, Pop proxy) and AppImage rows pass.
+- [ ] GUI Xvfb smoke passes.
+- [ ] Artifact audit confirms `.mo` files and update asset names.
 
-- [x] Run host suite on Python 3.14. -> `694 passed, 1 skipped` (RELEASE_TAG).
-- [x] Run suite in Debian container (Python 3.11). -> `debian:12`, Python 3.11.2: `435 passed, 260 skipped` (GTK/libadwaita below native floor; AppImage path).
-- [x] Run suite in Ubuntu 24.04 container. -> T1 row PASS, `694 passed, 1 skipped`.
-- [x] Run suite in Fedora container. -> T1 row PASS, `694 passed, 1 skipped`.
-- [x] Run suite in openSUSE container. -> T1 row PASS, `694 passed, 1 skipped`.
-- [x] Run suite in Alpine container or record skip. -> T1 row PASS, `694 passed, 1 skipped`.
-- [x] Run Rocky 10 and Rocky 9 rows. -> Rocky 10 PASS (non-GUI subset `299 passed, 1 skipped`; no Xvfb in Rocky 10) and dummy purge PASS; Rocky 9 AppImage row PASS on signed artifact.
-- [x] Run Pop!_OS native/AppImage rows. -> `pop-24.04` Ubuntu-proxy row PASS with dummy purge; `pop-22.04` AppImage row PASS on signed artifact.
-- [x] Run AppImage rows on old-runtime distros. -> `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04` all PASS on signed artifact (`20261219T191136Z`).
-- [x] Record every `SKIPPED` reason. -> `docs/TEST-MATRIX.md`.
+### Phase 6 - Release (WS-6)
 
-### Phase 6 - Artifacts
-
-- [x] Build Arch package. -> `package-purger-gui-1.0.2-1-any.pkg.tar.zst` built from clean `ce93054`; installed in `arch` row.
-- [x] Build Debian package. -> `.deb` + `.buildinfo` + `.changes`; installed in Debian/Ubuntu rows.
-- [x] Build Fedora RPM. -> `.fedora.noarch.rpm`; installed in `fedora-latest` and `rocky-10` rows.
-- [x] Build openSUSE RPM. -> `.suse.noarch.rpm`; installed in `opensuse-tumbleweed` via `zypper`.
-- [x] Build Alpine APK or record skip. -> `-r0-noarch.apk` + abuild pubkey; installed in `alpine-latest`.
-- [x] Build AppImage. -> `x86_64.AppImage`; smoke PASS on `rocky-9`, `debian-12`, `ubuntu-22.04`, `opensuse-leap-15.6`, `pop-22.04`.
-- [x] Audit AppImage contents. -> `unsquashfs` 2484 entries; AppRun, desktop, metainfo, icons, Python 3.14, GTK/libadwaita, `libfribidi`, `libharfbuzz`, `libfontconfig`, `libfreetype`, `libstdc++`, `libgcc_s`, `package_purger` modules present.
-- [x] Build source zip. -> `package-purger-gui-1.0.2-source.zip`; earlier smoke passed (`pip install` + CLI + Xvfb GUI).
-- [x] Install and smoke each artifact. -> Final full gate `dist/test-runs/20261219T193025Z/summary.txt`: 22 checks, 0 failed; one-command signed build `./scripts/ready-to-ship.sh 1.0.2 --yes` rc=0, 11 built, 7 native-signed, 0 skipped.
-- [x] Run arm64 test or record skip. -> `SKIPPED`: host `x86_64`; no `qemu-aarch64`/`qemu-arm64` binfmt; `podman run --platform linux/arm64 alpine:latest uname -m` fails with `exec container process /bin/uname: Exec format error`. No arm64 claim.
-- [x] Sign artifacts. -> GPG key `F205ECAFAF030951`; RPMs embedded v4+v6 OpenPGP signatures and verified with `rpmkeys --checksig` on RPM 4.20 and 6.1; detached `.sig` for `.deb`/`.buildinfo`/`.changes` (armored) and `.pkg.tar.zst` (binary); APK embedded abuild signature.
-- [x] Generate and verify checksums. -> `SHA256SUMS` covers 10 files; `sha256sum -c SHA256SUMS`, `gpg --verify SHA256SUMS.sig SHA256SUMS`, and all detached sidecars verified.
-
-### Phase 7 - Release
-
-- [x] Update changelog. -> `CHANGELOG.md` 1.0.2 section.
-- [x] Write release notes. -> `docs/RELEASE-1.0.2.md` and release `RELEASE-NOTES.md` with final hashes/skips.
-- [x] Update README support matrix. -> `README.md` release 1.0.2 support matrix.
-- [x] Update distribution plan status. -> `docs/distribution/plan.md` current release status and honest limitations.
-- [x] Bump version with `scripts/set-version.sh`. -> version `1.0.2` stamped; consistency verified.
-- [x] Run version consistency with `RELEASE_TAG`. -> `RELEASE_TAG=v1.0.2` pytest 4 passed.
-- [x] Run final full gate. -> `dist/test-runs/20261219T193025Z/summary.txt`: 22 checks, 0 failed.
-- [x] Tag. -> annotated tag `v1.0.2`.
-- [x] Publish artifacts and notes. -> GitHub release `v1.0.2` with signed artifacts, checksums, signature, notes, and Alpine pubkey.
+- [ ] Update `docs/gui-guide.md`, `docs/safety.md`, `README.md`.
+- [ ] Write `docs/RELEASE-1.0.3.md` and `CHANGELOG.md`.
+- [ ] Update `docs/release-checklist.md`.
+- [ ] Run `scripts/set-version.sh 1.0.3`.
+- [ ] Update metainfo release date to the actual release date.
+- [ ] Run version consistency with `RELEASE_TAG=v1.0.3`.
+- [ ] Run full gate.
+- [ ] Build, sign, and verify all artifacts and checksums.
+- [ ] Tag `v1.0.3`.
+- [ ] Publish GitHub release with artifacts, `SHA256SUMS`,
+      `SHA256SUMS.sig`, notes, and Alpine pubkey.
+- [ ] Confirm the update flow sees `v1.0.3` and selects the right asset on a
+      v1.0.2 install.
