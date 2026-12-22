@@ -2,24 +2,26 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
 def _build_uninstall_group(self):
     """Danger-zone group at the very end of Settings -> About."""
     group = Adw.PreferencesGroup(
-        title="Danger zone",
-        description="Purge the Purger!",
+        title=_("Danger zone"),
+        description=_("Purge the Purger!"),
     )
     row = Adw.ActionRow(
-        title="Uninstall Package Purger",
-        subtitle="Uninstall app-owned data; optional app-owned scanner leftovers; close.",
+        title=_("Uninstall Package Purger"),
+        subtitle=_("Uninstall app-owned data; optional app-owned scanner leftovers; close."),
     )
     row.set_activatable(False)
-    button = Gtk.Button(label="Uninstall\u2026")
+    button = Gtk.Button(label=_("Uninstall\u2026"))
     button.add_css_class("destructive-action")
     button.set_valign(Gtk.Align.CENTER)
-    button.set_tooltip_text("Irreversible; confirmation required")
+    button.set_tooltip_text(_("Irreversible; confirmation required"))
     button.connect("clicked", self._on_self_uninstall_clicked)
     row.add_suffix(button)
     group.add(row)
@@ -33,27 +35,32 @@ def _on_self_uninstall_clicked(self, *_args):
     try:
         install = self_uninstall.detect_install()
         kind = install.kind
-        detail = f"\n\nDetected installation: {kind}" + (f" ({install.detail})" if install.detail else "")
+        detail = _("\n\nDetected installation: %(kind)s") % {"kind": kind}
+        if install.detail:
+            detail += _(" (%(detail)s)") % {"detail": install.detail}
         if install.packages:
-            detail += "\nPackages: " + ", ".join(install.packages)
+            detail += _("\nPackages: %(packages)s") % {"packages": ", ".join(install.packages)}
         if kind == "appimage":
-            detail += "\n\nThe AppImage file itself is kept unless you agree to delete it."
+            detail += _("\n\nThe AppImage file itself is kept unless you agree to delete it.")
         elif kind == "source":
-            detail += "\n\nSource checkout: no package removal; app-owned data + optional leftovers only."
+            detail += _("\n\nSource checkout: no package removal; app-owned data + optional leftovers only.")
         elif kind in ("pip", "pipx", "snap"):
             pass
     except Exception:
         detail = ""
     dialog = Adw.AlertDialog(
-        heading="Uninstall Package Purger?",
+        heading=_("Uninstall Package Purger?"),
         body=(
-            "This is irreversible. Package Purger will uninstall the app, "
-            "remove its app-owned configuration and data, then close. "
-            "Optional scanner leftovers are separate; app-owned data is always removed." + detail
+            _(
+                "This is irreversible. Package Purger will uninstall the app, "
+                "remove its app-owned configuration and data, then close. "
+                "Optional scanner leftovers are separate; app-owned data is always removed."
+            )
+            + detail
         ),
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("confirm", "Uninstall")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("confirm", _("Uninstall"))
     dialog.set_response_appearance("confirm", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
@@ -66,17 +73,17 @@ def _on_self_uninstall_confirmed(self, _dialog, response):
     if response != "confirm":
         return
     dialog = Adw.AlertDialog(
-        heading="Also delete all app-owned scanner leftovers?",
+        heading=_("Also delete all app-owned scanner leftovers?"),
         body=(
-            "Use Package Purger's own scanner to find and delete exact "
+            _("Use Package Purger's own scanner to find and delete exact "
             "app-owned leftover names (user/system roots; protected paths, "
             "app-owned data, and files owned by other packages are excluded). "
-            "Choose 'Uninstall only' to keep scanner leftovers."
+            "Choose 'Uninstall only' to keep scanner leftovers.")
         ),
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("leftovers", "Uninstall + remove scanner leftovers")
-    dialog.add_response("apponly", "Uninstall only")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("leftovers", _("Uninstall + remove scanner leftovers"))
+    dialog.add_response("apponly", _("Uninstall only"))
     dialog.set_response_appearance("leftovers", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("apponly")
     dialog.set_close_response("cancel")
@@ -99,17 +106,20 @@ def _on_self_uninstall_leftovers_choice(self, _dialog, response):
         imgs = [str(p) for p in install.appimage_files]
         if install.appimage_path and str(install.appimage_path) not in imgs:
             imgs.append(str(install.appimage_path))
-        listing = "\n".join(f"  {p}" for p in imgs) or "  (unknown AppImage path)"
+        listing = "\n".join(f"  {p}" for p in imgs) or _("  (unknown AppImage path)")
         dialog = Adw.AlertDialog(
-            heading="Also delete the AppImage file(s)?",
+            heading=_("Also delete the AppImage file(s)?"),
             body=(
-                "By default the AppImage file itself is NOT deleted. "
-                "Choose 'Delete AppImage too' to remove it:\n" + listing
+                _(
+                    "By default the AppImage file itself is NOT deleted. "
+                    "Choose 'Delete AppImage too' to remove it:\n"
+                )
+                + listing
             ),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("keep", "Keep AppImage file")
-        dialog.add_response("delete", "Delete AppImage too")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("keep", _("Keep AppImage file"))
+        dialog.add_response("delete", _("Delete AppImage too"))
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("keep")
         dialog.set_close_response("cancel")
@@ -186,9 +196,9 @@ def _on_self_uninstall_finished(self, result):
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_on_self_uninstall_finished", _exc)
     if not result.ok:
-        msg = "Uninstall did not fully complete. See output.\n" + "\n".join(result.errors[:10])
+        msg = _("Uninstall did not fully complete. See output.\n") + "\n".join(result.errors[:10])
         self._on_error(msg)
-        self._append("\nUninstall errors:\n" + "\n".join(result.errors) + "\n")
+        self._append(_("\nUninstall errors:\n") + "\n".join(result.errors) + "\n")
         return False  # keep app open
     # success confirmation popup, then close
     try:
@@ -196,15 +206,21 @@ def _on_self_uninstall_finished(self, result):
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_on_self_uninstall_finished", _exc)
     dialog = Adw.AlertDialog(
-        heading="Uninstall complete",
-        body=(
-            f"Package Purger was uninstalled ({result.kind}). "
-            f"Removed {len(result.removed_packages)} package(s), "
-            f"{len(result.removed_leftovers)} leftover path(s), "
-            f"{len(result.removed_app_data)} app-data path(s). Closing."
-        ),
+        heading=_("Uninstall complete"),
+        body=_(
+            "Package Purger was uninstalled (%(kind)s). "
+            "Removed %(packages)s package(s), "
+            "%(leftovers)s leftover path(s), "
+            "%(appdata)s app-data path(s). Closing."
+        )
+        % {
+            "kind": result.kind,
+            "packages": len(result.removed_packages),
+            "leftovers": len(result.removed_leftovers),
+            "appdata": len(result.removed_app_data),
+        },
     )
-    dialog.add_response("close", "Close")
+    dialog.add_response("close", _("Close"))
     dialog.set_default_response("close")
     dialog.set_close_response("close")
     dialog.connect("response", lambda *_: self._quit_after_self_uninstall())

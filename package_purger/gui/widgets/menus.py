@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -32,7 +34,7 @@ def _show_path_menu(self, widget, path, x, y):
     box.set_margin_bottom(6)
     box.set_margin_start(6)
     box.set_margin_end(6)
-    btn = Gtk.Button(label="Open in file manager")
+    btn = Gtk.Button(label=_("Open in file manager"))
 
     def do_open(*_a):
         popover.popdown()
@@ -79,7 +81,7 @@ def _open_in_file_manager(self, path):
         )
     except Exception as exc:
         try:
-            self._append(f"Open in file manager failed: {exc}\n")
+            self._append(_("Open in file manager failed: %(error)s\n") % {"error": exc})
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_open_in_file_manager", _exc)
 

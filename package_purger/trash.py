@@ -819,7 +819,7 @@ def empty_trash_older_than(days: int, dry_run: bool = False) -> tuple[bool, str]
             infop.unlink()
         except OSError:
             pass
-    return True, f"emptied {ui_text.count(removed, 'expired trash entry')}"
+    return True, f"emptied {ui_text.count_english(removed, 'expired trash entry')}"
 
 
 def _force_remove(loc: Path, replace: bool = False) -> None:
@@ -888,4 +888,4 @@ def empty_trash(dry_run: bool = False, replace: bool = False) -> tuple[bool, str
             (user_trash_info() / (loc.name + ".trashinfo")).unlink()
         except OSError:
             pass
-    return (failed == 0), f"emptied {ui_text.count(removed, ui_text.ENTRY)}" + (f", {failed} failed" if failed else "")
+    return (failed == 0), f"emptied {ui_text.count_english(removed, ui_text.ENTRY)}" + (f", {failed} failed" if failed else "")

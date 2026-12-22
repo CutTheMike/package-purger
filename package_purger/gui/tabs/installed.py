@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -27,8 +29,8 @@ def _build_installed_page(self):
     if not native_supported and not flatpak_available:
         page.append(
             Adw.StatusPage(
-                title="Installed packages unavailable",
-                description="The Installed page supports native package managers and/or Flatpak.",
+                title=_("Installed packages unavailable"),
+                description=_("The Installed page supports native package managers and/or Flatpak."),
             )
         )
         self.installed_list = Gtk.ColumnView()
@@ -36,40 +38,40 @@ def _build_installed_page(self):
         self.installed_search = Gtk.SearchEntry()
         self._installed_supported = False
         self.stack.add_titled_with_icon(
-            self._scrolled_page(page), "installed", "Installed", "system-software-install-symbolic"
+            self._scrolled_page(page), "installed", _("Installed"), "system-software-install-symbolic"
         )
         return
     self._installed_supported = True
 
-    title = Gtk.Label(label="Installed")
+    title = Gtk.Label(label=_("Installed"))
     title.add_css_class("title-1")
     title.set_halign(Gtk.Align.START)
     page.append(title)
 
-    desc = Gtk.Label(label="Scan installed distro packages and Flatpak apps. Select and add to Purge tab.")
+    desc = Gtk.Label(label=_("Scan installed distro packages and Flatpak apps. Select and add to Purge tab."))
     desc.set_halign(Gtk.Align.START)
     page.append(desc)
 
     top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    scan_btn = self._make_scan_button("Scan installed", self._on_installed_scan)
+    scan_btn = self._make_scan_button(_("Scan installed"), self._on_installed_scan)
     self.installed_scan_btn = scan_btn
     top.append(scan_btn)
 
     self.installed_search = Gtk.SearchEntry()
-    self.installed_search.set_placeholder_text("Filter by name")
+    self.installed_search.set_placeholder_text(_("Filter by name"))
     self.installed_search.connect("changed", lambda *_: self._installed_filter_changed())
     top.append(self.installed_search)
 
-    add_btn = Gtk.Button(label="Add selected to Purge")
+    add_btn = Gtk.Button(label=_("Add selected to Purge"))
     add_btn.connect("clicked", self._on_installed_add_selected)
     self._set_button_icon(add_btn, "list-add-symbolic")
     top.append(add_btn)
 
-    clear_installed_btn = Gtk.Button(label="Clear results")
+    clear_installed_btn = Gtk.Button(label=_("Clear results"))
     clear_installed_btn.connect("clicked", self._clear_installed_results)
     top.append(clear_installed_btn)
 
-    self.installed_select_all_btn = Gtk.Button(label="Select all")
+    self.installed_select_all_btn = Gtk.Button(label=_("Select all"))
     self.installed_select_all_btn.connect("clicked", self._installed_select_toggle)
     top.append(self.installed_select_all_btn)
     page.append(top)
@@ -89,8 +91,8 @@ def _build_installed_page(self):
     self.installed_list = Gtk.ColumnView()
     scroll.set_child(self.installed_list)
     self.installed_empty = Adw.StatusPage(
-        title="No packages scanned",
-        description="Scan installed packages to review them here.",
+        title=_("No packages scanned"),
+        description=_("Scan installed packages to review them here."),
     )
     self.installed_empty_page = self.installed_empty
     self.installed_empty_state = self.installed_empty
@@ -101,7 +103,7 @@ def _build_installed_page(self):
     page.append(self.installed_stack)
 
     self.stack.add_titled_with_icon(
-        self._scrolled_page(page), "installed", "Installed", "system-software-install-symbolic"
+        self._scrolled_page(page), "installed", _("Installed"), "system-software-install-symbolic"
     )
 
 
@@ -131,7 +133,7 @@ def _setup_installed_list(self):
     cb_factory.connect("setup", self._installed_cb_setup)
     cb_factory.connect("bind", self._installed_cb_bind)
     cb_factory.connect("unbind", self._installed_cb_unbind)
-    cb_col = Gtk.ColumnViewColumn.new("Selected", cb_factory)
+    cb_col = Gtk.ColumnViewColumn.new(_("Selected"), cb_factory)
 
     def _sel_cmp(a, b, _=None):
         ka = 0 if getattr(a, "selected", False) else 1
@@ -158,17 +160,17 @@ def _setup_installed_list(self):
     name_factory = Gtk.SignalListItemFactory()
     name_factory.connect("setup", self._installed_name_setup)
     name_factory.connect("bind", self._installed_name_bind)
-    name_col = Gtk.ColumnViewColumn.new("Name", name_factory)
+    name_col = Gtk.ColumnViewColumn.new(_("Name"), name_factory)
     name_col.set_resizable(True)
     name_col.set_sorter(Gtk.StringSorter.new(Gtk.PropertyExpression.new(InstalledRowItem, None, "name")))
     self.installed_list.append_column(name_col)
 
     for title, prop in [
-        ("Version", "version"),
-        ("Install Date", "install_date"),
-        ("Reason", "reason"),
-        ("System crucial", "system"),
-        ("Group", "group"),
+        (_("Version"), "version"),
+        (_("Install Date"), "install_date"),
+        (_("Reason"), "reason"),
+        (_("System crucial"), "system"),
+        (_("Group"), "group"),
     ]:
         col = make_col(title, prop)
         if prop == "reason":
@@ -185,7 +187,7 @@ def _setup_installed_list(self):
     orphan_factory = Gtk.SignalListItemFactory()
     orphan_factory.connect("setup", self._installed_text_setup)
     orphan_factory.connect("bind", self._installed_orphan_bind)
-    orphan_col = Gtk.ColumnViewColumn.new("Orphan", orphan_factory)
+    orphan_col = Gtk.ColumnViewColumn.new(_("Orphan"), orphan_factory)
     orphan_col.set_resizable(True)
 
     def _orphan_cmp(a, b, _=None):
@@ -198,11 +200,11 @@ def _setup_installed_list(self):
 
     for col in self.installed_list.get_columns():
         title = col.get_title()
-        if title in ("Name", "Path", "Source"):
+        if title in (_("Name"), _("Path"), _("Source")):
             col.set_expand(True)
         else:
             col.set_expand(False)
-        if title == "Selected":
+        if title == _("Selected"):
             col.set_resizable(True)
         if title == "Orphan":
             # original behavior: orphans first; click header to flip
@@ -307,7 +309,7 @@ def _installed_text_bind(self, factory, list_item, prop):
     if raw_str.strip():
         text = raw_str
     elif prop == "install_date":
-        text = "Not available"
+        text = _("Not available")
     else:
         text = ""
     label.set_text(text)
@@ -339,10 +341,10 @@ def _installed_reason_key(self, item):
 def _reason_label(self, item):
     reason = (getattr(item, "reason", "") or "").strip()
     if getattr(item, "package_type", "") == "flatpak":
-        return "Flatpak"
+        return _("Flatpak")
     if getattr(item, "is_orphan", False) or "orphan" in reason.lower():
-        return "Orphaned"
-    return reason or "Unknown"
+        return _("Orphaned")
+    return reason or _("Unknown")
 
 
 def _reason_modes(self):
@@ -373,7 +375,7 @@ def _installed_group_key(self, item):
 
 
 def _group_label(self, item):
-    return (getattr(item, "group", "") or "").strip() or "Ungrouped"
+    return (getattr(item, "group", "") or "").strip() or _("Ungrouped")
 
 
 def _group_modes(self):
@@ -424,12 +426,12 @@ def _cycle_reason_group(self, sorter, *_args):
 def _installed_orphan_bind(self, factory, list_item):
     item = list_item.get_item()
     label = list_item.get_child()
-    label.set_text("Yes" if item.is_orphan else "No")
+    label.set_text(_("Yes") if item.is_orphan else _("No"))
     label.set_ellipsize(Pango.EllipsizeMode.END)
     label.set_tooltip_text(
-        "Orphan: installed as a dependency, nothing requires it now"
+        _("Orphan: installed as a dependency, nothing requires it now")
         if item.is_orphan
-        else "Required by other packages or explicitly installed"
+        else _("Required by other packages or explicitly installed")
     )
 
 
@@ -443,7 +445,7 @@ def _installed_cb_bind(self, factory, list_item):
     item = list_item.get_item()
     check = list_item.check
     check.set_active(item.selected)
-    check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select {item.name}"])
+    check.update_property([Gtk.AccessibleProperty.LABEL], [_("Select %(name)s") % {"name": item.name}])
     list_item.binding = item.bind_property(
         "selected", check, "active", GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
     )
@@ -487,7 +489,7 @@ def _installed_update_select_button(self):
     btn = getattr(self, "installed_select_all_btn", None)
     if btn is None:
         return
-    btn.set_label("Deselect selected" if self._installed_any_selected() else "Select all")
+    btn.set_label(_("Deselect selected") if self._installed_any_selected() else _("Select all"))
 
 
 def _on_installed_scan(self, *_args):
@@ -529,7 +531,7 @@ def _installed_populate(self, details, cancelled=False, orphans=None):
         parts = raw_date.split()
         it.install_date = " ".join(parts[1:4]) if len(parts) >= 4 else raw_date
         it.reason = d.get("reason", "")
-        it.system = "Yes" if d.get("system_crucial") else "No"
+        it.system = _("Yes") if d.get("system_crucial") else _("No")
         it.group = d.get("groups", d.get("group", ""))
         it.is_orphan = d["name"] in orphan_names and d.get("package_type", "") != "flatpak"
         it.package_type = d.get("package_type", "")
@@ -554,7 +556,7 @@ def _on_installed_add_selected(self, *_args):
             names.append(it.name)
             selected_types[it.name] = getattr(it, "package_type", "")
     if not names:
-        self._toast("No packages selected.")
+        self._toast(_("No packages selected."))
         return
     existing_values = {self.purge_store.get_item(i).value for i in range(self.purge_store.get_n_items())}
     existing_entry = set(self._split(self._entry_text(self.purge_entry)))
@@ -574,9 +576,9 @@ def _on_installed_add_selected(self, *_args):
         pr.label = f"{ui_text.TAG_FLATPAK} {name}" if is_flatpak else f"{ui_text.TAG_PACKAGE} {name}"
         pr.value = name
         pr.tooltip = (
-            f"Flatpak app to remove: flatpak uninstall -y --delete-data {name}"
+            _("Flatpak app to remove: flatpak uninstall -y --delete-data %(package)s") % {"package": name}
             if is_flatpak
-            else "Selected package to remove."
+            else _("Selected package to remove.")
         )
         self.purge_store.append(pr)
         existing_values.add(name)
@@ -586,10 +588,13 @@ def _on_installed_add_selected(self, *_args):
         # purge_store is the single source; no purge_entry merge
         self.stack.set_visible_child_name("purge")
         self._toast(
-            ui_text.sentence(f"Added {ui_text.count(len(added), ui_text.PACKAGE)} to {ui_text.PURGE_TAB} tab")
+            ui_text.sentence(
+                _("Added %(items)s to %(tab)s tab")
+                % {"items": ui_text.count(len(added), ui_text.PACKAGE), "tab": _(ui_text.PURGE_TAB)}
+            )
         )
     else:
-        self._toast("Selected packages already in Purge tab.")
+        self._toast(_("Selected packages already in Purge tab."))
     for i in range(self.installed_store.get_n_items()):
         self.installed_store.get_item(i).selected = False
     self._installed_update_select_button()

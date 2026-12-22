@@ -21,3 +21,8 @@ prune .venv
 prune dist
 prune build
 global-exclude setup.cfg
+
+# Localization sources and compiled catalogs
+include po/*.pot
+include po/*.po
+recursive-include package_purger/locale *.mo

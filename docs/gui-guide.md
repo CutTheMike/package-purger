@@ -85,8 +85,8 @@ restore.
 Left sidebar with **Search settings**. Subtabs:
 
 - **Appearance** — color mode **Auto (System) / Light / Dark**, **Theme** (see
-  [themes.md](themes.md)), custom accent color, window and accessibility
-  options. Screenshot: `assets/screenshots/themes.png`.
+  [themes.md](themes.md)), **Language**, custom accent color, window and
+  accessibility options. Screenshot: `assets/screenshots/themes.png`.
 - **Behavior** — move leftovers + AppImages to trash (default on), create
   snapshot before deleting, **Ask before deleting** (default on), include
   system roots, default deep search, show unknown, preselect scan results,
@@ -113,6 +113,25 @@ written in plain text. Every request needs HTTP basic auth. Tasks
 (`scan_leftovers`, `purge_orphans`, `purge_leftovers`, `purge_appimage`,
 `remove_packages`) map to a fixed whitelist; **dry run defaults to true**; a
 real run must send `"dry_run": false` and `"yes": true`.
+
+## Language
+
+**Settings → Appearance → Language** defaults to **Auto (System)**. Auto
+reads `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, and `LANG`, strips encoding and
+modifier suffixes (`de_DE.UTF-8` → `de_DE`), matches an available catalog by
+exact code or language prefix, and falls back to English.
+
+The list always includes **Auto (System)** and **English**, plus each
+installed catalog by its endonym (`Deutsch`, `Español`, ...). Package Purger
+1.0.3 ships English source text only, so no translated catalog is listed by
+default. Changing the language saves the setting and shows
+`Language changed. Restart to apply.` with a **Restart now** action; the new
+language applies after restart.
+
+The CLI resolves the language the same way. Set `PACKAGE_PURGER_LANG` to force
+a language code for tests or debugging. Set `PACKAGE_PURGER_LOCALE_DIR` to
+point the loader at a different catalog directory. Logs, journal entries,
+exception messages, and `--json` output stay in English.
 
 ## Themes
 

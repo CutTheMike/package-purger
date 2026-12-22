@@ -49,6 +49,7 @@ DEFAULT_GUI_SETTINGS = {
     "compact": False,
     "reduce_motion": "system",
     "text_scale": "system",
+    "language": "auto",
     "remember_last_tab": True,
     "remember_last_settings_tab": True,
     "last_tab": "purge",
@@ -78,6 +79,7 @@ GUI_SETTING_GROUPS = {
         "compact": "compact",
         "reduce_motion": "reduce_motion",
         "text_scale": "text_scale",
+        "language": "language",
         "remember_window": "remember_window",
         "remember_last_tab": "remember_last_tab",
         "remember_last_settings_tab": "remember_last_settings_tab",
@@ -384,6 +386,22 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         out["theme"] = "system"
     if out.get("log_level") not in ("debug", "info", "warning", "error"):
         out["log_level"] = "info"
+    raw_language = out.get("language", "auto")
+    if not isinstance(raw_language, str) or not raw_language.strip():
+        out["language"] = "auto"
+    else:
+        from . import i18n
+
+        cleaned_language = raw_language.strip()
+        if cleaned_language.lower() in ("auto", "system"):
+            out["language"] = "auto"
+        else:
+            codes = {lang.code for lang in i18n.available_languages()} | set(i18n.LANGUAGE_NAMES)
+            if cleaned_language in codes:
+                out["language"] = cleaned_language
+            else:
+                normalized = i18n.normalize_locale(cleaned_language)
+                out["language"] = normalized if normalized in codes else "auto"
     if out.get("reduce_motion") not in ("system", "on", "off"):
         out["reduce_motion"] = "system"
     if out.get("toast_duration") not in ("short", "long"):

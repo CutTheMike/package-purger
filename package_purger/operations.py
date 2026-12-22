@@ -11,6 +11,7 @@ from typing import TypeVar
 from . import appimage, candidates, pacman, paths, purger, scanner, journal
 from . import flatpak
 from . import text as ui_text
+from .i18n import _
 from .privilege import child_env, privileged
 from .log_setup import get_logger, log_action, log_error
 
@@ -100,7 +101,7 @@ def _confirm_force_system(force_system: bool, yes: bool, confirm: Callable[[str]
         return False
     if yes:
         return True
-    if not confirm("Allow purging critical system packages?"):
+    if not confirm(_("Allow purging critical system packages?")):
         log("aborted: --force-system requires confirmation")
         return False
     return True
@@ -195,7 +196,7 @@ def remove_packages(
                     log(f"    {p}")
 
     if not dry_run and not yes:
-        if confirm is None or not confirm("Proceed with package removal and leftover deletion?"):
+        if confirm is None or not confirm(_("Proceed with package removal and leftover deletion?")):
             log("aborted")
             return 1
 
@@ -258,7 +259,7 @@ def remove_packages(
         sizes = [paths.estimate_size(p) for p in final_leftovers]
         total = sum(size for size, _ in sizes)
         suffix = "" if all(complete for _, complete in sizes) else "+"
-        log(f"\nDeleting {ui_text.count(len(final_leftovers), 'leftover path')}...")
+        log(f"\nDeleting {ui_text.count_english(len(final_leftovers), 'leftover path')}...")
         if dry_run and final_leftovers:
             log(f"Total estimated space: {paths.format_size(total)}{suffix}")
         owner_pkg = other_pkgs[0] if len(other_pkgs) == 1 else None
@@ -429,7 +430,7 @@ def purge_names(
             cands, roots, deep=deep, max_results=max_results, max_depth=max_depth, should_stop=should_stop
         )
         all_paths.extend(found)
-        log(f"{name}: {ui_text.count(len(found), 'leftover')}")
+        log(f"{name}: {ui_text.count_english(len(found), 'leftover')}")
         for p in found:
             if dry_run:
                 log(f"  {p} ({paths.size_label(p)})")
@@ -454,7 +455,9 @@ def purge_names(
     if dry_run and all_paths:
         log(f"Total estimated space: {paths.format_size(total)}{suffix}")
     if not dry_run and not yes:
-        if confirm is None or not confirm(f"Delete {ui_text.count(len(all_paths), 'leftover path')}?"):
+        if confirm is None or not confirm(
+            _("Delete %(paths)s?") % {"paths": ui_text.count(len(all_paths), "leftover path")}
+        ):
             log("aborted")
             return 1
     if should_stop is not None and should_stop():
@@ -506,7 +509,9 @@ def delete_paths(
     logger.info("delete_paths count=%d dry_run=%s trash=%s", len(items), dry_run, trash)
     log_action("delete_paths", paths=[str(p) for p in items], dry_run=dry_run, trash=trash)
     if not dry_run and not yes:
-        if confirm is None or not confirm(f"Delete {ui_text.count(len(items), 'leftover path')}?"):
+        if confirm is None or not confirm(
+            _("Delete %(paths)s?") % {"paths": ui_text.count(len(items), "leftover path")}
+        ):
             log("aborted")
             return 1
     sizes = [paths.estimate_size(p) for p in items]

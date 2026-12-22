@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...i18n import N_, _
+
 from typing import TYPE_CHECKING, Any
 
 # Path states that cannot be recovered from this entry; an entry whose paths
@@ -22,27 +24,27 @@ _RECOVERABLE_STATES = {"will-restore", "exists->overwrite"}
 def _recovery_mode_label(self, mode: str) -> str:
     m = (mode or "").strip().lower()
     if m == "trash":
-        return "Trash"
+        return _("Trash")
     if m == "permanent":
-        return "Permanent"
+        return _("Permanent")
     return m.title() or "-"
 
 
 def _recovery_status_label(self, status: str) -> str:
     labels = {
-        "will-restore": "Will restore",
-        "exists->overwrite": "Overwrite existing",
-        "no-snapshot": "No snapshot",
-        "trash-missing": "Trash entry missing",
-        "already-restored": "Already restored",
-        "protected": "Protected path",
-        "outside-allowed": "Outside allowed roots",
-        "snapshot-root-unavailable": "Snapshot unavailable",
-        "not-in-snapshot": "Not in snapshot",
-        "unknown": "Unknown",
+        "will-restore": _("Will restore"),
+        "exists->overwrite": _("Overwrite existing"),
+        "no-snapshot": _("No snapshot"),
+        "trash-missing": _("Trash entry missing"),
+        "already-restored": _("Already restored"),
+        "protected": _("Protected path"),
+        "outside-allowed": _("Outside allowed roots"),
+        "snapshot-root-unavailable": _("Snapshot unavailable"),
+        "not-in-snapshot": _("Not in snapshot"),
+        "unknown": _("Unknown"),
     }
     if status.startswith("not-in-scope"):
-        return "System path - enable in Settings"
+        return _("System path - enable in Settings")
     return labels.get(status, status.replace("-", " ").capitalize() if status else "")
 
 
@@ -70,13 +72,13 @@ def _build_recovery_page(self):
     page.set_margin_start(12)
     page.set_margin_end(12)
 
-    title = Gtk.Label(label="Recovery")
+    title = Gtk.Label(label=_("Recovery"))
     title.add_css_class("title-1")
     title.set_halign(Gtk.Align.START)
     page.append(title)
 
     desc = Gtk.Label(
-        label="Restore files deleted by Package Purger, either from the deletion journal or from a system snapshot."
+        label=_("Restore files deleted by Package Purger, either from the deletion journal or from a system snapshot.")
     )
     desc.set_halign(Gtk.Align.START)
     desc.set_wrap(True)
@@ -86,20 +88,20 @@ def _build_recovery_page(self):
     top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     self.recovery_refresh_btn = Gtk.Button()
     self.recovery_refresh_btn.set_icon_name("view-refresh-symbolic")
-    self.recovery_refresh_btn.set_tooltip_text("Refresh")
+    self.recovery_refresh_btn.set_tooltip_text(_("Refresh"))
     self.recovery_refresh_btn.connect("clicked", self._on_recovery_refresh)
     top.append(self.recovery_refresh_btn)
 
-    self.recovery_search = Gtk.SearchEntry(placeholder_text="Filter recovery")
+    self.recovery_search = Gtk.SearchEntry(placeholder_text=_("Filter recovery"))
     self.recovery_search.set_hexpand(True)
     self.recovery_search.connect("search-changed", self._on_recovery_filter_changed)
     top.append(self.recovery_search)
 
-    self.recovery_select_all_btn = Gtk.Button(label="Select all")
+    self.recovery_select_all_btn = Gtk.Button(label=_("Select all"))
     self.recovery_select_all_btn.connect("clicked", self._recovery_select_toggle)
     top.append(self.recovery_select_all_btn)
 
-    self.recovery_restore_btn = Gtk.Button(label="Restore")
+    self.recovery_restore_btn = Gtk.Button(label=_("Restore"))
     self.recovery_restore_btn.add_css_class("suggested-action")
     self.recovery_restore_btn.set_sensitive(False)
     self.recovery_restore_btn.connect("clicked", self._on_recovery_restore_selected)
@@ -131,21 +133,21 @@ def _build_recovery_page(self):
     cb_factory.connect("setup", self._recovery_cb_setup)
     cb_factory.connect("bind", self._recovery_cb_bind)
     cb_factory.connect("unbind", self._recovery_cb_unbind)
-    cb_col = Gtk.ColumnViewColumn.new("Selected", cb_factory)
+    cb_col = Gtk.ColumnViewColumn.new(_("Selected"), cb_factory)
     self.recovery_entries.append_column(cb_col)
 
     entry_factory = Gtk.SignalListItemFactory()
     entry_factory.connect("setup", self._recovery_entry_cb_setup)
     entry_factory.connect("bind", self._recovery_entry_cb_bind)
     entry_factory.connect("unbind", self._recovery_entry_cb_unbind)
-    entry_col = Gtk.ColumnViewColumn.new("Entry", entry_factory)
+    entry_col = Gtk.ColumnViewColumn.new(_("Entry"), entry_factory)
     entry_col.set_expand(True)
     self.recovery_entries.append_column(entry_col)
 
     status_factory = Gtk.SignalListItemFactory()
     status_factory.connect("setup", self._recovery_status_cb_setup)
     status_factory.connect("bind", self._recovery_status_cb_bind)
-    self.recovery_entries.append_column(Gtk.ColumnViewColumn.new("Status", status_factory))
+    self.recovery_entries.append_column(Gtk.ColumnViewColumn.new(_("Status"), status_factory))
 
     self.recovery_selection = Gtk.NoSelection.new(self.recovery_sort_model)
     self.recovery_entries.set_model(self.recovery_selection)
@@ -161,20 +163,20 @@ def _build_recovery_page(self):
     self.recovery_progress_bar.set_visible(False)
     self.recovery_progress_bar.set_show_text(False)
     progress_row.append(self.recovery_progress_bar)
-    self.recovery_cancel_btn = Gtk.Button(label="Cancel")
+    self.recovery_cancel_btn = Gtk.Button(label=_("Cancel"))
     self.recovery_cancel_btn.set_sensitive(False)
     self.recovery_cancel_btn.set_visible(False)
     self.recovery_cancel_btn.connect("clicked", self._on_recovery_cancel)
     progress_row.append(self.recovery_cancel_btn)
     page.append(progress_row)
 
-    self.recovery_status = Gtk.Label(label="No deletion history.")
+    self.recovery_status = Gtk.Label(label=_("No deletion history."))
     self.recovery_status.set_halign(Gtk.Align.START)
     page.append(self.recovery_status)
 
     self.recovery_empty = Adw.StatusPage(
-        title="No deletion history",
-        description="Delete files first, then restore them here.",
+        title=_("No deletion history"),
+        description=_("Delete files first, then restore them here."),
     )
     self.recovery_stack = Gtk.Stack()
     self.recovery_stack.add_named(page, "list")
@@ -182,7 +184,7 @@ def _build_recovery_page(self):
     self.recovery_stack.set_visible_child_name("empty")
 
     self.stack.add_titled_with_icon(
-        self._scrolled_page(self.recovery_stack), "recovery", "Recovery", "document-revert-symbolic"
+        self._scrolled_page(self.recovery_stack), "recovery", _("Recovery"), "document-revert-symbolic"
     )
 
     self._recovery_selected_entry = None
@@ -239,7 +241,7 @@ def _entry_item_from_journal(self, e: dict) -> RecoveryEntryItem:
     if snapshot.get("id"):
         item.snapshot = f"{snapshot.get('manager', '')} {snapshot.get('id', '')}"
     else:
-        item.snapshot = "No snapshot"
+        item.snapshot = _("No snapshot")
     item.entry_key = self._recovery_entry_key(e)
     item.path_count = len(e.get("paths", []))
     item.entry_data = e
@@ -254,14 +256,14 @@ def _entry_item_from_journal(self, e: dict) -> RecoveryEntryItem:
     self._recovery_paths_by_key[item.entry_key] = path_rows
     item.recoverable_count = sum(1 for s in statuses if s in _RECOVERABLE_STATES)
     if not path_rows:
-        item.status = "Unrecoverable: no paths"
+        item.status = _("Unrecoverable: no paths")
     elif statuses and all(s in TERMINAL_RECOVERY_STATES for s in statuses):
         reasons = ", ".join(dict.fromkeys(self._recovery_status_label(s) for s in statuses))
-        item.status = f"Unrecoverable: {reasons}" if reasons else "Unrecoverable"
+        item.status = _("Unrecoverable: %(reasons)s") % {"reasons": reasons} if reasons else _("Unrecoverable")
     elif item.recoverable_count:
-        item.status = f"{item.recoverable_count} recoverable"
+        item.status = _("%(count)s recoverable") % {"count": item.recoverable_count}
     elif any(s.startswith("not-in-scope") for s in statuses):
-        item.status = "System path - enable in Settings"
+        item.status = _("System path - enable in Settings")
     else:
         item.status = self._recovery_status_label(statuses[0])
     return item
@@ -377,7 +379,9 @@ def _recovery_cb_bind(self, factory, list_item):
     check = list_item.check
     check.set_active(bool(item.selected))
     check.set_sensitive(self._recovery_entry_selectable(item))
-    check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select entry {item.timestamp}"])
+    check.update_property(
+        [Gtk.AccessibleProperty.LABEL], [_("Select entry %(name)s") % {"name": item.timestamp}]
+    )
     list_item.binding = item.bind_property(
         "selected", check, "active", GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
     )
@@ -453,7 +457,7 @@ def _recovery_update_select_button(self):
     btn = getattr(self, "recovery_select_all_btn", None)
     if btn is None:
         return
-    btn.set_label("Deselect selected" if self._recovery_any_selected() else "Select all")
+    btn.set_label(_("Deselect selected") if self._recovery_any_selected() else _("Select all"))
 
 
 def _recovery_entry_cb_setup(self, factory, list_item):
@@ -484,8 +488,8 @@ def _recovery_entry_cb_setup(self, factory, list_item):
 def _recovery_entry_cb_bind(self, factory, list_item):
     item = list_item.get_item()
     mode = self._recovery_mode_label(item.mode)
-    list_item.top_label.set_text(f"{item.timestamp}  [{mode}]  Package: {item.packages}")
-    list_item.bottom_label.set_text(f"Snapshot: {item.snapshot}   Paths: {item.path_count}")
+    list_item.top_label.set_text(_("%(timestamp)s  [%(mode)s]  Package: %(packages)s") % {"timestamp": item.timestamp, "mode": mode, "packages": item.packages})
+    list_item.bottom_label.set_text(_("Snapshot: %(snapshot)s   Paths: %(paths)s") % {"snapshot": item.snapshot, "paths": item.path_count})
     handler = item.connect("notify::selected", self._on_recovery_entry_selected_changed, list_item)
     list_item._selected_handler = (item, handler)
     self._recovery_fill_entry_paths(list_item, item)
@@ -724,7 +728,7 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
     replace = policy == "always"
     mode = e.get("mode", "permanent")
     if not paths:
-        self._append("Nothing to restore (no paths in scope).\n")
+        self._append(_("Nothing to restore (no paths in scope).\n"))
         return
     try:
         GLib.idle_add(self.recovery_progress_bar.set_visible, True)
@@ -747,7 +751,7 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
             if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
                 break
             if policy == "ask" and os.path.lexists(p) and not dry_run:
-                replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
+                replace_p = self._confirm_threadsafe(_("Overwrite existing %(path)s?") % {"path": p})
             else:
                 replace_p = replace
             r = snapshots.restore_paths(
@@ -765,7 +769,7 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
             if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
                 break
             if policy == "ask" and os.path.lexists(p) and not dry_run:
-                replace_p = self._confirm_threadsafe(f"Overwrite existing {p}?")
+                replace_p = self._confirm_threadsafe(_("Overwrite existing %(path)s?") % {"path": p})
             else:
                 replace_p = replace
             ok, msg = trash.restore_trashed(
@@ -777,9 +781,9 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
             )
             results.append((p, ok, msg))
     else:
-        results = [(p, False, "No snapshot recorded.") for p in paths]
+        results = [(p, False, N_("No snapshot recorded.")) for p in paths]
     for p, ok, msg in results:
-        self._append(f"Restore {p}: {msg}\n")
+        self._append(_("Restore %(path)s: %(message)s\n") % {"path": p, "message": _(msg)})
         if getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set():
             break
     if not dry_run:
@@ -817,7 +821,7 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
     if not dry_run:
         try:
             self._toast(
-                "Restore complete." if (results and all(ok for _, ok, _ in results)) else "Restore had failures."
+                _("Restore complete.") if (results and all(ok for _, ok, _ in results)) else _("Restore had failures.")
             )
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_restore_entry", _exc)
@@ -830,7 +834,7 @@ def _restore_entry(self, e, dry_run: bool = False, paths: list[str] | None = Non
 def _on_recovery_restore_selected(self, *_args):
     entries = self._recovery_checked_entries()
     if not entries:
-        self._toast("No entries selected.")
+        self._toast(_("No entries selected."))
         return
     # Resolve checked paths on the main thread; the worker gets an immutable
     # plan so selection/refresh changes cannot alter what restore touches.
@@ -841,9 +845,12 @@ def _on_recovery_restore_selected(self, *_args):
             plan.append((it.entry_data, list(paths)))
     total = sum(len(paths) for _e, paths in plan)
     if total == 0:
-        self._toast("Nothing to restore (no paths in scope).")
+        self._toast(_("Nothing to restore (no paths in scope)."))
         return
-    msg = f"Restore {ui_text.count(total, ui_text.PATH)} from {ui_text.count(len(plan), ui_text.ENTRY)}?"
+    msg = _("Restore %(paths)s from %(entries)s?") % {
+        "paths": ui_text.count(total, ui_text.PATH),
+        "entries": ui_text.count(len(plan), ui_text.ENTRY),
+    }
     self._confirm_restore(msg, lambda: self._restore_checked(plan))
 
 
@@ -854,7 +861,7 @@ def _restore_checked(self, entries):
         else:
             e, paths = item.entry_data, None
         if getattr(self, "_restore_cancel", None) and self._restore_cancel.is_set():
-            self._append("Restore cancelled.\n")
+            self._append(_("Restore cancelled.\n"))
             break
         self._restore_entry(e, paths=list(paths) if paths is not None else None)
 
@@ -866,7 +873,7 @@ def _confirm_restore(self, msg: str, callback):
 
 def _restore_async(self, callback):
     if getattr(self, "_restore_thread", None) and self._restore_thread.is_alive():
-        self._toast("Restore already running.")
+        self._toast(_("Restore already running."))
         return
     self._restore_cancel = threading.Event()
     try:
@@ -884,7 +891,7 @@ def _restore_async(self, callback):
         try:
             callback()
         except Exception as exc:
-            self._append(f"Restore failed: {exc}\n")
+            self._append(_("Restore failed: %(error)s\n") % {"error": exc})
         finally:
 
             def done():
@@ -913,7 +920,7 @@ def _on_recovery_cancel(self, *_args):
     except (AttributeError, RuntimeError):
         pass
     try:
-        self._toast("Cancelling restore…")
+        self._toast(_("Cancelling restore…"))
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_on_recovery_cancel", _exc)
 
@@ -930,17 +937,24 @@ def _update_recovery_capability(self):
     try:
         cap = snapshots.snapshot_support()
         if cap.manager_available:
-            txt = (
-                f"Snapshot: {cap.manager}; fs={cap.fs_type or '?'}; "
-                f"configured={cap.configured}; privileged={cap.privileged}; "
-                f"create={'ready' if cap.create_would_succeed else 'not ready'}; "
-                f"restore={'ready' if cap.restore_ready else 'not ready'}"
-            )
+            ready = _("ready")
+            not_ready = _("not ready")
+            txt = _(
+                "Snapshot: %(manager)s; fs=%(fs)s; configured=%(configured)s; "
+                "privileged=%(privileged)s; create=%(create)s; restore=%(restore)s"
+            ) % {
+                "manager": cap.manager,
+                "fs": cap.fs_type or "?",
+                "configured": cap.configured,
+                "privileged": cap.privileged,
+                "create": ready if cap.create_would_succeed else not_ready,
+                "restore": ready if cap.restore_ready else not_ready,
+            }
         else:
-            txt = "No snapshot manager found (timeshift/snapper); trash + journal still recoverable."
+            txt = _("No snapshot manager found (timeshift/snapper); trash + journal still recoverable.")
         self.recovery_capability.set_text(txt)
     except Exception as exc:
-        self.recovery_capability.set_text(f"Snapshot capability unknown: {exc}")
+        self.recovery_capability.set_text(_("Snapshot capability unknown: %(error)s") % {"error": exc})
         self._apply_snapshot_sensitivity()
     else:
         self._apply_snapshot_sensitivity()

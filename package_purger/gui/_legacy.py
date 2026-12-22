@@ -107,6 +107,9 @@ from .tabs.settings import _open_journal_folder as _settings__open_journal_folde
 from .tabs.settings import _clear_journal as _settings__clear_journal
 from .tabs.settings import _on_reduce_motion_changed as _settings__on_reduce_motion_changed
 from .tabs.settings import _on_text_scale_changed as _settings__on_text_scale_changed
+from .tabs.settings import _on_language_changed as _settings__on_language_changed
+from .tabs.settings import _show_restart_notice as _settings__show_restart_notice
+from .tabs.settings import _restart_to_apply_language as _settings__restart_to_apply_language
 from .tabs.settings import _apply_remembered_tab as _settings__apply_remembered_tab
 from .tabs.settings import _wire_gui_settings as _settings__wire_gui_settings
 from .tabs.settings import _wire_window_state as _settings__wire_window_state
@@ -355,7 +358,7 @@ from .helpers import _purge_tree_obj as _helpers_purge_tree_obj
 
 
 THEME_SYSTEM = "system"
-THEME_SYSTEM_LABEL = "Auto (System)"
+THEME_SYSTEM_LABEL = ui_text.AUTO_SYSTEM_LABEL
 
 _UNSET = object()
 _REMOTE_URL_RE = re.compile(r"url\(\s*['\"]?(https?:|//|data:|file:|ftp:)", re.IGNORECASE)
@@ -449,7 +452,7 @@ _named_color_defines = rebind(_theme_helpers__named_color_defines, globals())
 
 
 
-TEXT_SCALE_SYSTEM_LABEL = "Auto (System)"
+TEXT_SCALE_SYSTEM_LABEL = ui_text.AUTO_SYSTEM_LABEL
 TEXT_SCALE_VALUES = (100, 110, 125, 150)
 
 
@@ -505,8 +508,8 @@ _texture_from_file_at_scale = rebind(_gui_icons__texture_from_file_at_scale, glo
 
 
 
-import gettext
-
+from .. import i18n
+from ..i18n import _
 from .. import icons as app_icons
 from .. import pkg_icons
 
@@ -517,10 +520,6 @@ APP_ID = app_icons.APP_ID
 ICON_NAME = app_icons.ICON_NAME
 
 PACKAGE_GITHUB_URL = "https://github.com/CutTheMike/package-purger"
-
-gettext.bindtextdomain("package-purger", str(Path(__file__).resolve().parents[1] / "locale"))
-gettext.textdomain("package-purger")
-_ = gettext.gettext
 
 
 install_icons = rebind(_gui_icons_install_icons, globals())
@@ -630,11 +629,18 @@ _open_first_existing = rebind(_helpers_open_first_existing, globals())
 class PackagePurgerWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.set_title("Package Purger")
         try:
             self.gui_settings = app_config.gui_settings()
         except Exception:
             self.gui_settings = dict(app_config.DEFAULT_GUI_SETTINGS)
+        try:
+            i18n.init(self.gui_settings.get("language", "auto"))
+            Gtk.Widget.set_default_direction(
+                Gtk.TextDirection.RTL if i18n.is_rtl(i18n.current_language()) else Gtk.TextDirection.LTR
+            )
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "i18n.init", _exc)
+        self.set_title(_("Package Purger"))
         try:
             paths.set_extra_protected_paths(self.gui_settings.get("extra_protected_paths", []))
             paths.set_relax_systemd_units(bool(self.gui_settings.get("relax_systemd_units", False)))
@@ -665,7 +671,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self.connect("close-request", self._on_close)
 
         self.banner = Adw.Banner()
-        self.banner.set_title("Ready")
+        self.banner.set_title(_("Ready"))
         self.banner.set_revealed(False)
         # Global activity log (operation output); appended via _append/_append_main.
         self._output_buffer = Gtk.TextBuffer()
@@ -686,7 +692,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         menu_button = Gtk.MenuButton()
         menu_button.set_icon_name("open-menu-symbolic")
         menu = Gio.Menu()
-        menu.append("About", "win.preferences")
+        menu.append(_("About"), "win.preferences")
         menu_button.set_menu_model(menu)
         header.pack_start(menu_button)
         self.settings_button = menu_button
@@ -821,7 +827,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             self._show_banner(text)
         return text
 
-    def _notify_finished(self, message="Operation finished."):
+    def _notify_finished(self, message=None):
         """Desktop notification only when enabled and window is not focused."""
         try:
             if not app_config.gui_settings().get("notify_on_finish", True):
@@ -829,7 +835,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             if self.is_active():
                 return False
             notification = Gio.Notification.new("Package Purger")
-            notification.set_body(str(message))
+            notification.set_body(str(message) if message is not None else _("Operation finished."))
             app = self.get_application()
             if app is not None:
                 app.send_notification("operation-finished", notification)
@@ -842,9 +848,9 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
 
     def _confirm(self, message: str, callback):
-        dialog = Adw.AlertDialog(heading="Confirm", body=message)
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("confirm", "Continue")
+        dialog = Adw.AlertDialog(heading=_("Confirm"), body=message)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("confirm", _("Continue"))
         dialog.set_response_appearance("confirm", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -853,12 +859,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
     def _deep_warning(self, callback):
         dialog = Adw.AlertDialog(
-            heading="Deep search warning",
-            body="Deep search is for advanced users. It can match folders that belong "
-            "to another app. Review every result before deleting.",
+            heading=_("Deep search warning"),
+            body=_("Deep search is for advanced users. It can match folders that belong "
+            "to another app. Review every result before deleting."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("understand", "I understand")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("understand", _("I understand"))
         dialog.set_response_appearance("understand", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -877,12 +883,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             callback(True)
             return
         dialog = Adw.AlertDialog(
-            heading="Force system warning",
-            body="Force system allows deleting critical packages. The system may stop "
-            "working. Only continue if you know what you are doing.",
+            heading=_("Force system warning"),
+            body=_("Force system allows deleting critical packages. The system may stop "
+            "working. Only continue if you know what you are doing."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("understand", "I understand")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("understand", _("I understand"))
         dialog.set_response_appearance("understand", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -929,12 +935,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _snapshot_choice(self, callback):
         if not self._snapshot_capable():
             dialog = Adw.AlertDialog(
-                heading="Purge files?",
-                body="You are about to delete files. Verify the selection before continuing.\n"
-                "No backup is created automatically before deletion.",
+                heading=_("Purge files?"),
+                body=_("You are about to delete files. Verify the selection before continuing.\n"
+                "No backup is created automatically before deletion."),
             )
-            dialog.add_response("cancel", "Cancel")
-            dialog.add_response("delete", "Delete")
+            dialog.add_response("cancel", _("Cancel"))
+            dialog.add_response("delete", _("Delete"))
             dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_default_response("cancel")
             dialog.set_close_response("cancel")
@@ -943,12 +949,12 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             return
 
         dialog = Adw.AlertDialog(
-            heading="Backup before deleting?",
-            body="Create a system snapshot first? A snapshot can restore system files if something breaks.",
+            heading=_("Backup before deleting?"),
+            body=_("Create a system snapshot first? A snapshot can restore system files if something breaks."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("delete", "Delete without snapshot")
-        dialog.add_response("snapshot", "Create snapshot and delete")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("delete", _("Delete without snapshot"))
+        dialog.add_response("snapshot", _("Create snapshot and delete"))
         dialog.set_response_appearance("snapshot", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
@@ -1100,7 +1106,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         stack = Gtk.Stack()
         stack.set_transition_type(Gtk.StackTransitionType.NONE)
         stack.add_named(Gtk.Label(label=label), "idle")
-        stack.add_named(Gtk.Label(label="Cancel"), "cancel")
+        stack.add_named(Gtk.Label(label=_("Cancel")), "cancel")
         btn.set_child(stack)
         btn.connect("clicked", lambda *_: self._on_scan_button(btn, handler))
         btn._scan_stack = stack
@@ -1111,7 +1117,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
 
     def _update_scan_button(self, btn, scanning: bool):
         btn._scan_stack.set_visible_child_name("cancel" if scanning else "idle")
-        label = "Cancel" if scanning else btn._scan_label
+        label = _("Cancel") if scanning else btn._scan_label
         btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
         btn.remove_css_class("destructive-action" if not scanning else "suggested-action")
         btn.add_css_class("destructive-action" if scanning else "suggested-action")
@@ -1134,7 +1140,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
                 btn.set_sensitive(False)
         except (AttributeError, RuntimeError):
             pass
-        self._append("Stopping after the current step…\n")
+        self._append(_("Stopping after the current step…\n"))
         return True
 
     def _on_scan_button(self, btn, handler):
@@ -1145,14 +1151,14 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             return
         self._stop_event.set()
         btn.set_sensitive(False)
-        self._append("Stopping after the current step…\n")
+        self._append(_("Stopping after the current step…\n"))
 
     def _thread_wrapper(self, target):
         try:
             target()
         except Exception as e:
-            self._append(f"\nERROR: {e}\n")
-            self._show_banner(f"Error: {e}")
+            self._append(_("\nERROR: %(error)s\n") % {"error": e})
+            self._show_banner(_("Error: %(error)s") % {"error": e})
             try:
                 get_logger("gui").exception("GUI worker failed: %s", e)
             except Exception as _exc:
@@ -1196,16 +1202,16 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         return False
 
     def _ask_password(self, callback):
-        dialog = Adw.AlertDialog(heading="Authentication required", body="Enter your sudo password to continue.")
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("ok", "Continue")
+        dialog = Adw.AlertDialog(heading=_("Authentication required"), body=_("Enter your sudo password to continue."))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("ok", _("Continue"))
         dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("ok")
         dialog.set_close_response("cancel")
 
         entry = Gtk.PasswordEntry()
         entry.set_show_peek_icon(True)
-        entry.set_property("placeholder-text", "sudo password")
+        entry.set_property("placeholder-text", _("sudo password"))
         dialog.set_extra_child(entry)
 
         def on_response(dlg, response):
@@ -1349,7 +1355,7 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
             return False
         if not self.mtp.watchdog():
             self._set_mtp_switch(False)
-            self._set_mtp_status("Stopped: server thread exited")
+            self._set_mtp_status(_("Stopped: server thread exited"))
             self._stop_mtp_watchdog()
             return False
         return True
@@ -1357,10 +1363,10 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
     def _on_close(self, *_args):
         if self.running:
             dialog = Adw.AlertDialog(
-                heading="An operation is running",
-                body="Wait for it to finish, or cancel the scan first.",
+                heading=_("An operation is running"),
+                body=_("Wait for it to finish, or cancel the scan first."),
             )
-            dialog.add_response("ok", "OK")
+            dialog.add_response("ok", _("OK"))
             dialog.set_default_response("ok")
             dialog.set_close_response("ok")
             dialog.present(self)
@@ -1412,13 +1418,13 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self._rebuild_purge_tree(set())
         self._update_empty_state("purge")
         self._purge_update_select_button()
-        self._toast("Cleared purge results.")
+        self._toast(_("Cleared purge results."))
 
     def _clear_installed_results(self, *_args):
         self.installed_store.remove_all()
         self.installed_status.set_text("")
         self._update_empty_state("installed")
-        self._toast("Cleared installed results.")
+        self._toast(_("Cleared installed results."))
 
 
 
@@ -1883,6 +1889,9 @@ PackagePurgerWindow._open_journal_folder = rebind(_settings__open_journal_folder
 PackagePurgerWindow._clear_journal = rebind(_settings__clear_journal, globals())
 PackagePurgerWindow._on_reduce_motion_changed = rebind(_settings__on_reduce_motion_changed, globals())
 PackagePurgerWindow._on_text_scale_changed = rebind(_settings__on_text_scale_changed, globals())
+PackagePurgerWindow._on_language_changed = rebind(_settings__on_language_changed, globals())
+PackagePurgerWindow._show_restart_notice = rebind(_settings__show_restart_notice, globals())
+PackagePurgerWindow._restart_to_apply_language = rebind(_settings__restart_to_apply_language, globals())
 PackagePurgerWindow._apply_remembered_tab = rebind(_settings__apply_remembered_tab, globals())
 PackagePurgerWindow._wire_gui_settings = rebind(_settings__wire_gui_settings, globals())
 PackagePurgerWindow._wire_window_state = rebind(_settings__wire_window_state, globals())
@@ -1913,14 +1922,14 @@ def _show_unsupported(app):
         win.set_icon_name(app_icons.ICON_NAME)
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_show_unsupported", _exc)
-    win.set_title("Package Purger")
+    win.set_title(_("Package Purger"))
     win.set_default_size(560, 360)
     page = Adw.StatusPage(
         icon_name="dialog-warning-symbolic",
-        title="Unsupported operating system",
+        title=_("Unsupported operating system"),
         description=(
-            "Package Purger supports Arch (pacman), Debian/Ubuntu (apt), "
-            "Fedora/RHEL (dnf), openSUSE (zypper), and Alpine (apk)."
+            _("Package Purger supports Arch (pacman), Debian/Ubuntu (apt), "
+            "Fedora/RHEL (dnf), openSUSE (zypper), and Alpine (apk).")
         ),
     )
     win.set_content(page)
@@ -1930,6 +1939,10 @@ def _show_unsupported(app):
 def main(argv=None) -> int:
     install_excepthook()
     setup_logging()
+    try:
+        i18n.init(app_config.gui_settings().get("language", "auto"))
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "i18n.init", _exc)
     try:
         from gi.repository import GLib
 

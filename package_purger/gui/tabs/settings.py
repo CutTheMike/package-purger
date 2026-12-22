@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+from ... import i18n
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -20,11 +23,11 @@ def _build_settings_page(self):
     page.set_vexpand(True)
     page.set_hexpand(True)
 
-    title = Gtk.Label(label="Settings")
+    title = Gtk.Label(label=_("Settings"))
     title.add_css_class("title-1")
     title.set_halign(Gtk.Align.START)
     page.append(title)
-    desc = Gtk.Label(label="Application and system settings.")
+    desc = Gtk.Label(label=_("Application and system settings."))
     desc.set_halign(Gtk.Align.START)
     desc.set_wrap(True)
     page.append(desc)
@@ -55,7 +58,7 @@ def _build_settings_page(self):
     self._settings_sidebar_css_provider = settings_sidebar_css
     switcher.set_stack(view_stack)
     self.settings_view_switcher = switcher
-    settings_search = Gtk.SearchEntry(placeholder_text="Search settings")
+    settings_search = Gtk.SearchEntry(placeholder_text=_("Search settings"))
     settings_search.connect("search-changed", self._filter_settings)
     self.settings_search = settings_search
     sidebar = Gtk.ScrolledWindow()
@@ -90,7 +93,7 @@ def _build_settings_page(self):
     page.append(body)
     self._apply_snapshot_sensitivity()
 
-    self.stack.add_titled_with_icon(page, "settings", "Settings", "preferences-system-symbolic")
+    self.stack.add_titled_with_icon(page, "settings", _("Settings"), "preferences-system-symbolic")
     self.settings_page = page
 
 
@@ -107,7 +110,7 @@ def _build_system_info_group(self):
 
 def _build_system_info_page(self):
     # Shared by Settings -> System Info and the explicit About dialog.
-    page = Adw.PreferencesPage(title="System Info")
+    page = Adw.PreferencesPage(title=_("System Info"))
     try:
         info = os_detect.detect_os()
     except Exception:
@@ -139,7 +142,7 @@ def _build_system_info_page(self):
             name = info.get("name") if hasattr(info, "get") else info["name"]
         except Exception:
             name = str(info)
-    header_row = Adw.ActionRow(title=name or "Unknown")
+    header_row = Adw.ActionRow(title=name or _("Unknown"))
     header_row.add_prefix(img)
     group.add(header_row)
     self.system_info_title_row = header_row
@@ -155,15 +158,15 @@ def _build_system_info_page(self):
             info.get("package_manager") if hasattr(info, "get") else getattr(info, "package_manager", "")
         )
         supported = info.get("supported") if hasattr(info, "get") else getattr(info, "supported", False)
-        rows.append(("Distro ID", distro_id))
-        rows.append(("Family", family))
-        rows.append(("Package manager", package_manager))
-        rows.append(("Package Purger support", "Yes" if supported else "No"))
+        rows.append((_("Distro ID"), distro_id))
+        rows.append((_("Family"), family))
+        rows.append((_("Package manager"), package_manager))
+        rows.append((_("Package Purger support"), _("Yes") if supported else _("No")))
         version_id = os_release.get("VERSION_ID")
         if version_id:
-            rows.append(("Version ID", version_id))
-    rows.append(("Kernel", platform.release()))
-    rows.append(("Architecture", platform.machine()))
+            rows.append((_("Version ID"), version_id))
+    rows.append((_("Kernel"), platform.release()))
+    rows.append((_("Architecture"), platform.machine()))
 
     snap_cap = None
     try:
@@ -171,12 +174,12 @@ def _build_system_info_page(self):
         snapshot_supported = self._snapshot_capability_available(snap_cap)
     except Exception:
         snapshot_supported = False
-    rows.append(("Snapshot supported", "Yes" if snapshot_supported else "No"))
+    rows.append((_("Snapshot supported"), _("Yes") if snapshot_supported else _("No")))
     if snapshot_supported and snap_cap is not None:
         if snap_cap.manager:
-            rows.append(("Snapshot manager", snap_cap.manager))
+            rows.append((_("Snapshot manager"), snap_cap.manager))
         if snap_cap.fs_snapshots:
-            rows.append(("Snapshot type", snap_cap.fs_snapshots))
+            rows.append((_("Snapshot type"), snap_cap.fs_snapshots))
 
     for label, value in rows:
         if value is None or str(value).strip() == "":
@@ -193,15 +196,15 @@ def _build_system_info_page(self):
 def _build_mtp_group(self, page):
     settings = app_config.mtp_settings()
     group = Adw.PreferencesGroup(
-        title="Remote Control (MTP)",
-        description="Local HTTP API for scripts and tools. Listens on 127.0.0.1 only.",
+        title=_("Remote Control (MTP)"),
+        description=_("Local HTTP API for scripts and tools. Listens on 127.0.0.1 only."),
     )
     if hasattr(page, "add"):
         page.add(group)
     else:
         page.append(group)
 
-    self.mtp_enable = Adw.SwitchRow(title="Enable server", subtitle="Requires the username and password below")
+    self.mtp_enable = Adw.SwitchRow(title=_("Enable server"), subtitle=_("Requires the username and password below"))
     self.mtp_enable.connect("notify::active", self._on_mtp_toggle)
     group.add(self.mtp_enable)
 
@@ -212,11 +215,11 @@ def _build_mtp_group(self, page):
         step_increment=1,
         page_increment=10,
     )
-    self.mtp_port = Adw.SpinRow(title="Port", adjustment=adjustment, digits=0)
+    self.mtp_port = Adw.SpinRow(title=_("Port"), adjustment=adjustment, digits=0)
     group.add(self.mtp_port)
     self.mtp_port.connect("notify::value", self._on_mtp_port_changed)
 
-    self.mtp_user = Adw.EntryRow(title="Username")
+    self.mtp_user = Adw.EntryRow(title=_("Username"))
     self.mtp_user.set_text(settings["username"])
     self.mtp_user.connect("notify::text", self._on_mtp_user_changed)
     group.add(self.mtp_user)
@@ -224,26 +227,26 @@ def _build_mtp_group(self, page):
     self.mtp_password = Gtk.PasswordEntry()
     self.mtp_password.set_show_peek_icon(True)
     self.mtp_password.set_hexpand(True)
-    self.mtp_password.set_property("placeholder-text", "Leave blank to keep current")
-    password_row = Adw.ActionRow(title="Password")
+    self.mtp_password.set_property("placeholder-text", _("Leave blank to keep current"))
+    password_row = Adw.ActionRow(title=_("Password"))
     password_row.add_suffix(self.mtp_password)
     self.mtp_password.connect("activate", self._on_mtp_password)
     group.add(password_row)
 
-    self.mtp_status = Adw.ActionRow(title="Status", subtitle="Stopped")
+    self.mtp_status = Adw.ActionRow(title=_("Status"), subtitle=_("Stopped"))
     group.add(self.mtp_status)
 
-    curl_row = Adw.ActionRow(title="Example request")
-    curl_row.set_subtitle("curl -u user:pass http://127.0.0.1:8080/list_tasks")
+    curl_row = Adw.ActionRow(title=_("Example request"))
+    curl_row.set_subtitle(_("curl -u user:pass http://127.0.0.1:8080/list_tasks"))
     self.mtp_curl_row = curl_row
     group.add(curl_row)
-    curl_button = Gtk.Button(label="Copy curl example")
+    curl_button = Gtk.Button(label=_("Copy curl example"))
     curl_button.connect("clicked", self._copy_curl_example)
     curl_row.add_suffix(curl_button)
     self._refresh_mtp_curl()
 
     gui = app_config.gui_settings()
-    start_row = Adw.SwitchRow(title="Start on launch", subtitle="Requires stored credentials")
+    start_row = Adw.SwitchRow(title=_("Start on launch"), subtitle=_("Requires stored credentials"))
     start_row.set_active(bool(gui.get("mtp_start_on_launch", False)))
     start_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("mtp_start_on_launch", row.get_active())
@@ -251,7 +254,7 @@ def _build_mtp_group(self, page):
     group.add(start_row)
     self.mtp_start_row = start_row
 
-    destructive_row = Adw.SwitchRow(title="Allow destructive tasks", subtitle="Read-only tasks always allowed")
+    destructive_row = Adw.SwitchRow(title=_("Allow destructive tasks"), subtitle=_("Read-only tasks always allowed"))
     destructive_row.set_active(bool(gui.get("mtp_allow_destructive", False)))
     destructive_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("mtp_allow_destructive", row.get_active())
@@ -262,14 +265,14 @@ def _build_mtp_group(self, page):
     log_size_adjustment = Gtk.Adjustment(
         value=int(gui.get("mtp_log_size", 50)), lower=10, upper=500, step_increment=10, page_increment=50
     )
-    log_size_row = Adw.SpinRow(title="Request log size", adjustment=log_size_adjustment, digits=0)
+    log_size_row = Adw.SpinRow(title=_("Request log size"), adjustment=log_size_adjustment, digits=0)
     log_size_row.connect(
         "notify::value", lambda row, pspec: self._save_gui_setting("mtp_log_size", int(row.get_value()))
     )
     group.add(log_size_row)
     self.mtp_log_size_row = log_size_row
     self._add_settings_group_reset(
-        group, "Remote Control", ("mtp_start_on_launch", "mtp_allow_destructive", "mtp_log_size")
+        group, _("Remote Control"), ("mtp_start_on_launch", "mtp_allow_destructive", "mtp_log_size")
     )
 
 
@@ -299,16 +302,20 @@ def _apply_mtp(self, start_on_launch=None):
                 bound = self.mtp.start(int(settings["port"]))
                 if hasattr(self, "mtp_enable"):
                     self._set_mtp_switch(True)
-                self._set_mtp_status(f"Listening on http://127.0.0.1:{bound}")
+                self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound})
                 self._start_mtp_watchdog()
             except Exception as exc:
                 if hasattr(self, "mtp_enable"):
                     self._set_mtp_switch(False)
-                self._set_mtp_status(f"Stopped: {exc}")
+                self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
         else:
-            self._set_mtp_status("Stopped: configure username and password first")
+            self._set_mtp_status(_("Stopped: configure username and password first"))
     elif hasattr(self, "mtp_status"):
-        self._set_mtp_status(f"Listening on http://127.0.0.1:{self.mtp.port}" if self.mtp.running else "Stopped")
+        self._set_mtp_status(
+            _("Listening on http://127.0.0.1:%(port)s") % {"port": self.mtp.port}
+            if self.mtp.running
+            else _("Stopped")
+        )
 
 
 def _refresh_mtp_curl(self):
@@ -334,7 +341,7 @@ def _copy_curl_example(self, *_args):
         display = Gdk.Display.get_default()
         if display is not None:
             display.get_clipboard().set_text(text, -1)
-    self._toast("Curl example copied.")
+    self._toast(_("Curl example copied."))
 
 
 def _on_mtp_user_changed(self, row, _pspec=None):
@@ -389,7 +396,7 @@ def _on_mtp_toggle(self, row, _pspec):
     if not row.get_active():
         self.mtp.stop()
         self._stop_mtp_watchdog()
-        self._set_mtp_status("Stopped")
+        self._set_mtp_status(_("Stopped"))
         return
     try:
         port = int(self.mtp_port.get_value())
@@ -404,10 +411,10 @@ def _on_mtp_toggle(self, row, _pspec):
         bound_port = self.mtp.start(port)
     except Exception as exc:
         self._set_mtp_switch(False)
-        self._set_mtp_status(f"Stopped: {exc}")
+        self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
         self.mtp_password.set_text("")
         return
-    self._set_mtp_status(f"Listening on http://127.0.0.1:{bound_port}")
+    self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound_port})
     self._start_mtp_watchdog()
 
 
@@ -420,7 +427,7 @@ def _on_mtp_port_changed(self, row, _pspec):
         bound_port = self.mtp.start(port)
     except Exception as exc:
         self._set_mtp_switch(False)
-        self._set_mtp_status(f"Stopped: {exc}")
+        self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
         self.mtp_password.set_text("")
         return
     # persist port (and keep stored credentials) so it survives restart
@@ -429,7 +436,7 @@ def _on_mtp_port_changed(self, row, _pspec):
         app_config.save_mtp_settings(bound_port, settings["username"], None)
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_on_mtp_port_changed", _exc)
-    self._set_mtp_status(f"Listening on http://127.0.0.1:{bound_port}")
+    self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound_port})
     self._start_mtp_watchdog()
     self._refresh_mtp_curl()
 
@@ -532,19 +539,19 @@ def _build_preferences_pages(self, settings, container):
     _save = self._save_gui_setting
 
     # 1. Appearance
-    appearance = Adw.PreferencesPage(title="Appearance")
-    theme_group = Adw.PreferencesGroup(title="Theme")
-    mode_row = Adw.ComboRow(title="Color mode")
-    mode_row.set_model(Gtk.StringList.new(["Auto (System)", "Light", "Dark"]))
+    appearance = Adw.PreferencesPage(title=_("Appearance"))
+    theme_group = Adw.PreferencesGroup(title=_("Theme"))
+    mode_row = Adw.ComboRow(title=_("Color mode"))
+    mode_row.set_model(Gtk.StringList.new([ui_text.auto_system_label(), _("Light"), _("Dark")]))
     theme_group.add(mode_row)
     # single theme option; applies the light or dark variant per color mode
-    theme_row = Adw.ComboRow(title="Theme")
+    theme_row = Adw.ComboRow(title=_("Theme"))
     theme_row.set_model(Gtk.StringList.new(self._theme_names()))
     theme_group.add(theme_row)
     # Custom accent color, applied over the theme's own accent.
     # Order: [COLOR PICKER] [TOGGLE SWITCHER]. Picker stays visible but
     # grayed-out until toggle on. Auto (System) uses system accent.
-    custom_accent_row = Adw.ActionRow(title="Custom accent color", subtitle="Override the theme accent; app-only")
+    custom_accent_row = Adw.ActionRow(title=_("Custom accent color"), subtitle=_("Override the theme accent; app-only"))
     custom_accent_row.set_activatable(False)
     accent_color_btn = None
     try:
@@ -590,10 +597,11 @@ def _build_preferences_pages(self, settings, container):
     self.settings_accent_color_btn = accent_color_btn
     self._add_settings_group_reset(
         theme_group,
-        "Appearance",
+        _("Appearance"),
         (
             "theme_mode",
             "theme",
+            "language",
             "light_theme",
             "dark_theme",
             "custom_accent",
@@ -604,14 +612,27 @@ def _build_preferences_pages(self, settings, container):
         ),
     )
     appearance.add(theme_group)
-    window_group = Adw.PreferencesGroup(title="Window")
-    remember_row = Adw.SwitchRow(title="Remember window size")
+    language_group = Adw.PreferencesGroup(title=_("Language"))
+    language_row = Adw.ComboRow(title=_("Language"))
+    language_entries = i18n.available_languages()
+    self._language_codes = ["auto"] + [lang.code for lang in language_entries]
+    language_labels = [ui_text.auto_system_label()] + [lang.name for lang in language_entries]
+    language_row.set_model(Gtk.StringList.new(language_labels))
+    saved_language = settings.get("language", "auto")
+    language_row.set_selected(
+        self._language_codes.index(saved_language) if saved_language in self._language_codes else 0
+    )
+    language_group.add(language_row)
+    appearance.add(language_group)
+    self.settings_language_row = language_row
+    window_group = Adw.PreferencesGroup(title=_("Window"))
+    remember_row = Adw.SwitchRow(title=_("Remember window size"))
     remember_row.set_active(bool(settings.get("remember_window", True)))
     remember_row.connect("notify::active", lambda row, pspec: self._on_remember_window(row.get_active()))
     self.settings_remember_row = remember_row
     window_group.add(remember_row)
 
-    remember_tab_row = Adw.SwitchRow(title="Remember last tab")
+    remember_tab_row = Adw.SwitchRow(title=_("Remember last tab"))
     remember_tab_row.set_active(bool(settings.get("remember_last_tab", True)))
     remember_tab_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("remember_last_tab", row.get_active())
@@ -619,7 +640,7 @@ def _build_preferences_pages(self, settings, container):
     window_group.add(remember_tab_row)
     self.settings_remember_last_tab_row = remember_tab_row
 
-    remember_settings_row = Adw.SwitchRow(title="Remember last Settings subtab")
+    remember_settings_row = Adw.SwitchRow(title=_("Remember last Settings subtab"))
     remember_settings_row.set_active(bool(settings.get("remember_last_settings_tab", True)))
     remember_settings_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("remember_last_settings_tab", row.get_active())
@@ -628,8 +649,8 @@ def _build_preferences_pages(self, settings, container):
 
     appearance.add(window_group)
 
-    accessibility_group = Adw.PreferencesGroup(title="Accessibility")
-    compact_row = Adw.SwitchRow(title="Compact density")
+    accessibility_group = Adw.PreferencesGroup(title=_("Accessibility"))
+    compact_row = Adw.SwitchRow(title=_("Compact density"))
     compact_row.set_active(bool(settings.get("compact", False)))
     compact_row.connect(
         "notify::active",
@@ -637,9 +658,9 @@ def _build_preferences_pages(self, settings, container):
     )
     accessibility_group.add(compact_row)
 
-    motion_row = Adw.ComboRow(title="Reduce motion")
+    motion_row = Adw.ComboRow(title=_("Reduce motion"))
     motion_values = ["system", "on", "off"]
-    motion_row.set_model(Gtk.StringList.new(["Auto (System)", "On", "Off"]))
+    motion_row.set_model(Gtk.StringList.new([ui_text.auto_system_label(), _("On"), _("Off")]))
     motion_row.set_selected(
         motion_values.index(settings.get("reduce_motion", "system"))
         if settings.get("reduce_motion", "system") in motion_values
@@ -649,12 +670,12 @@ def _build_preferences_pages(self, settings, container):
     self.settings_motion_row = motion_row
     accessibility_group.add(motion_row)
 
-    scale_row = Adw.ComboRow(title="Text scale")
-    scale_values = [TEXT_SCALE_SYSTEM_LABEL, "100", "110", "125", "150"]
+    scale_row = Adw.ComboRow(title=_("Text scale"))
+    scale_values = [ui_text.auto_system_label(), "100", "110", "125", "150"]
     scale_row.set_model(Gtk.StringList.new(scale_values))
     raw_scale = settings.get("text_scale", "system")
     coerced = _coerce_text_scale(raw_scale)
-    selected_label = TEXT_SCALE_SYSTEM_LABEL if coerced is None else str(coerced)
+    selected_label = ui_text.auto_system_label() if coerced is None else str(coerced)
     scale_row.set_selected(scale_values.index(selected_label) if selected_label in scale_values else 0)
     scale_row.connect("notify::selected", self._on_text_scale_changed)
     self.settings_text_scale_row = scale_row
@@ -662,46 +683,46 @@ def _build_preferences_pages(self, settings, container):
     appearance.add(accessibility_group)
 
     self._add_settings_subtab(
-        container, appearance, "appearance", "Appearance", "preferences-desktop-appearance-symbolic"
+        container, appearance, "appearance", _("Appearance"), "preferences-desktop-appearance-symbolic"
     )
 
     # 2. Behavior
-    behavior = Adw.PreferencesPage(title="Behavior")
-    behavior_group = Adw.PreferencesGroup(title="Behavior")
+    behavior = Adw.PreferencesPage(title=_("Behavior"))
+    behavior_group = Adw.PreferencesGroup(title=_("Behavior"))
     trash_row = Adw.SwitchRow(
-        title="Move leftovers + AppImages to trash",
-        subtitle="Leftovers + AppImages only; package uninstall permanent; Flatpak `--delete-data` permanent",
+        title=_("Move leftovers + AppImages to trash"),
+        subtitle=_("Leftovers + AppImages only; package uninstall permanent; Flatpak `--delete-data` permanent"),
     )
     trash_row.set_active(bool(settings.get("trash_mode", True)))
     behavior_group.add(trash_row)
-    snapshot_row = Adw.SwitchRow(title="Create snapshot before deleting")
+    snapshot_row = Adw.SwitchRow(title=_("Create snapshot before deleting"))
     snapshot_row.set_active(bool(settings.get("snapshot_before_delete", False)))
     behavior_group.add(snapshot_row)
     self.settings_snapshot_row = snapshot_row
-    ask_row = Adw.SwitchRow(title="Ask before deleting")
+    ask_row = Adw.SwitchRow(title=_("Ask before deleting"))
     ask_row.set_active(bool(settings.get("ask_before_delete", True)))
     ask_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("ask_before_delete", row.get_active())
     )
     behavior_group.add(ask_row)
-    system_row = Adw.SwitchRow(title="Include system roots")
+    system_row = Adw.SwitchRow(title=_("Include system roots"))
     system_row.set_active(bool(settings.get("include_system_roots", True)))
     behavior_group.add(system_row)
-    deep_row = Adw.SwitchRow(title="Default deep search")
+    deep_row = Adw.SwitchRow(title=_("Default deep search"))
     deep_row.set_active(bool(settings.get("deep_search", False)))
     behavior_group.add(deep_row)
-    unknown_row = Adw.SwitchRow(title="Show unknown entries")
+    unknown_row = Adw.SwitchRow(title=_("Show unknown entries"))
     unknown_row.set_active(bool(settings.get("show_unknown", False)))
     behavior_group.add(unknown_row)
-    preselect_row = Adw.SwitchRow(title="Preselect scan results")
+    preselect_row = Adw.SwitchRow(title=_("Preselect scan results"))
     preselect_row.set_active(bool(settings.get("preselect_packages", False)))
     behavior_group.add(preselect_row)
-    auto_refresh_row = Adw.SwitchRow(title="Auto-refresh lists after delete")
+    auto_refresh_row = Adw.SwitchRow(title=_("Auto-refresh lists after delete"))
     auto_refresh_row.set_active(bool(settings.get("auto_refresh_after_delete", True)))
     behavior_group.add(auto_refresh_row)
     self._add_settings_group_reset(
         behavior_group,
-        "Behavior",
+        _("Behavior"),
         (
             "trash_mode",
             "snapshot_before_delete",
@@ -714,34 +735,34 @@ def _build_preferences_pages(self, settings, container):
         ),
     )
     behavior.add(behavior_group)
-    self._add_settings_subtab(container, behavior, "behavior", "Behavior", "preferences-system-symbolic")
+    self._add_settings_subtab(container, behavior, "behavior", _("Behavior"), "preferences-system-symbolic")
 
     # 3. Scanning
-    scanning = Adw.PreferencesPage(title="Scanning")
-    scanning_group = Adw.PreferencesGroup(title="Scanning")
+    scanning = Adw.PreferencesPage(title=_("Scanning"))
+    scanning_group = Adw.PreferencesGroup(title=_("Scanning"))
     max_results_row = Adw.SpinRow.new_with_range(20, 2000, 10)
-    max_results_row.set_title(ui_text.MAX_RESULTS)
+    max_results_row.set_title(_(ui_text.MAX_RESULTS))
     max_results_row.set_subtitle(
-        "Per package; caps leftovers found, not packages removed; scan shows limit reached"
+        _("Per package; caps leftovers found, not packages removed; scan shows limit reached")
     )
     max_results_row.set_value(int(settings.get("max_results", 200)))
     scanning_group.add(max_results_row)
     max_depth_row = Adw.SpinRow.new_with_range(1, 10, 1)
-    max_depth_row.set_title(ui_text.MAX_DEPTH)
-    max_depth_row.set_subtitle("Deep-search recursion depth per user root; no effect unless Deep search is on")
+    max_depth_row.set_title(_(ui_text.MAX_DEPTH))
+    max_depth_row.set_subtitle(_("Deep-search recursion depth per user root; no effect unless Deep search is on"))
     max_depth_row.set_value(int(settings.get("max_depth", 3)))
     scanning_group.add(max_depth_row)
-    self._add_settings_group_reset(scanning_group, "Scanning", ("max_results", "max_depth"))
+    self._add_settings_group_reset(scanning_group, _("Scanning"), ("max_results", "max_depth"))
     scanning.add(scanning_group)
-    self._add_settings_subtab(container, scanning, "scanning", "Scanning", "system-search-symbolic")
+    self._add_settings_subtab(container, scanning, "scanning", _("Scanning"), "system-search-symbolic")
 
     # 4. Safety
-    safety = Adw.PreferencesPage(title="Safety")
-    safety_group = Adw.PreferencesGroup(title="Safety")
+    safety = Adw.PreferencesPage(title=_("Safety"))
+    safety_group = Adw.PreferencesGroup(title=_("Safety"))
 
-    policy_row = Adw.ComboRow(title="Snapshot failure policy")
+    policy_row = Adw.ComboRow(title=_("Snapshot failure policy"))
     policy_values = ["abort", "continue"]
-    policy_row.set_model(Gtk.StringList.new(["Abort", "Continue"]))
+    policy_row.set_model(Gtk.StringList.new([_("Abort"), _("Continue")]))
     policy = settings.get("snapshot_failure_policy", "abort")
     policy_row.set_selected(policy_values.index(policy) if policy in policy_values else 0)
     policy_row.connect("notify::selected", self._on_snapshot_policy_changed)
@@ -755,13 +776,13 @@ def _build_preferences_pages(self, settings, container):
         step_increment=10,
         page_increment=50,
     )
-    retention_row = Adw.SpinRow(title="Journal retention", adjustment=retention_adjustment, digits=0)
+    retention_row = Adw.SpinRow(title=_("Journal retention"), adjustment=retention_adjustment, digits=0)
     retention_row.connect(
         "notify::value", lambda row, pspec: self._save_gui_setting("journal_retention", int(row.get_value()))
     )
     safety_group.add(retention_row)
 
-    critical_row = Adw.SwitchRow(title="Warn about critical packages")
+    critical_row = Adw.SwitchRow(title=_("Warn about critical packages"))
     critical_row.set_active(bool(settings.get("warn_critical_packages", True)))
     critical_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("warn_critical_packages", row.get_active())
@@ -771,16 +792,16 @@ def _build_preferences_pages(self, settings, container):
 
     # Relax systemd unit cleanup (off by default; risk popup when enabling).
     systemd_row = Adw.SwitchRow(
-        title="Relax systemd unit cleanup",
-        subtitle="Allow purging orphaned unit files in /etc/systemd/system; "
-        "systemd roots, *.wants/*.requires/*.masked and *.d stay protected.",
+        title=_("Relax systemd unit cleanup"),
+        subtitle=_("Allow purging orphaned unit files in /etc/systemd/system; "
+        "systemd roots, *.wants/*.requires/*.masked and *.d stay protected."),
     )
     systemd_row.set_active(bool(settings.get("relax_systemd_units", False)))
     systemd_row.connect("notify::active", self._on_relax_systemd_toggled)
     safety_group.add(systemd_row)
     self._add_settings_group_reset(
         safety_group,
-        "Safety",
+        _("Safety"),
         (
             "snapshot_failure_policy",
             "journal_retention",
@@ -794,20 +815,20 @@ def _build_preferences_pages(self, settings, container):
 
     # User-added protected paths: never deleted, including everything inside.
     user_protected_group = Adw.PreferencesGroup(
-        title="Your protected paths",
-        description="Paths you add here are never deleted, together with everything inside them.",
+        title=_("Your protected paths"),
+        description=_("Paths you add here are never deleted, together with everything inside them."),
     )
     self._user_protected_group = user_protected_group
     self._user_protected_rows = []
-    add_row = Adw.EntryRow(title="Add a protected path")
+    add_row = Adw.EntryRow(title=_("Add a protected path"))
     add_row.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
     add_row.connect("entry-activated", lambda row: self._add_user_protected_path(row.get_text()))
-    add_button = Gtk.Button(label="Add", valign=Gtk.Align.CENTER)
+    add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
     add_button.connect("clicked", lambda _b: self._add_user_protected_path(add_row.get_text()))
     add_row.add_suffix(add_button)
     browse_button = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER)
     browse_button.add_css_class("flat")
-    browse_button.set_tooltip_text("Choose a folder")
+    browse_button.set_tooltip_text(_("Choose a folder"))
     browse_button.connect("clicked", lambda _b: self._browse_protected_path(add_row))
     add_row.add_suffix(browse_button)
     user_protected_group.add(add_row)
@@ -816,19 +837,19 @@ def _build_preferences_pages(self, settings, container):
     self._refresh_user_protected_rows()
 
     protected = list(paths.PROTECTED_ROOTS) + list(paths.PROTECTED_SUBTREES)
-    protected_group = Adw.PreferencesGroup(title="Protected paths", description="Built-in; always protected")
+    protected_group = Adw.PreferencesGroup(title=_("Protected paths"), description=_("Built-in; always protected"))
     for protected_path in protected:
         protected_group.add(Adw.ActionRow(title=str(protected_path)))
     safety.add(protected_group)
-    self._add_settings_subtab(container, safety, "safety", "Safety", "security-high-symbolic")
+    self._add_settings_subtab(container, safety, "safety", _("Safety"), "security-high-symbolic")
 
     # 5. Backup & Recovery
-    backup = Adw.PreferencesPage(title=ui_text.BACKUP_RECOVERY_MARKUP)
-    backup_group = Adw.PreferencesGroup(title=ui_text.BACKUP_RECOVERY_MARKUP)
+    backup = Adw.PreferencesPage(title=ui_text.backup_recovery_markup())
+    backup_group = Adw.PreferencesGroup(title=ui_text.backup_recovery_markup())
 
     managers = ["auto"] + snapshots.available_managers()
-    manager_row = Adw.ComboRow(title="Snapshot manager")
-    manager_row.set_model(Gtk.StringList.new(["Auto"] + [m[:1].upper() + m[1:] for m in managers[1:]]))
+    manager_row = Adw.ComboRow(title=_("Snapshot manager"))
+    manager_row.set_model(Gtk.StringList.new([_("Auto")] + [m[:1].upper() + m[1:] for m in managers[1:]]))
     manager = settings.get("snapshot_manager", "auto")
     manager_row.set_selected(managers.index(manager) if manager in managers else 0)
     manager_row.connect("notify::selected", self._on_snapshot_manager_changed)
@@ -836,25 +857,25 @@ def _build_preferences_pages(self, settings, container):
     self.settings_snapshot_manager_row = manager_row
 
     snapshot_button_row = Adw.ActionRow(
-        title="Create snapshot now", subtitle="Uses selected manager; requires system snapshot support"
+        title=_("Create snapshot now"), subtitle=_("Uses selected manager; requires system snapshot support")
     )
-    snapshot_button = Gtk.Button(label="Create")
+    snapshot_button = Gtk.Button(label=_("Create"))
     snapshot_button.connect("clicked", self._create_snapshot_now)
     snapshot_button_row.add_suffix(snapshot_button)
     backup_group.add(snapshot_button_row)
     self.settings_snapshot_button_row = snapshot_button_row
     self.settings_snapshot_button = snapshot_button
 
-    overwrite_row = Adw.ComboRow(title="Restore overwrite policy")
+    overwrite_row = Adw.ComboRow(title=_("Restore overwrite policy"))
     overwrite_values = ["ask", "never", "always"]
-    overwrite_row.set_model(Gtk.StringList.new(["Ask", "Never", "Always"]))
+    overwrite_row.set_model(Gtk.StringList.new([_("Ask"), _("Never"), _("Always")]))
     overwrite = settings.get("restore_overwrite", "ask")
     overwrite_row.set_selected(overwrite_values.index(overwrite) if overwrite in overwrite_values else 0)
     overwrite_row.connect("notify::selected", self._on_restore_overwrite_changed)
     self.settings_overwrite_row = overwrite_row
     backup_group.add(overwrite_row)
 
-    restore_system_row = Adw.SwitchRow(title="Show system paths in restore")
+    restore_system_row = Adw.SwitchRow(title=_("Show system paths in restore"))
     restore_system_row.set_active(bool(settings.get("restore_system_paths", False)))
     restore_system_row.connect(
         "notify::active", lambda row, pspec: self._save_gui_setting("restore_system_paths", row.get_active())
@@ -865,50 +886,50 @@ def _build_preferences_pages(self, settings, container):
         value=int(settings.get("trash_auto_empty_days", 0)), lower=0, upper=90, step_increment=1, page_increment=7
     )
     trash_days_row = Adw.SpinRow(
-        title="Auto-empty trash after (days; 0 off)", adjustment=trash_days_adjustment, digits=0
+        title=_("Auto-empty trash after (days; 0 off)"), adjustment=trash_days_adjustment, digits=0
     )
     trash_days_row.connect(
         "notify::value", lambda row, pspec: self._save_gui_setting("trash_auto_empty_days", int(row.get_value()))
     )
     backup_group.add(trash_days_row)
 
-    trash_row = Adw.ActionRow(title="Open trash folder", subtitle="User trash only")
-    trash_button = Gtk.Button(label="Open")
+    trash_row = Adw.ActionRow(title=_("Open trash folder"), subtitle=_("User trash only"))
+    trash_button = Gtk.Button(label=_("Open"))
     trash_button.connect("clicked", self._open_trash_folder)
     trash_row.add_suffix(trash_button)
     backup_group.add(trash_row)
 
-    journal_row = Adw.ActionRow(title="Open journal", subtitle=str(journal.journal_path()))
-    journal_button = Gtk.Button(label="Open")
+    journal_row = Adw.ActionRow(title=_("Open journal"), subtitle=str(journal.journal_path()))
+    journal_button = Gtk.Button(label=_("Open"))
     journal_button.connect("clicked", self._open_journal_folder)
     journal_row.add_suffix(journal_button)
     backup_group.add(journal_row)
 
-    clear_journal_row = Adw.ActionRow(title="Clear journal", subtitle="Destructive; confirmation required")
-    clear_journal_button = Gtk.Button(label="Clear…")
+    clear_journal_row = Adw.ActionRow(title=_("Clear journal"), subtitle=_("Destructive; confirmation required"))
+    clear_journal_button = Gtk.Button(label=_("Clear…"))
     clear_journal_button.connect("clicked", self._clear_journal)
     clear_journal_row.add_suffix(clear_journal_button)
     backup_group.add(clear_journal_row)
     self._add_settings_group_reset(
         backup_group,
-        ui_text.BACKUP_RECOVERY,
+        _(ui_text.BACKUP_RECOVERY),
         ("snapshot_manager", "restore_overwrite", "restore_system_paths", "trash_auto_empty_days"),
     )
     backup.add(backup_group)
-    self._add_settings_subtab(container, backup, "backup", ui_text.BACKUP_RECOVERY, "document-save-symbolic")
+    self._add_settings_subtab(container, backup, "backup", _(ui_text.BACKUP_RECOVERY), "document-save-symbolic")
 
     # 6. Remote Control (MTP is on this Settings subtab)
-    remote = Adw.PreferencesPage(title="Remote Control")
-    remote_group = Adw.PreferencesGroup(title="Remote Control", description="MTP server configured below.")
+    remote = Adw.PreferencesPage(title=_("Remote Control"))
+    remote_group = Adw.PreferencesGroup(title=_("Remote Control"), description=_("MTP server configured below."))
     remote.add(remote_group)
-    self._add_settings_subtab(container, remote, "remote", "Remote Control", "network-server-symbolic")
+    self._add_settings_subtab(container, remote, "remote", _("Remote Control"), "network-server-symbolic")
     self._build_mtp_group(remote)  # Remote Control (MTP) on Settings subtab
 
     # 7. Notifications
-    notifications = Adw.PreferencesPage(title="Notifications")
-    notifications_group = Adw.PreferencesGroup(title="Notifications")
+    notifications = Adw.PreferencesPage(title=_("Notifications"))
+    notifications_group = Adw.PreferencesGroup(title=_("Notifications"))
     finish_row = Adw.SwitchRow(
-        title="Notify when an operation finishes", subtitle="Desktop notification when unfocused"
+        title=_("Notify when an operation finishes"), subtitle=_("Desktop notification when unfocused")
     )
     finish_row.set_active(bool(settings.get("notify_on_finish", True)))
     finish_row.connect(
@@ -917,103 +938,103 @@ def _build_preferences_pages(self, settings, container):
     notifications_group.add(finish_row)
     self.settings_notify_finish_row = finish_row
 
-    duration_row = Adw.ComboRow(title="Toast duration")
+    duration_row = Adw.ComboRow(title=_("Toast duration"))
     duration_values = ["short", "long"]
-    duration_row.set_model(Gtk.StringList.new(["Short", "Long"]))
+    duration_row.set_model(Gtk.StringList.new([_("Short"), _("Long")]))
     duration = settings.get("toast_duration", "short")
     duration_row.set_selected(duration_values.index(duration) if duration in duration_values else 0)
     duration_row.connect("notify::selected", self._on_toast_duration_changed)
     notifications_group.add(duration_row)
     self.settings_toast_duration_row = duration_row
 
-    toast_row = Adw.SwitchRow(title="Show toasts on error")
+    toast_row = Adw.SwitchRow(title=_("Show toasts on error"))
     toast_row.set_active(bool(settings.get("toast_on_error", True)))
     notifications_group.add(toast_row)
-    output_row = Adw.SwitchRow(title="Show output on error")
+    output_row = Adw.SwitchRow(title=_("Show output on error"))
     output_row.set_active(bool(settings.get("show_output_on_error", True)))
     notifications_group.add(output_row)
     self._add_settings_group_reset(
         notifications_group,
-        "Notifications",
+        _("Notifications"),
         ("notify_on_finish", "toast_duration", "toast_on_error", "show_output_on_error"),
     )
     notifications.add(notifications_group)
-    self._add_settings_subtab(container, notifications, "notifications", "Notifications", "notifications-symbolic")
+    self._add_settings_subtab(container, notifications, "notifications", _("Notifications"), "notifications-symbolic")
 
     # 8. Diagnostics
-    diagnostics = Adw.PreferencesPage(title="Diagnostics")
-    diagnostics_group = Adw.PreferencesGroup(title="Diagnostics")
+    diagnostics = Adw.PreferencesPage(title=_("Diagnostics"))
+    diagnostics_group = Adw.PreferencesGroup(title=_("Diagnostics"))
 
-    log_level_row = Adw.ComboRow(title="Log level")
+    log_level_row = Adw.ComboRow(title=_("Log level"))
     log_levels = ["debug", "info", "warning", "error"]
-    log_level_row.set_model(Gtk.StringList.new(["Debug", "Info", "Warning", "Error"]))
+    log_level_row.set_model(Gtk.StringList.new([_("Debug"), _("Info"), _("Warning"), _("Error")]))
     log_level = settings.get("log_level", "info")
     log_level_row.set_selected(log_levels.index(log_level) if log_level in log_levels else 1)
     log_level_row.connect("notify::selected", self._on_log_level_changed)
     diagnostics_group.add(log_level_row)
     self.settings_log_level_row = log_level_row
 
-    open_log_row = Adw.ActionRow(title="Open log file", subtitle=str(get_log_file()))
-    open_log_button = Gtk.Button(label="Open")
+    open_log_row = Adw.ActionRow(title=_("Open log file"), subtitle=str(get_log_file()))
+    open_log_button = Gtk.Button(label=_("Open"))
     open_log_button.connect("clicked", self._open_log_file)
     open_log_row.add_suffix(open_log_button)
     diagnostics_group.add(open_log_row)
 
-    reset_row = Adw.ActionRow(title="Reset all settings", subtitle="Keeps MTP password")
-    reset_button = Gtk.Button(label="Reset…")
+    reset_row = Adw.ActionRow(title=_("Reset all settings"), subtitle=_("Keeps MTP password"))
+    reset_button = Gtk.Button(label=_("Reset…"))
     reset_button.connect("clicked", self._reset_settings)
     reset_row.add_suffix(reset_button)
     diagnostics_group.add(reset_row)
 
-    copy_row = Adw.ActionRow(title="Copy diagnostics")
-    copy_button = Gtk.Button(label="Copy")
+    copy_row = Adw.ActionRow(title=_("Copy diagnostics"))
+    copy_button = Gtk.Button(label=_("Copy"))
     copy_button.connect("clicked", self._copy_diagnostics)
     copy_row.add_suffix(copy_button)
     diagnostics_group.add(copy_row)
 
-    log_row = Adw.ActionRow(title="Open log folder")
-    log_button = Gtk.Button(label="Open")
+    log_row = Adw.ActionRow(title=_("Open log folder"))
+    log_button = Gtk.Button(label=_("Open"))
     log_button.connect("clicked", self._open_log_folder)
     log_row.add_suffix(log_button)
     diagnostics_group.add(log_row)
 
-    config_row = Adw.ActionRow(title="Config path", subtitle=str(app_config.config_path()))
-    config_button = Gtk.Button(label="Open folder")
+    config_row = Adw.ActionRow(title=_("Config path"), subtitle=str(app_config.config_path()))
+    config_button = Gtk.Button(label=_("Open folder"))
     config_button.connect("clicked", self._open_config_folder)
     config_row.add_suffix(config_button)
-    copy_config_button = Gtk.Button(label="Copy path")
+    copy_config_button = Gtk.Button(label=_("Copy path"))
     copy_config_button.connect("clicked", self._copy_config_path)
     config_row.add_suffix(copy_config_button)
     diagnostics_group.add(config_row)
 
-    export_row = Adw.ActionRow(title="Export settings", subtitle="JSON; no secrets")
-    export_button = Gtk.Button(label="Export")
+    export_row = Adw.ActionRow(title=_("Export settings"), subtitle=_("JSON; no secrets"))
+    export_button = Gtk.Button(label=_("Export"))
     export_button.connect("clicked", self._export_settings)
     export_row.add_suffix(export_button)
     diagnostics_group.add(export_row)
 
-    import_row = Adw.ActionRow(title="Import settings", subtitle="Validate before applying")
-    import_button = Gtk.Button(label="Import")
+    import_row = Adw.ActionRow(title=_("Import settings"), subtitle=_("Validate before applying"))
+    import_button = Gtk.Button(label=_("Import"))
     import_button.connect("clicked", self._import_settings)
     import_row.add_suffix(import_button)
     diagnostics_group.add(import_row)
-    self._add_settings_group_reset(diagnostics_group, "Diagnostics", ("log_level",))
+    self._add_settings_group_reset(diagnostics_group, _("Diagnostics"), ("log_level",))
     diagnostics.add(diagnostics_group)
     self._add_settings_subtab(
-        container, diagnostics, "diagnostics", "Diagnostics", "applications-utilities-symbolic"
+        container, diagnostics, "diagnostics", _("Diagnostics"), "applications-utilities-symbolic"
     )
 
     # 9. System Info
-    system_info_page = Adw.PreferencesPage(title="System Info")
+    system_info_page = Adw.PreferencesPage(title=_("System Info"))
     try:
         system_info_page.add(self._build_system_info_group())
     except Exception:
         # System info must not make Settings unusable on unusual platforms.
         get_logger(__name__).debug("settings system-info group build failed", exc_info=True)
-    self._add_settings_subtab(container, system_info_page, "system-info", "System Info", "computer-symbolic")
+    self._add_settings_subtab(container, system_info_page, "system-info", _("System Info"), "computer-symbolic")
 
     # 10. About
-    about = Adw.PreferencesPage(title="About")
+    about = Adw.PreferencesPage(title=_("About"))
 
     # Header: logo only; no boxed card, no extra titles. Clicking opens GitHub.
     about_header = Adw.PreferencesGroup()
@@ -1031,7 +1052,7 @@ def _build_preferences_pages(self, settings, container):
             logo.set_hexpand(False)
             logo_button = Gtk.Button()
             logo_button.add_css_class("flat")
-            logo_button.set_tooltip_text("Package Purger on GitHub")
+            logo_button.set_tooltip_text(_("Package Purger on GitHub"))
             logo_button.set_halign(Gtk.Align.CENTER)
             logo_button.set_child(logo)
             logo_button.connect("clicked", lambda *_: self._open_link(PACKAGE_GITHUB_URL))
@@ -1043,22 +1064,22 @@ def _build_preferences_pages(self, settings, container):
     _apply_about_header_css()
 
     # Application info.
-    about_group = Adw.PreferencesGroup(title="Application")
-    about_group.add(Adw.ActionRow(title="Version", subtitle=__version__))
+    about_group = Adw.PreferencesGroup(title=_("Application"))
+    about_group.add(Adw.ActionRow(title=_("Version"), subtitle=__version__))
     try:
         from package_purger.install_method import detect_install_method
 
         install_info = detect_install_method()
-        install_subtitle = install_info.get("method") or "Unknown"
+        install_subtitle = install_info.get("method") or _("Unknown")
         if install_info.get("detail"):
             install_subtitle = f"{install_subtitle} ({install_info['detail']})"
-        about_group.add(Adw.ActionRow(title="Installed via", subtitle=install_subtitle))
+        about_group.add(Adw.ActionRow(title=_("Installed via"), subtitle=install_subtitle))
     except Exception:
         # Install-method detection must not make About unusable.
         get_logger(__name__).debug("about install-method detection failed", exc_info=True)
     # Local project links; no invented remote project URL.
-    license_row = Adw.ActionRow(title="License", subtitle="GPL-2.0-only")
-    license_button = Gtk.Button(label="Open LICENSE")
+    license_row = Adw.ActionRow(title=_("License"), subtitle=_("GPL-2.0-only"))
+    license_button = Gtk.Button(label=_("Open LICENSE"))
     license_button.connect(
         "clicked",
         lambda *_: self._open_paths_or_notify(
@@ -1074,10 +1095,10 @@ def _build_preferences_pages(self, settings, container):
     about.add(about_group)
 
     # Runtime environment.
-    env_group = Adw.PreferencesGroup(title="Environment")
-    env_group.add(Adw.ActionRow(title="GTK", subtitle=f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}"))
+    env_group = Adw.PreferencesGroup(title=_("Environment"))
+    env_group.add(Adw.ActionRow(title=_("GTK"), subtitle=f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}"))
     env_group.add(
-        Adw.ActionRow(title="libadwaita", subtitle=f"{Adw.get_major_version()}.{Adw.get_minor_version()}")
+        Adw.ActionRow(title=_("libadwaita"), subtitle=f"{Adw.get_major_version()}.{Adw.get_minor_version()}")
     )
     about.add(env_group)
 
@@ -1100,7 +1121,7 @@ def _build_preferences_pages(self, settings, container):
         # Self-uninstall UI must not make About unusable.
         get_logger(__name__).debug("about uninstall-group build failed", exc_info=True)
 
-    self._add_settings_subtab(container, about, "about", "About", "help-about-symbolic")
+    self._add_settings_subtab(container, about, "about", _("About"), "help-about-symbolic")
 
     def _save_and_sync(key, attr):
         def handler(row, pspec):
@@ -1155,6 +1176,7 @@ def _build_preferences_pages(self, settings, container):
     self.settings_mode_row = mode_row
     self.settings_theme_row = theme_row
     self._theme_changed = _theme_changed
+    language_row.connect("notify::selected", self._on_language_changed)
 
     trash_row.connect(
         "notify::active",
@@ -1194,9 +1216,9 @@ def _build_kofi_button(self):
     """Ko-fi support button, same as on the README."""
     button = Gtk.Button()
     button.add_css_class("flat")
-    button.set_tooltip_text("Support me on Ko-fi")
+    button.set_tooltip_text(_("Support me on Ko-fi"))
     try:
-        button.update_property([Gtk.AccessibleProperty.LABEL], ["Support me on Ko-fi"])
+        button.update_property([Gtk.AccessibleProperty.LABEL], [_("Support me on Ko-fi")])
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_build_kofi_button", _exc)
     kofi_path = _asset_path("ko-fi-button.svg")
@@ -1208,9 +1230,9 @@ def _build_kofi_button(self):
             picture.set_can_shrink(True)
             button.set_child(picture)
         except Exception:
-            button.set_label("Support me on Ko-fi")
+            button.set_label(_("Support me on Ko-fi"))
     else:
-        button.set_label("Support me on Ko-fi")
+        button.set_label(_("Support me on Ko-fi"))
     button.connect("clicked", self._open_kofi)
     return button
 
@@ -1223,16 +1245,16 @@ def _open_kofi(self, *_args):
 def _open_link(self, url):
     parent = self if isinstance(self, Gtk.Window) else None
     if not _open_uri(url, parent):
-        self._append(f"Could not open {url}\n")
-        self._toast(f"Could not open {url}.")
+        self._append(_("Could not open %(url)s\n") % {"url": url})
+        self._toast(_("Could not open %(url)s.") % {"url": url})
         return False
     return True
 
 
 def _open_paths_or_notify(self, candidates):
     if not _open_first_existing(candidates):
-        self._append("Could not open file\n")
-        self._toast("Could not open file.")
+        self._append(_("Could not open file\n"))
+        self._toast(_("Could not open file."))
         return False
     return True
 
@@ -1242,7 +1264,7 @@ def _open_preferences(self):
     # dialog contains System Info; Settings -> System Info is independent.
     if getattr(self, "preferences_dialog", None) is None:
         dialog = Adw.PreferencesDialog()
-        dialog.set_title("About")
+        dialog.set_title(_("About"))
         page = self._build_system_info_page()
         dialog.add(page)
         self.preferences_dialog = dialog
@@ -1309,16 +1331,16 @@ def _on_relax_systemd_toggled(self, row, _pspec):
         return
     # Enabling relaxes a safety protection; require explicit OK/Cancel.
     dialog = Adw.AlertDialog(
-        heading="Relax systemd unit cleanup?",
+        heading=_("Relax systemd unit cleanup?"),
         body=(
-            "Allows purging orphaned unit files in `/etc/systemd/system`. "
+            _("Allows purging orphaned unit files in `/etc/systemd/system`. "
             "`/etc/systemd`, `/etc/systemd/system`, `*.wants`, `*.requires`, "
             "`*.masked`, and `*.d` stay protected. May require "
-            "`systemctl daemon-reload`. No snapshot is guaranteed."
+            "`systemctl daemon-reload`. No snapshot is guaranteed.")
         ),
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("ok", "OK")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("ok", _("OK"))
     dialog.set_response_appearance("ok", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
@@ -1379,14 +1401,14 @@ def _add_user_protected_path(self, raw):
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_add_user_protected_path", _exc)
     self._refresh_user_protected_rows()
-    self._toast(f"Protected: {normalized}")
+    self._toast(_("Protected: %(path)s") % {"path": normalized})
 
 
 def _remove_user_protected_path(self, value):
     current = [p for p in self._user_protected_paths() if p != value]
     self._apply_extra_protected_paths(current)
     self._refresh_user_protected_rows()
-    self._toast("Removed protected path.")
+    self._toast(_("Removed protected path."))
 
 
 def _refresh_user_protected_rows(self):
@@ -1412,13 +1434,13 @@ def _refresh_user_protected_rows(self):
             row = Adw.ActionRow(title=user_path)
             remove_button = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER)
             remove_button.add_css_class("flat")
-            remove_button.set_tooltip_text("Remove from protected paths")
+            remove_button.set_tooltip_text(_("Remove from protected paths"))
             remove_button.connect("clicked", lambda _b, value=user_path: self._remove_user_protected_path(value))
             row.add_suffix(remove_button)
             group.add(row)
             self._user_protected_rows.append(row)
     else:
-        row = Adw.ActionRow(title="No extra protected paths", subtitle="Add a folder or file below.")
+        row = Adw.ActionRow(title=_("No extra protected paths"), subtitle=_("Add a folder or file below."))
         group.add(row)
         self._user_protected_rows.append(row)
     if add_row is not None:
@@ -1429,7 +1451,7 @@ def _browse_protected_path(self, entry):
     """Open a folder chooser and fill *entry* with the chosen folder."""
     try:
         dialog = Gtk.FileDialog.new()
-        dialog.set_title("Choose a folder to protect")
+        dialog.set_title(_("Choose a folder to protect"))
 
         def chosen(dlg, result):
             try:
@@ -1459,15 +1481,16 @@ def _apply_trash_retention(self, _confirmed: bool = False):
         return
     if not _confirmed:
         self._confirm(
-            f"Auto-empty trash older than {days} days? This permanently deletes trashed items.",
+            _("Auto-empty trash older than %(days)s days? This permanently deletes trashed items.")
+            % {"days": days},
             lambda ok: ok and self._apply_trash_retention(True),
         )
         return
     try:
         ok, msg = trash.empty_trash_older_than(days)
-        self._append(f"Auto-empty trash older than {days} days: {msg}\n")
+        self._append(_("Auto-empty trash older than %(days)s days: %(message)s\n") % {"days": days, "message": msg})
         try:
-            self._toast(f"Trash auto-emptied (>{days} days).")
+            self._toast(_("Trash auto-emptied (>%(days)s days).") % {"days": days})
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_apply_trash_retention", _exc)
     except (OSError, RuntimeError, ValueError):
@@ -1518,8 +1541,8 @@ def _rebuild_settings_subtabs(self):
 
 
 def _add_settings_group_reset(self, group, name, keys):
-    row = Adw.ActionRow(title="Reset group")
-    button = Gtk.Button(label="Reset")
+    row = Adw.ActionRow(title=_("Reset group"))
+    button = Gtk.Button(label=_("Reset"))
     button.connect("clicked", lambda *_: self._reset_settings_group(name, keys))
     row.add_suffix(button)
     group.add(row)
@@ -1535,7 +1558,7 @@ def _reset_settings_group(self, group, keys):
     self._apply_logging()
     self._sync_extra_protected_paths()
     self._sync_relax_systemd()
-    self._toast(f"Reset {group}.")
+    self._toast(_("Reset %(group)s.") % {"group": group})
 
 
 def _reset_settings(self, *_args):
@@ -1553,7 +1576,7 @@ def _reset_settings(self, *_args):
     self._apply_logging()
     self._sync_extra_protected_paths()
     self._sync_relax_systemd()
-    self._toast("Settings reset. MTP password kept.")
+    self._toast(_("Settings reset. MTP password kept."))
 
 
 def _copy_diagnostics(self, *_args):
@@ -1586,14 +1609,14 @@ def _copy_diagnostics(self, *_args):
         clipboard = display.get_clipboard() if display is not None else None
     if clipboard is not None:
         clipboard.set_text(text, -1)
-    self._toast("Diagnostics copied.")
+    self._toast(_("Diagnostics copied."))
 
 
 def _on_log_level_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("debug", "info", "warning", "error")
     selected = row.get_selected()
-    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "info"
-    self._save_gui_setting("log_level", value if value in ("debug", "info", "warning", "error") else "info")
+    value = values[selected] if 0 <= selected < len(values) else "info"
+    self._save_gui_setting("log_level", value)
     self._apply_logging()
 
 
@@ -1613,7 +1636,7 @@ def _copy_config_path(self, *_args):
         display = Gdk.Display.get_default()
         if display is not None:
             display.get_clipboard().set_text(text, -1)
-    self._toast("Config path copied.")
+    self._toast(_("Config path copied."))
 
 
 def _export_settings_payload(self):
@@ -1640,7 +1663,7 @@ def _write_settings_export(self, path):
     import json
 
     path.write_text(json.dumps(self._export_settings_payload(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    self._toast("Settings exported without secrets.")
+    self._toast(_("Settings exported without secrets."))
 
 
 def _export_settings(self, *_args, path=None):
@@ -1649,7 +1672,7 @@ def _export_settings(self, *_args, path=None):
         return
     try:
         dialog = Gtk.FileDialog.new()
-        dialog.set_title("Export settings")
+        dialog.set_title(_("Export settings"))
         dialog.set_initial_name("package-purger-settings.json")
 
         def saved(dlg, result):
@@ -1659,7 +1682,7 @@ def _export_settings(self, *_args, path=None):
                 if target:
                     self._write_settings_export(target)
             except Exception as exc:
-                self._on_error(f"Export failed: {exc}")
+                self._on_error(_("Export failed: %(error)s") % {"error": exc})
 
         dialog.save(self, None, saved)
     except Exception:
@@ -1701,7 +1724,7 @@ def _apply_settings_import(self, path):
     self._apply_logging()
     self._sync_extra_protected_paths()
     self._sync_relax_systemd()
-    self._toast("Settings imported.")
+    self._toast(_("Settings imported."))
 
 
 def _import_settings(self, *_args, path=None):
@@ -1709,11 +1732,11 @@ def _import_settings(self, *_args, path=None):
         try:
             self._apply_settings_import(path)
         except Exception as exc:
-            self._on_error(f"Import failed: {exc}")
+            self._on_error(_("Import failed: %(error)s") % {"error": exc})
         return
     try:
         dialog = Gtk.FileDialog.new()
-        dialog.set_title("Import settings")
+        dialog.set_title(_("Import settings"))
 
         def chosen(dlg, result):
             try:
@@ -1722,11 +1745,11 @@ def _import_settings(self, *_args, path=None):
                 if target:
                     self._apply_settings_import(target)
             except Exception as exc:
-                self._on_error(f"Import failed: {exc}")
+                self._on_error(_("Import failed: %(error)s") % {"error": exc})
 
         dialog.open(self, None, chosen)
     except Exception as exc:
-        self._on_error(f"Import failed: {exc}")
+        self._on_error(_("Import failed: %(error)s") % {"error": exc})
 
 
 def _open_log_folder(self, *_args):
@@ -1741,10 +1764,6 @@ def _open_config_folder(self, *_args):
     subprocess.Popen(["xdg-open", str(path)])
 
 
-def _(self, message):
-    return message
-
-
 def _combo_row_string(self, row, default=""):
     """Read selected string from ComboRow's model (ComboRow has no get_string)."""
     try:
@@ -1752,7 +1771,7 @@ def _combo_row_string(self, row, default=""):
         selected = row.get_selected()
         if model is not None and selected >= 0:
             value = model.get_string(selected) or default
-            if value == THEME_SYSTEM_LABEL:
+            if value in (THEME_SYSTEM_LABEL, ui_text.auto_system_label()):
                 return THEME_SYSTEM
             return value
     except Exception as _exc:
@@ -1768,9 +1787,10 @@ def _set_combo_row_string(self, row, value):
     count = model.get_n_items() if model is not None else 0
     wanted = str(value)
     wanted_clean = _clean_theme_name(wanted).lower()
-    if wanted in (THEME_SYSTEM, THEME_SYSTEM_LABEL, ""):
+    if wanted in (THEME_SYSTEM, THEME_SYSTEM_LABEL, ui_text.auto_system_label(), ""):
         wanted = THEME_SYSTEM
         wanted_clean = THEME_SYSTEM
+    translated_wanted = _(wanted[:1].upper() + wanted[1:]) if wanted else wanted
     for index in range(count):
         try:
             candidate = model.get_string(index)
@@ -1778,7 +1798,8 @@ def _set_combo_row_string(self, row, value):
             candidate = None
         if (
             candidate == wanted
-            or candidate == THEME_SYSTEM_LABEL
+            or candidate == translated_wanted
+            or candidate in (THEME_SYSTEM_LABEL, ui_text.auto_system_label())
             and wanted == THEME_SYSTEM
             or (candidate is not None and _clean_theme_name(candidate).lower() == wanted_clean)
         ):
@@ -1823,6 +1844,11 @@ def _apply_gui_settings_to_ui(self):
         # single theme; restore from 'theme', fall back to legacy keys
         saved_theme = settings.get("theme") or settings.get("dark_theme") or settings.get("light_theme") or "system"
         self._set_combo_row_string(theme_row, saved_theme)
+        language_row = getattr(self, "settings_language_row", None)
+        if language_row is not None:
+            codes = getattr(self, "_language_codes", ["auto"])
+            saved_language = settings.get("language", "auto")
+            language_row.set_selected(codes.index(saved_language) if saved_language in codes else 0)
         # custom accent row + picker visibility
         custom_accent_switch = getattr(self, "settings_custom_accent_switch", None)
         accent_color_btn = getattr(self, "settings_accent_color_btn", None)
@@ -1896,32 +1922,32 @@ def _on_settings_tab_changed(self, stack, _pspec=None):
 
 
 def _on_toast_duration_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("short", "long")
     selected = row.get_selected()
-    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "short"
-    self._save_gui_setting("toast_duration", value if value in ("short", "long") else "short")
+    value = values[selected] if 0 <= selected < len(values) else "short"
+    self._save_gui_setting("toast_duration", value)
 
 
 def _on_snapshot_policy_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("abort", "continue")
     selected = row.get_selected()
-    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "abort"
-    self._save_gui_setting("snapshot_failure_policy", value if value in ("abort", "continue") else "abort")
+    value = values[selected] if 0 <= selected < len(values) else "abort"
+    self._save_gui_setting("snapshot_failure_policy", value)
 
 
 def _on_snapshot_manager_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("auto", "timeshift", "snapper")
     selected = row.get_selected()
-    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "auto"
-    self._save_gui_setting("snapshot_manager", value if value in ("auto", "timeshift", "snapper") else "auto")
+    value = values[selected] if 0 <= selected < len(values) else "auto"
+    self._save_gui_setting("snapshot_manager", value)
     self._apply_snapshot_sensitivity()
 
 
 def _on_restore_overwrite_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("ask", "never", "always")
     selected = row.get_selected()
-    value = model.get_string(selected).lower() if model is not None and selected >= 0 else "ask"
-    self._save_gui_setting("restore_overwrite", value if value in ("ask", "never", "always") else "ask")
+    value = values[selected] if 0 <= selected < len(values) else "ask"
+    self._save_gui_setting("restore_overwrite", value)
 
 
 def _selected_snapshot_manager(self):
@@ -1937,11 +1963,11 @@ def _create_snapshot_now(self, *_args):
             with privileged(password):
                 result = snapshots.create_snapshot("manual", manager=manager, log=lambda _message: None)
             if result:
-                self._toast("Snapshot created.")
+                self._toast(_("Snapshot created."))
             else:
-                self._on_error(f"Snapshot failed: {getattr(result, 'message', 'unknown error')}")
+                self._on_error(_("Snapshot failed: %(error)s") % {"error": getattr(result, "message", "unknown error")})
         except Exception as exc:
-            self._on_error(f"Snapshot failed: {exc}")
+            self._on_error(_("Snapshot failed: %(error)s") % {"error": exc})
 
     self._run_privileged(start, False)
 
@@ -1964,24 +1990,79 @@ def _clear_journal(self, *_args):
             return
         try:
             journal.clear()
-            self._toast("Journal cleared.")
+            self._toast(_("Journal cleared."))
             try:
                 self._refresh_recovery()
             except Exception as _exc:
                 get_logger(__name__).debug("%s: %s", "clear", _exc)
         except Exception as exc:
-            self._on_error(f"Could not clear journal: {exc}")
+            self._on_error(_("Could not clear journal: %(error)s") % {"error": exc})
 
-    self._confirm("Clear journal? This cannot be undone.", clear)
+    self._confirm(_("Clear journal? This cannot be undone."), clear)
+
+
+def _on_language_changed(self, row, _pspec=None):
+    if getattr(self, "_loading_settings", False):
+        return
+    codes = getattr(self, "_language_codes", ["auto"])
+    index = row.get_selected()
+    code = codes[index] if 0 <= index < len(codes) else "auto"
+    previous = (getattr(self, "gui_settings", {}) or {}).get("language", "auto")
+    if code == previous:
+        return
+    self._save_gui_setting("language", code)
+    self._show_restart_notice()
+
+
+def _show_restart_notice(self):
+    message = _("Language changed. Restart to apply.")
+    try:
+        toast = Adw.Toast.new(message)
+        toast.set_button_label(_("Restart now"))
+        toast.set_timeout(0)
+        toast.connect("button-clicked", lambda *_: self._restart_to_apply_language())
+        self.toast_overlay.add_toast(toast)
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_show_restart_notice", _exc)
+        self._toast(message)
+
+
+def _restart_to_apply_language(self):
+    import os
+    import sys
+
+    appimage = os.environ.get("APPIMAGE")
+    if appimage and os.path.exists(appimage):
+        argv = [appimage]
+    elif sys.argv:
+        argv = list(sys.argv)
+    else:
+        argv = [sys.executable, "-m", "package_purger.gui"]
+    try:
+        subprocess.Popen(argv, close_fds=True)
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_restart_to_apply_language", _exc)
+        self._toast(_("Could not restart automatically."))
+        return False
+    close = getattr(self, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restart_to_apply_language", _exc)
+    app = self.get_application() if hasattr(self, "get_application") else None
+    if app is not None:
+        try:
+            app.quit()
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_restart_to_apply_language", _exc)
+    return True
 
 
 def _on_reduce_motion_changed(self, row, _pspec=None):
-    model = row.get_model()
+    values = ("system", "on", "off")
     selected = row.get_selected()
-    label = model.get_string(selected) if model is not None and selected >= 0 else "Auto (System)"
-    value = "system" if label == "Auto (System)" else label.lower()
-    if value not in ("system", "on", "off"):
-        value = "system"
+    value = values[selected] if 0 <= selected < len(values) else "system"
     self._save_gui_setting("reduce_motion", value)
     self._apply_theme()
 
@@ -1989,8 +2070,9 @@ def _on_reduce_motion_changed(self, row, _pspec=None):
 def _on_text_scale_changed(self, row, _pspec=None):
     model = row.get_model()
     selected = row.get_selected()
-    label = model.get_string(selected) if model is not None and selected >= 0 else TEXT_SCALE_SYSTEM_LABEL
-    if label == TEXT_SCALE_SYSTEM_LABEL:
+    auto_label = ui_text.auto_system_label()
+    label = model.get_string(selected) if model is not None and selected >= 0 else auto_label
+    if label in (auto_label, TEXT_SCALE_SYSTEM_LABEL):
         value = "system"
     else:
         value = _coerce_text_scale(label)

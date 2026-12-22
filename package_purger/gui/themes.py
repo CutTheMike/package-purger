@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .. import text as ui_text
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -41,7 +43,7 @@ def _theme_names(self):
 
     Built-ins are paired; custom themes may provide one variant only.
     """
-    names = [THEME_SYSTEM_LABEL]
+    names = [ui_text.auto_system_label()]
     for name in self._available_theme_names():
         if name not in names:
             names.append(name)

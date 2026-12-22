@@ -752,27 +752,27 @@ Decisions confirmed by the maintainer on 2026-12-21.
 - [x] Approve Settings redesign approach (Q6). -> compact text labels on option-row actions; remove per-group reset rows.
 - [x] Confirm GPG verification policy (Q7). -> SHA-256 mandatory, GPG when available.
 - [x] Confirm catalog location (Q8). -> inside the Python package.
-- [ ] Re-record baseline on the agreed `.venv` setup.
+- [x] Re-record baseline on the agreed `.venv` setup.
 
 ### Phase 1 - Localization (WS-1)
 
-- [ ] Add `package_purger/i18n.py` with `init`, `detect_system_language`,
+- [x] Add `package_purger/i18n.py` with `init`, `detect_system_language`,
       `available_languages`, `_`, `ngettext`, `N_`.
-- [ ] Remove dead gettext block from `gui/_legacy.py` (AUD-10).
-- [ ] Add `language` setting default `"auto"` in `config.py`.
-- [ ] Add Language combo row under Settings -> Appearance.
-- [ ] Add restart notice and `Restart now` action.
-- [ ] Rewrite `text.py` helpers on `ngettext` and named placeholders
+- [x] Remove dead gettext block from `gui/_legacy.py` (AUD-10).
+- [x] Add `language` setting default `"auto"` in `config.py`.
+- [x] Add Language combo row under Settings -> Appearance.
+- [x] Add restart notice and `Restart now` action.
+- [x] Rewrite `text.py` helpers on `ngettext` and named placeholders
       (AUD-12).
-- [ ] Wrap user-visible GUI strings (all tabs, dialogs, toasts, banners,
+- [x] Wrap user-visible GUI strings (all tabs, dialogs, toasts, banners,
       notifications, helpers).
-- [ ] Wrap CLI help and errors; call `i18n.init()` before parser build.
-- [ ] Add `scripts/update-pot.sh` and `scripts/compile-locales.sh`.
-- [ ] Add `po/package-purger.pot` (English source). No translated catalog
+- [x] Wrap CLI help and errors; call `i18n.init()` before parser build.
+- [x] Add `scripts/update-pot.sh` and `scripts/compile-locales.sh`.
+- [x] Add `po/package-purger.pot` (English source). No translated catalog
       ships in 1.0.3 (D15).
-- [ ] Add locale files to `pyproject.toml`, `MANIFEST.in`, and build scripts.
-- [ ] Add i18n tests and string lint.
-- [ ] Manual run with `LANG=de_DE.UTF-8` using a temporary test catalog;
+- [x] Add locale files to `pyproject.toml`, `MANIFEST.in`, and build scripts.
+- [x] Add i18n tests and string lint.
+- [x] Manual run with `LANG=de_DE.UTF-8` using a temporary test catalog;
       confirm English fallback with no catalog.
 
 ### Phase 2 - Settings redesign (WS-2)

@@ -110,6 +110,9 @@ run_optional_tool() { # name tool cmd...
 }
 
 run_fast() {
+    run_check pot bash scripts/update-pot.sh --check
+    run_check locales bash scripts/compile-locales.sh
+    run_check i18n-lint "$PY" scripts/check_i18n_lint.py
     run_check pytest bash -c '
         if command -v xvfb-run >/dev/null 2>&1; then
             xvfb-run -a "$1" -m pytest -q -p no:cacheprovider

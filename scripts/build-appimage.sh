@@ -107,6 +107,11 @@ if [[ -n "$PY_LIBDIR" && -n "$PY_LIBRARY" && -f "$PY_LIBDIR/$PY_LIBRARY" ]]; the
     cp -L "$PY_LIBDIR/$PY_LIBRARY" "$APP_LIB/${PY_SONAME:-$PY_LIBRARY}"
 fi
 
+# Compile bundled translation catalogs before packaging.
+if [[ -x "$ROOT/scripts/compile-locales.sh" ]]; then
+    bash "$ROOT/scripts/compile-locales.sh"
+fi
+
 "$PYTHON" -m pip install "$ROOT" \
     --no-deps --no-index --no-build-isolation --no-compile \
     --target "$APP_SITE"

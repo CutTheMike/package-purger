@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -12,31 +14,31 @@ def _build_purge_page(self):
     page.set_margin_start(12)
     page.set_margin_end(12)
 
-    title = Gtk.Label(label="Purge")
+    title = Gtk.Label(label=_("Purge"))
     title.add_css_class("title-1")
     title.set_halign(Gtk.Align.START)
     page.append(title)
 
-    desc = Gtk.Label(label="Type package names (comma or space separated), scan, review what will be deleted.")
+    desc = Gtk.Label(label=_("Type package names (comma or space separated), scan, review what will be deleted."))
     desc.set_halign(Gtk.Align.START)
     desc.set_wrap(True)
     page.append(desc)
 
     # Buttons at top, same layout logic as other tabs
     top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    scan_btn = self._make_scan_button("Scan", self._on_purge_scan)
+    scan_btn = self._make_scan_button(_("Scan"), self._on_purge_scan)
     self.purge_scan_btn = scan_btn
     top.append(scan_btn)
 
-    self.purge_select_all_btn = Gtk.Button(label="Select all")
+    self.purge_select_all_btn = Gtk.Button(label=_("Select all"))
     self.purge_select_all_btn.connect("clicked", self._purge_select_toggle)
     top.append(self.purge_select_all_btn)
 
-    clear_purge_btn = Gtk.Button(label="Clear results")
+    clear_purge_btn = Gtk.Button(label=_("Clear results"))
     clear_purge_btn.connect("clicked", self._clear_purge_results)
     top.append(clear_purge_btn)
 
-    self.purge_delete_btn = Gtk.Button(label="Purge selected")
+    self.purge_delete_btn = Gtk.Button(label=_("Purge selected"))
     self.purge_delete_btn.add_css_class("destructive-action")
     self.purge_delete_btn.connect("clicked", self._on_purge_delete_selected)
     self.purge_delete_btn.set_sensitive(False)
@@ -45,37 +47,37 @@ def _build_purge_page(self):
 
     page.append(top)
 
-    entry_group = Adw.PreferencesGroup(title="Packages")
-    self.purge_entry = Adw.EntryRow(title="Package names")
+    entry_group = Adw.PreferencesGroup(title=_("Packages"))
+    self.purge_entry = Adw.EntryRow(title=_("Package names"))
     entry_group.add(self.purge_entry)
     page.append(entry_group)
 
     # Collapsible Options (Adwaita ExpanderRow)
-    options = Adw.ExpanderRow(title="Options")
-    self._add_switch(options, "purge_dry", "Dry run", "Print actions without changing anything")
-    self._add_switch(options, "purge_user", "User only", "Limit to user roots")
-    self._add_switch(options, "purge_deep", "Deep search", "Search more thoroughly")
+    options = Adw.ExpanderRow(title=_("Options"))
+    self._add_switch(options, "purge_dry", _("Dry run"), _("Print actions without changing anything"))
+    self._add_switch(options, "purge_user", _("User only"), _("Limit to user roots"))
+    self._add_switch(options, "purge_deep", _("Deep search"), _("Search more thoroughly"))
     self._wire_deep_switch(self.purge_deep, "purge")
-    self._add_switch(options, "purge_force", "Force system", "Allow critical system packages")
+    self._add_switch(options, "purge_force", _("Force system"), _("Allow critical system packages"))
     self._wire_force_switch(self.purge_force)
     self._add_switch(
         options,
         "purge_trash",
-        "Move leftovers + AppImages to trash",
-        "Recoverable leftovers + .AppImage only; package uninstall permanent; "
-        "Flatpak `flatpak uninstall -y --delete-data` permanent",
+        _("Move leftovers + AppImages to trash"),
+        _("Recoverable leftovers + .AppImage only; package uninstall permanent; "
+        "Flatpak `flatpak uninstall -y --delete-data` permanent"),
         active=True,
     )
     self._add_switch(
         options,
         "purge_orphans",
-        "Remove orphans + unused runtimes",
-        "Also remove unchecked orphans; pacman uses -Rns; Flatpak runs flatpak uninstall -y --unused",
+        _("Remove orphans + unused runtimes"),
+        _("Also remove unchecked orphans; pacman uses -Rns; Flatpak runs flatpak uninstall -y --unused"),
         active=True,
     )
     manager = snapshots.default_manager()
-    snap_sub = f"Using {manager}" if manager else "No snapshot manager found (timeshift/snapper)."
-    self._add_switch(options, "purge_snapshot", "Create snapshot before deleting", snap_sub)
+    snap_sub = _("Using %(manager)s") % {"manager": manager} if manager else _("No snapshot manager found (timeshift/snapper).")
+    self._add_switch(options, "purge_snapshot", _("Create snapshot before deleting"), snap_sub)
     self._apply_snapshot_sensitivity()
     options_group = Adw.PreferencesGroup()
     options_group.add(options)
@@ -98,8 +100,8 @@ def _build_purge_page(self):
     scroll.set_child(self.purge_list)
 
     self.purge_empty = Adw.StatusPage(
-        title="No items to review",
-        description="Run a scan to populate the review list.",
+        title=_("No items to review"),
+        description=_("Run a scan to populate the review list."),
     )
     self.purge_empty_page = self.purge_empty
     self.purge_empty_state = self.purge_empty
@@ -109,7 +111,7 @@ def _build_purge_page(self):
     self.purge_stack.set_visible_child_name("empty")
     page.append(self.purge_stack)
 
-    self.stack.add_titled_with_icon(self._scrolled_page(page), "purge", "Purge", "user-trash-symbolic")
+    self.stack.add_titled_with_icon(self._scrolled_page(page), "purge", _("Purge"), "user-trash-symbolic")
 
 
 def _setup_purge_list(self):
@@ -259,7 +261,7 @@ def _purge_bind(self, factory, list_item):
         label.set_text(title)
         label.set_tooltip_text(title)
         check.set_active(self._purge_group_selected(obj))
-        check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select group {title}"])
+        check.update_property([Gtk.AccessibleProperty.LABEL], [_("Select group %(name)s") % {"name": title}])
         self._set_purge_row_icon(img, obj)
     else:
         check.set_active(bool(obj.selected))
@@ -270,7 +272,7 @@ def _purge_bind(self, factory, list_item):
             get_logger(__name__).debug("%s: %s", "_purge_bind", _exc)
         label.set_text(obj.label)
         label.set_tooltip_text(getattr(obj, "tooltip", "") or obj.label)
-        check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select {obj.label}"])
+        check.update_property([Gtk.AccessibleProperty.LABEL], [_("Select %(name)s") % {"name": obj.label}])
         # keep check in sync with selected on external changes (select-all etc.)
         list_item.binding = obj.bind_property(
             "selected", check, "active", GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
@@ -359,18 +361,18 @@ def _group_selected_size(group):
 
 def _purge_group_header(self, group):
     """Name (System Package - N dependency - M leftover - <aggregate size>)."""
-    name = group.package or "Leftovers"
+    name = group.package or _("Leftovers")
     bits = []
     if group.package_item is not None and group.package_item.kind == "package":
         ptype = getattr(group.package_item, "package_type", "") or ""
         if ptype == "appimage":
-            bits.append(ui_text.APPIMAGE)  # AppImage, not "System Package"
+            bits.append(_(ui_text.APPIMAGE))  # AppImage, not "System Package"
         elif ptype == "orphan":
-            bits.append(ui_text.ORPHAN)  # orphan extra labeling (+ kind=package)
+            bits.append(_(ui_text.ORPHAN))  # orphan extra labeling (+ kind=package)
         elif ptype == "flatpak":
-            bits.append(ui_text.FLATPAK)
+            bits.append(_(ui_text.FLATPAK))
         else:
-            bits.append(ui_text.SYSTEM_PACKAGE)  # kind=package -> "System Package"
+            bits.append(_(ui_text.SYSTEM_PACKAGE))  # kind=package -> "System Package"
     n_dep = len(group.dependencies)
     n_left = len(group.leftovers)
     bits.append(ui_text.count(n_dep, ui_text.DEPENDENCY))
@@ -403,7 +405,7 @@ def _purge_toggle(self, check, list_item):
 
 
 def _purge_complete_message(self) -> str:
-    message = "Purge complete"
+    message = _("Purge complete")
     space_summary = getattr(self, "_purge_space_summary", "")
     if space_summary:
         message += f" - {space_summary}"
@@ -480,7 +482,9 @@ def _purge_clear_deleted(self, deleted):
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_purge_clear_deleted", _exc)
     n = self.purge_store.get_n_items()
-    self.purge_status.set_text(ui_text.sentence(f"{ui_text.count(n, 'item')} to review") if n else "")
+    self.purge_status.set_text(
+            ui_text.sentence(_("%(count)s to review") % {"count": ui_text.count(n, "item")}) if n else ""
+        )
     self._update_empty_state("purge")
     self._update_empty_state("installed")
     self._update_empty_state("appimage")
@@ -518,7 +522,7 @@ def _purge_update_select_button(self):
     btn = getattr(self, "purge_select_all_btn", None)
     if btn is None:
         return
-    btn.set_label("Deselect selected" if self._purge_any_selected() else "Select all")
+    btn.set_label(_("Deselect selected") if self._purge_any_selected() else _("Select all"))
     del_btn = getattr(self, "purge_delete_btn", None)
     if del_btn is not None:
         del_btn.set_sensitive(self._purge_any_selected())
@@ -549,16 +553,16 @@ def _purge_package_item(pkg, prev_selected, prev_tags, prov_packages, preselect=
     # Flatpak apps marked [Flatpak] and routed to `flatpak uninstall`, not pacman.
     if it.package_type == "appimage":
         it.label = f"{ui_text.TAG_APPIMAGE} {pkg}"
-        it.tooltip = "AppImage to remove."
+        it.tooltip = _("AppImage to remove.")
     elif it.package_type == "orphan":
         it.label = f"{ui_text.TAG_ORPHAN} {pkg}"
-        it.tooltip = f"Orphaned package to remove: {pkg}"
+        it.tooltip = _("Orphaned package to remove: %(package)s") % {"package": pkg}
     elif it.package_type == "flatpak":
         it.label = f"{ui_text.TAG_FLATPAK} {pkg}"
-        it.tooltip = f"Flatpak app to remove: flatpak uninstall -y --delete-data {pkg}"
+        it.tooltip = _("Flatpak app to remove: flatpak uninstall -y --delete-data %(package)s") % {"package": pkg}
     else:
         it.label = f"{ui_text.TAG_PACKAGE} {pkg}"
-        it.tooltip = "Selected package to remove."
+        it.tooltip = _("Selected package to remove.")
     return it
 
 
@@ -665,9 +669,9 @@ def _purge_populate(
         it.source_pkg = source
         it.label = f"{ui_text.TAG_DEPENDENCY} {value}"
         it.tooltip = (
-            f"Orphaned dependency to remove with {source or 'package'}."
+            _("Orphaned dependency to remove with %(package)s.") % {"package": source or _("package")}
             if source
-            else "Orphaned dependency to remove."
+            else _("Orphaned dependency to remove.")
         )
         tmpl = template if template is not None else prev_dep_templates.get(key)
         if tmpl is not None:
@@ -708,9 +712,14 @@ def _purge_populate(
         owner = pacman.other_owner(str(p)) or "none"
         it.size = size
         it.owner = owner
-        it.label = f"{ui_text.TAG_LEFTOVER} {p}  ({size}, owner: {owner})"
+        it.label = _("%(tag)s %(path)s  (%(size)s, owner: %(owner)s)") % {
+            "tag": ui_text.TAG_LEFTOVER,
+            "path": p,
+            "size": size,
+            "owner": owner,
+        }
         it.value = p
-        it.tooltip = f"Matched because {p} is a leftover (owner: {owner}, size: {size})."
+        it.tooltip = _("Matched because %(path)s is a leftover (owner: %(owner)s, size: %(size)s).") % {"path": p, "owner": owner, "size": size}
         # group leftover under its package (source_pkg); "" = ungrouped
         source = prov_leftover_source.get(p)
         if source is None:
@@ -726,9 +735,15 @@ def _purge_populate(
     if cancelled:
         self.purge_status.set_text(ui_text.scan_cancelled(n, "item"))
     elif truncated:
-        self.purge_status.set_text(ui_text.sentence(f"{ui_text.count(n, 'item')} to review (limit reached)"))
+        self.purge_status.set_text(
+            ui_text.sentence(
+                _("%(count)s to review (limit reached)") % {"count": ui_text.count(n, "item")}
+            )
+        )
     else:
-        self.purge_status.set_text(ui_text.sentence(f"{ui_text.count(n, 'item')} to review"))
+        self.purge_status.set_text(
+            ui_text.sentence(_("%(count)s to review") % {"count": ui_text.count(n, "item")})
+        )
     self._purge_update_select_button()
     self._update_empty_state("purge")
 
@@ -783,14 +798,14 @@ def _on_purge_scan(self, *_args):
         pr.kind = "package"
         pr.label = f"{ui_text.TAG_PACKAGE} {name}"
         pr.value = name
-        pr.tooltip = "Selected package to remove."
+        pr.tooltip = _("Selected package to remove.")
         self.purge_store.append(pr)
         existing.add(name)
-        self._toast(f"Package '{name}' added to review list.")
+        self._toast(_("Package '%(name)s' added to review list.") % {"name": name})
     pkgs = sorted(existing)
     if not pkgs:
-        self._append("No package names provided.\n")
-        self._toast("No package names provided.")
+        self._append(_("No package names provided.\n"))
+        self._toast(_("No package names provided."))
         return
     if self.purge_deep.get_active() and not self._deep_ack["purge"]:
         self._deep_warning(lambda ok: ok and self._start_purge_scan(pkgs))
@@ -852,7 +867,10 @@ def _start_purge_scan(self, pkgs, extra_leftovers=None):
             if stop():
                 break
             if name in pacman.CRITICAL_PACKAGES and not force and pacman.is_installed(name):
-                self._append(f"Refusing to purge critical package {name!r}; enable Force system to override\n")
+                self._append(
+                    _("Refusing to purge critical package %(name)s; enable Force system to override\n")
+                    % {"name": repr(name)}
+                )
                 continue
             entry = prov_entry(name)
             # appimage?
@@ -1081,7 +1099,7 @@ def _on_purge_delete_selected(self, *_args):
         return
     pkgs, leftovers = self._selected_purge_items()
     if not pkgs and not leftovers:
-        self._toast("Nothing selected.")
+        self._toast(_("Nothing selected."))
         return
     opts = self._purge_options()
     # Stage 4 safety: dedup + explicit kind=package before kind=dependency
@@ -1112,30 +1130,30 @@ def _on_purge_delete_selected(self, *_args):
 def _confirm_delete(self, pkgs, leftovers, opts, snapshot):
     msg = ui_text.purge_summary(len(pkgs), len(leftovers))
     if opts["trash"] and leftovers:
-        msg += "\nLeftover files + AppImages move to trash."
+        msg += "\n" + _("Leftover files + AppImages move to trash.")
     if snapshot:
-        msg += "\nA system snapshot is created first."
+        msg += "\n" + _("A system snapshot is created first.")
     if opts.get("orphans"):
-        msg += "\nRemove orphaned distro packages + Flatpak unused runtimes (flatpak uninstall -y --unused)."
+        msg += "\n" + _(
+            "Remove orphaned distro packages + Flatpak unused runtimes (flatpak uninstall -y --unused)."
+        )
     try:
         flatpak_names = sorted(name for name in pkgs if self._flatpak_installed(name))
     except Exception:
         flatpak_names = []
     if flatpak_names:
-        msg += (
-            "\nFlatpak apps: flatpak uninstall -y --delete-data "
-            + ", ".join(flatpak_names)
-            + "; app data removed by Flatpak."
-        )
+        msg += "\n" + _(
+            "Flatpak apps: flatpak uninstall -y --delete-data %(names)s; app data removed by Flatpak."
+        ) % {"names": ", ".join(flatpak_names)}
         if opts.get("trash"):
-            msg += "\nFlatpak uninstall is permanent; trash applies to leftovers only."
+            msg += "\n" + _("Flatpak uninstall is permanent; trash applies to leftovers only.")
         if snapshot:
-            msg += "\nSystem snapshot does not restore `flatpak uninstall --delete-data`."
+            msg += "\n" + _("System snapshot does not restore `flatpak uninstall --delete-data`.")
     try:
         if app_config.gui_settings().get("warn_critical_packages", True):
             critical = sorted(name for name in pkgs if name in pacman.CRITICAL_PACKAGES)
             if critical:
-                msg += "\nCritical packages selected: " + ", ".join(critical)
+                msg += "\n" + _("Critical packages selected: %(names)s") % {"names": ", ".join(critical)}
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_confirm_delete", _exc)
     def start(password):
@@ -1157,7 +1175,7 @@ def _start_purge_delete(self, pkgs, leftovers, opts, password, snapshot):
                     ", ".join(pkgs) or "leftovers", manager=self._selected_snapshot_manager()
                 )
             if not snap_result:
-                self._append("Snapshot failed; nothing deleted.\n")
+                self._append(_("Snapshot failed; nothing deleted.\n"))
                 if not dry:
                     # Do not capture `password`; re-collect it for retry.
                     GLib.idle_add(
@@ -1167,7 +1185,7 @@ def _start_purge_delete(self, pkgs, leftovers, opts, password, snapshot):
                         ),
                     )
                 return
-            self._toast("Snapshot created.")
+            self._toast(_("Snapshot created."))
             snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
 
         def progress(current, total, label=None):
@@ -1209,7 +1227,7 @@ def _start_purge_delete(self, pkgs, leftovers, opts, password, snapshot):
             )
         self._append(f"\n[exit {rc}]\n")
         if dry:
-            summary = "Dry run complete" + ("" if rc == 0 else f" (exit {rc})")
+            summary = _("Dry run complete") if rc == 0 else _("Dry run complete (exit %(code)s)") % {"code": rc}
             try:
                 self._toast(summary)
             except Exception as _exc:

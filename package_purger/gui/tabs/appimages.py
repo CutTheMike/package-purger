@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
@@ -12,35 +14,35 @@ def _build_appimage_page(self):
     page.set_margin_start(12)
     page.set_margin_end(12)
 
-    title = Gtk.Label(label="AppImages")
+    title = Gtk.Label(label=_("AppImages"))
     title.add_css_class("title-1")
     title.set_halign(Gtk.Align.START)
     page.append(title)
 
-    desc = Gtk.Label(label="Scan for AppImage files. Select and add to Purge tab.")
+    desc = Gtk.Label(label=_("Scan for AppImage files. Select and add to Purge tab."))
     desc.set_halign(Gtk.Align.START)
     page.append(desc)
 
     top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    scan_btn = self._make_scan_button("Scan AppImages", self._on_appimage_scan)
+    scan_btn = self._make_scan_button(_("Scan AppImages"), self._on_appimage_scan)
     self.appimage_scan_btn = scan_btn
     top.append(scan_btn)
 
     self.appimage_search = Gtk.SearchEntry()
-    self.appimage_search.set_placeholder_text("Filter by name")
+    self.appimage_search.set_placeholder_text(_("Filter by name"))
     self.appimage_search.connect("changed", lambda *_: self._appimage_filter_changed())
     top.append(self.appimage_search)
 
-    add_btn = Gtk.Button(label="Add selected to Purge")
+    add_btn = Gtk.Button(label=_("Add selected to Purge"))
     add_btn.connect("clicked", self._on_appimage_add_selected)
     self._set_button_icon(add_btn, "list-add-symbolic")
     top.append(add_btn)
 
-    clear_appimage_btn = Gtk.Button(label="Clear results")
+    clear_appimage_btn = Gtk.Button(label=_("Clear results"))
     clear_appimage_btn.connect("clicked", self._clear_appimage_results)
     top.append(clear_appimage_btn)
 
-    self.appimage_select_all_btn = Gtk.Button(label="Select all")
+    self.appimage_select_all_btn = Gtk.Button(label=_("Select all"))
     self.appimage_select_all_btn.connect("clicked", self._appimage_select_toggle)
     top.append(self.appimage_select_all_btn)
     page.append(top)
@@ -61,8 +63,8 @@ def _build_appimage_page(self):
     scroll.set_child(self.appimage_list)
 
     self.appimage_empty = Adw.StatusPage(
-        title="No AppImages found",
-        description="Scan for AppImage files to review them.",
+        title=_("No AppImages found"),
+        description=_("Scan for AppImage files to review them."),
     )
     self.appimage_empty_page = self.appimage_empty
     self.appimage_empty_state = self.appimage_empty
@@ -73,7 +75,7 @@ def _build_appimage_page(self):
     page.append(self.appimage_stack)
 
     self.stack.add_titled_with_icon(
-        self._scrolled_page(page), "appimage", "AppImages", "application-x-executable-symbolic"
+        self._scrolled_page(page), "appimage", _("AppImages"), "application-x-executable-symbolic"
     )
 
 
@@ -98,7 +100,7 @@ def _setup_appimage_list(self):
     cb_factory.connect("setup", self._appimage_cb_setup)
     cb_factory.connect("bind", self._appimage_cb_bind)
     cb_factory.connect("unbind", self._appimage_cb_unbind)
-    cb_col = Gtk.ColumnViewColumn.new("Selected", cb_factory)
+    cb_col = Gtk.ColumnViewColumn.new(_("Selected"), cb_factory)
 
     def _sel_cmp(a, b, _=None):
         ka = 0 if getattr(a, "selected", False) else 1
@@ -124,23 +126,23 @@ def _setup_appimage_list(self):
     name_factory = Gtk.SignalListItemFactory()
     name_factory.connect("setup", self._appimage_name_setup)
     name_factory.connect("bind", self._appimage_name_bind)
-    name_col = Gtk.ColumnViewColumn.new("Name", name_factory)
+    name_col = Gtk.ColumnViewColumn.new(_("Name"), name_factory)
     name_col.set_resizable(True)
     name_col.set_sorter(Gtk.StringSorter.new(Gtk.PropertyExpression.new(AppImageRowItem, None, "name")))
     self.appimage_list.append_column(name_col)
 
-    for title, prop in [("Version", "version"), ("Install Date", "install_date"), ("Path", "path")]:
+    for title, prop in [(_("Version"), "version"), (_("Install Date"), "install_date"), (_("Path"), "path")]:
         self.appimage_list.append_column(make_col(title, prop))
 
     for col in self.appimage_list.get_columns():
         title = col.get_title()
-        if title in ("Name", "Path", "Source"):
+        if title in (_("Name"), _("Path"), _("Source")):
             col.set_expand(True)
         else:
             col.set_expand(False)
-        if title == "Selected":
+        if title == _("Selected"):
             col.set_resizable(True)
-        if title == "Name":
+        if title == _("Name"):
             self.appimage_list.sort_by_column(col, Gtk.SortType.ASCENDING)
 
 
@@ -179,7 +181,7 @@ def _appimage_cb_bind(self, factory, list_item):
     item = list_item.get_item()
     check = list_item.check
     check.set_active(item.selected)
-    check.update_property([Gtk.AccessibleProperty.LABEL], [f"Select {item.name}"])
+    check.update_property([Gtk.AccessibleProperty.LABEL], [_("Select %(name)s") % {"name": item.name}])
     list_item.binding = item.bind_property(
         "selected", check, "active", GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
     )
@@ -314,7 +316,7 @@ def _appimage_update_select_button(self):
     btn = getattr(self, "appimage_select_all_btn", None)
     if btn is None:
         return
-    btn.set_label("Deselect selected" if self._appimage_any_selected() else "Select all")
+    btn.set_label(_("Deselect selected") if self._appimage_any_selected() else _("Select all"))
 
 
 def _on_appimage_scan(self, *_args):
@@ -357,15 +359,15 @@ def _appimage_populate(self, apps, versions=None, cancelled=False, icons=None):
             elif p in versions:
                 it.version = versions[p]
             else:
-                it.version = "Unknown"
+                it.version = _("Unknown")
         except Exception:
-            it.version = "Unknown"
+            it.version = _("Unknown")
         try:
             from datetime import datetime
 
             it.install_date = datetime.fromtimestamp(p.stat().st_mtime).strftime("%d %b %Y")
         except Exception:
-            it.install_date = "Unknown"
+            it.install_date = _("Unknown")
         it.path = str(p)
         it.source_path = str(p)
         cands = icons.get(str(p)) or []
@@ -389,7 +391,7 @@ def _on_appimage_add_selected(self, *_args):
         if it.selected:
             names.append(Path(it.path).stem)
     if not names:
-        self._toast("No AppImages selected.")
+        self._toast(_("No AppImages selected."))
         return
     existing_values = {self.purge_store.get_item(i).value for i in range(self.purge_store.get_n_items())}
     existing_entry = set(self._split(self._entry_text(self.purge_entry)))
@@ -408,7 +410,7 @@ def _on_appimage_add_selected(self, *_args):
         pr.kind = "package"
         pr.label = f"{ui_text.TAG_APPIMAGE} {name}"  # AppImage, not "System Package" / [package]
         pr.value = name
-        pr.tooltip = "Selected AppImage to remove."
+        pr.tooltip = _("Selected AppImage to remove.")
         pr.package_type = "appimage"
         src_path = paths_by_name.get(name, "")
         pr.source_path = src_path  # AppImage file path for icon + removal
@@ -425,10 +427,13 @@ def _on_appimage_add_selected(self, *_args):
         # purge_store is the single source; no purge_entry merge
         self.stack.set_visible_child_name("purge")
         self._toast(
-            ui_text.sentence(f"Added {ui_text.count(len(added), ui_text.APPIMAGE)} to {ui_text.PURGE_TAB} tab")
+            ui_text.sentence(
+                _("Added %(items)s to %(tab)s tab")
+                % {"items": ui_text.count(len(added), ui_text.APPIMAGE), "tab": _(ui_text.PURGE_TAB)}
+            )
         )
     else:
-        self._toast("Selected AppImages already in Purge tab.")
+        self._toast(_("Selected AppImages already in Purge tab."))
     for i in range(self.appimage_store.get_n_items()):
         self.appimage_store.get_item(i).selected = False
     self._appimage_update_select_button()
@@ -441,7 +446,7 @@ def _clear_appimage_results(self, *_args):
     self.appimage_store.remove_all()
     self.appimage_status.set_text("")
     self._update_empty_state("appimage")
-    self._toast("Cleared AppImage results.")
+    self._toast(_("Cleared AppImage results."))
 
 
 if TYPE_CHECKING:

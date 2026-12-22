@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from ...i18n import _
+
 from typing import TYPE_CHECKING, Any
 
 
 def _build_output_panel(self):
     """Collapsible global activity log for operation output."""
-    expander = Gtk.Expander(label="Activity log")
+    expander = Gtk.Expander(label=_("Activity log"))
     expander.set_margin_top(6)
     expander.set_margin_bottom(6)
     expander.set_margin_start(12)
@@ -30,7 +32,7 @@ def _build_output_panel(self):
     self._output_view = view
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
     box.append(scroll)
-    self._global_cancel_btn = Gtk.Button(label="Cancel operation")
+    self._global_cancel_btn = Gtk.Button(label=_("Cancel operation"))
     self._global_cancel_btn.add_css_class("destructive-action")
     self._global_cancel_btn.set_halign(Gtk.Align.END)
     self._global_cancel_btn.set_visible(False)
@@ -56,7 +58,7 @@ def _append_main(self, text: str):
     lowered = stripped.lower()
     space_match = re.search(r"(Total freed space|Moved to trash):\s*([^\n]+)", stripped, re.IGNORECASE)
     if space_match is not None:
-        action = "moved to trash" if space_match.group(1).lower() == "moved to trash" else "freed"
+        action = _("moved to trash") if space_match.group(1).lower() == "moved to trash" else _("freed")
         self._purge_space_summary = f"{_mib_label(space_match.group(2).strip())} {action}"
     # append output to the activity log; non-destructive, never raises
     try:

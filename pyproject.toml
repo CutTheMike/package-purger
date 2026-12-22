@@ -40,7 +40,7 @@ packages = { find = { include = ["package_purger*"] } }
 license-files = ["LICENSE"]
 
 [tool.setuptools.package-data]
-package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/*.metainfo.xml", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg"]
+package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/*", "data/icons/hicolor/scalable/apps/*", "data/*.desktop", "data/*.metainfo.xml", "data/themes/*/*.css", "data/themes/NOTICE.md", "data/package-purger-logo.svg", "data/package-purger-icon.svg", "data/ko-fi-button.svg", "locale/*/LC_MESSAGES/*.mo"]
 
 [tool.setuptools.data-files]
 "share/applications" = ["package_purger/data/com.packagepurger.Gui.desktop"]

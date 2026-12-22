@@ -27,15 +27,16 @@ import os
 from pathlib import Path
 import sys
 
-from . import appimage, operations, os_detect, pacman, snapshots, trash, journal, paths
+from . import appimage, i18n, operations, os_detect, pacman, snapshots, trash, journal, paths
 from . import text as ui_text
+from .i18n import _
 from .log_setup import setup_logging, get_logger, log_action, install_excepthook, tail_log, clear_log, get_log_file
 
 
 def confirm(prompt: str) -> bool:
     if not sys.stdin.isatty():
         return False
-    ans = input(f"{prompt} [y/N] ").strip().lower()
+    ans = input(_("%(prompt)s [y/N] ") % {"prompt": prompt}).strip().lower()
     return ans in ("y", "yes")
 
 
@@ -49,28 +50,28 @@ def cmd_remove(args) -> int:
             not pacman.is_installed(pkg) and not _flatpak_installed(pkg) and appimage.find_appimages(pkg)
         ):
             if not args.dry_run and not args.yes and not sys.stdin.isatty():
-                print(f"package-purger: re-run with --yes to purge {pkg!r} as an AppImage", file=sys.stderr)
+                print(_("package-purger: re-run with --yes to purge %(name)r as an AppImage") % {"name": pkg}, file=sys.stderr)
                 rc = 1
                 continue
             if not getattr(args, "appimage", False) and not args.yes and not args.dry_run:
                 if not sys.stdin.isatty():
-                    print(f"package-purger: AppImage found for {pkg!r}; re-run with --yes to purge it", file=sys.stderr)
+                    print(_("package-purger: AppImage found for %(name)r; re-run with --yes to purge it") % {"name": pkg}, file=sys.stderr)
                     rc = 1
                     continue
-                ans = input(f"AppImage found for {pkg!r}. Purge as AppImage? [y/N] ").strip().lower()
+                ans = input(_("AppImage found for %(name)r. Purge as AppImage? [y/N] ") % {"name": pkg}).strip().lower()
                 if not ans.startswith("y"):
                     remaining.append(pkg)
                     continue
             # snapshot handling
             create_snapshot = args.snapshot
             if not args.no_snapshot and not args.dry_run and not create_snapshot and sys.stdin.isatty():
-                ans = input("Create a system snapshot before purging? [y/N] ").strip().lower()
+                ans = input(_("Create a system snapshot before purging? [y/N] ")).strip().lower()
                 create_snapshot = ans.startswith("y")
             snapshot_journal = None
             if create_snapshot:
                 snap_result = snapshots.create_snapshot(pkg, dry_run=args.dry_run)
                 if not snap_result and not args.dry_run:
-                    print(f"purge-package: snapshot creation failed; aborting {pkg}")
+                    print(_("purge-package: snapshot creation failed; aborting %(name)s") % {"name": pkg})
                     rc = 1
                     continue
                 snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
@@ -90,13 +91,13 @@ def cmd_remove(args) -> int:
         # snapshot once for remaining pacman/flatpak packages
         create_snapshot = args.snapshot
         if not args.no_snapshot and not args.dry_run and not create_snapshot and sys.stdin.isatty() and remaining:
-            ans = input("Create a system snapshot before purging? [y/N] ").strip().lower()
+            ans = input(_("Create a system snapshot before purging? [y/N] ")).strip().lower()
             create_snapshot = ans.startswith("y")
         snapshot_journal = None
         if create_snapshot:
             snap_result = snapshots.create_snapshot(", ".join(remaining), dry_run=args.dry_run)
             if not snap_result and not args.dry_run:
-                print("purge-package: snapshot creation failed; aborting")
+                print(_("purge-package: snapshot creation failed; aborting"))
                 return 1
             snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
         r = operations.remove_packages(
@@ -138,8 +139,8 @@ def cmd_scan(args) -> int:
     total = sum(len(v) for v in removed_leftovers.values())
     if total >= args.max_results:
         print(
-            f"package-purger: scan stopped after {ui_text.count(args.max_results, 'result')}; "
-            f"raise --max-results to see more"
+            _("package-purger: scan stopped after %(count)s; raise --max-results to see more")
+            % {"count": ui_text.count(args.max_results, "result")}
         )
     return 0
 
@@ -154,29 +155,30 @@ def cmd_purge(args) -> int:
             not pacman.is_installed(name) and not _flatpak_installed(name) and appimage.find_appimages(name)
         ):
             if not args.dry_run and not args.yes and not sys.stdin.isatty():
-                print(f"package-purger: re-run with --yes to purge {name!r} as an AppImage", file=sys.stderr)
+                print(_("package-purger: re-run with --yes to purge %(name)r as an AppImage") % {"name": name}, file=sys.stderr)
                 rc = 1
                 continue
             if not getattr(args, "appimage", False) and not args.yes and not args.dry_run:
                 if not sys.stdin.isatty():
                     print(
-                        f"package-purger: AppImage found for {name!r}; re-run with --yes to purge it", file=sys.stderr
+                        _("package-purger: AppImage found for %(name)r; re-run with --yes to purge it") % {"name": name},
+                        file=sys.stderr,
                     )
                     rc = 1
                     continue
-                ans = input(f"AppImage found for {name!r}. Purge as AppImage? [y/N] ").strip().lower()
+                ans = input(_("AppImage found for %(name)r. Purge as AppImage? [y/N] ") % {"name": name}).strip().lower()
                 if not ans.startswith("y"):
                     remaining.append(name)
                     continue
             create_snapshot = args.snapshot
             if not args.no_snapshot and not args.dry_run and not create_snapshot and sys.stdin.isatty():
-                ans = input("Create a system snapshot before purging? [y/N] ").strip().lower()
+                ans = input(_("Create a system snapshot before purging? [y/N] ")).strip().lower()
                 create_snapshot = ans.startswith("y")
             snapshot_journal = None
             if create_snapshot:
                 snap_result = snapshots.create_snapshot(name, dry_run=args.dry_run)
                 if not snap_result and not args.dry_run:
-                    print(f"purge-package: snapshot creation failed; aborting {name}")
+                    print(_("purge-package: snapshot creation failed; aborting %(name)s") % {"name": name})
                     rc = 1
                     continue
                 snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
@@ -195,13 +197,13 @@ def cmd_purge(args) -> int:
     if remaining:
         create_snapshot = args.snapshot
         if not args.no_snapshot and not args.dry_run and not create_snapshot and sys.stdin.isatty() and remaining:
-            ans = input("Create a system snapshot before purging? [y/N] ").strip().lower()
+            ans = input(_("Create a system snapshot before purging? [y/N] ")).strip().lower()
             create_snapshot = ans.startswith("y")
         snapshot_journal = None
         if create_snapshot:
             snap_result = snapshots.create_snapshot(", ".join(remaining), dry_run=args.dry_run)
             if not snap_result and not args.dry_run:
-                print("purge-package: snapshot creation failed; aborting")
+                print(_("purge-package: snapshot creation failed; aborting"))
                 return 1
             snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
         r = operations.purge_names(
@@ -240,30 +242,28 @@ def cmd_self_uninstall(args) -> int:
     install = self_uninstall.detect_install()
 
     kind = install.kind
-    print(
-        f"Package Purger self-uninstall; detected installation: {kind}"
-        + (f" ({install.detail})" if install.detail else "")
-    )
+    detail = f" ({install.detail})" if install.detail else ""
+    print(_("Package Purger self-uninstall; detected installation: %(kind)s%(detail)s") % {"kind": kind, "detail": detail})
     if install.packages:
-        print("Packages to remove: " + ", ".join(install.packages))
+        print(_("Packages to remove: %(packages)s") % {"packages": ", ".join(install.packages)})
     if kind == "appimage":
-        print("AppImage file is kept unless --appimage (delete-appimage) is given.")
+        print(_("AppImage file is kept unless --appimage (delete-appimage) is given."))
     elif kind == "source":
-        print("Source checkout: no package removal; app-owned data + optional leftovers only.")
+        print(_("Source checkout: no package removal; app-owned data + optional leftovers only."))
     elif kind not in ("native", "pip", "pipx", "snap", "appimage", "source"):
-        print("Unknown installation type; will only clean app-owned data + leftovers.")
+        print(_("Unknown installation type; will only clean app-owned data + leftovers."))
 
     if not dry and not yes:
         if not sys.stdin.isatty():
-            print("package-purger: re-run with --yes for non-interactive self-uninstall", file=sys.stderr)
+            print(_("package-purger: re-run with --yes for non-interactive self-uninstall"), file=sys.stderr)
             return 1
-        if not confirm("Uninstall Package Purger completely? This cannot be undone"):
-            print("aborted")
+        if not confirm(_("Uninstall Package Purger completely? This cannot be undone")):
+            print(_("aborted"))
             return 1
 
     delete_appimage = bool(getattr(args, "appimage", False) or getattr(args, "delete_appimage", False))
     if kind == "appimage" and not delete_appimage and not dry and not yes and sys.stdin.isatty():
-        delete_appimage = confirm("Also delete the AppImage file(s) you are using?")
+        delete_appimage = confirm(_("Also delete the AppImage file(s) you are using?"))
 
     remove_leftovers = bool(getattr(args, "leftovers", False))
     if getattr(args, "no_leftovers", False):
@@ -271,7 +271,7 @@ def cmd_self_uninstall(args) -> int:
     if remove_leftovers is None:
         remove_leftovers = False
     if remove_leftovers is False and not dry and not yes and sys.stdin.isatty() and not getattr(args, "no_leftovers", False):
-        remove_leftovers = confirm("Also delete ALL app-owned scanner leftovers found by Package Purger?")
+        remove_leftovers = confirm(_("Also delete ALL app-owned scanner leftovers found by Package Purger?"))
     trash_mode = _trash_mode(args)
 
     result = self_uninstall.run_self_uninstall(
@@ -289,18 +289,20 @@ def cmd_self_uninstall(args) -> int:
         log=print,
     )
 
-    print(f"self-uninstall {'dry-run ' if dry else ''}result: {result.summary()}")
+    if dry:
+        print(_("self-uninstall dry-run result: %(summary)s") % {"summary": result.summary()})
+    else:
+        print(_("self-uninstall result: %(summary)s") % {"summary": result.summary()})
     for err in result.errors:
-        print(f"error: {err}", file=sys.stderr)
+        print(_("error: %(error)s") % {"error": err}, file=sys.stderr)
     if not result.ok:
-        print("self-uninstall did not fully complete; nothing was hidden. app remains usable.", file=sys.stderr)
+        print(_("self-uninstall did not fully complete; nothing was hidden. app remains usable."), file=sys.stderr)
         return 1
     if dry:
-        print("dry-run: no changes made")
+        print(_("dry-run: no changes made"))
         return 0
-    print(
-        "Package Purger uninstalled." + (" AppImage file kept." if kind == "appimage" and not delete_appimage else "")
-    )
+    kept = _(" AppImage file kept.") if kind == "appimage" and not delete_appimage else ""
+    print(_("Package Purger uninstalled.") + kept)
     # CLI process exits here; no separate 'close app' step is needed.
     return 0
 
@@ -312,12 +314,12 @@ def cmd_orphans(args) -> int:
     orphaned = pacman.orphans()
     unused_flatpak = operations.flatpak.unused_runtimes()
     if not orphaned and not unused_flatpak:
-        print("No orphaned packages.")
+        print(_("No orphaned packages."))
         return 0
     if orphaned:
-        print(f"Orphaned packages: {', '.join(orphaned)}")
+        print(_("Orphaned packages: %(packages)s") % {"packages": ", ".join(orphaned)})
     if unused_flatpak:
-        print("Flatpak unused runtimes: " + ", ".join(unused_flatpak))
+        print(_("Flatpak unused runtimes: %(runtimes)s") % {"runtimes": ", ".join(unused_flatpak)})
     if args.dry_run:
         return 0
     # C8: route orphan removal through operations; no pacman bypass.
@@ -333,12 +335,12 @@ def cmd_orphans(args) -> int:
         and sys.stdin.isatty()
         and (orphaned or unused_flatpak)
     ):
-        ans = input("Create a system snapshot before purging orphans? [y/N] ").strip().lower()
+        ans = input(_("Create a system snapshot before purging orphans? [y/N] ")).strip().lower()
         create_snapshot = ans.startswith("y")
     if create_snapshot and not args.dry_run:
         snap_result = snapshots.create_snapshot("orphans", dry_run=args.dry_run)
         if not snap_result:
-            print("purge-package: snapshot creation failed; aborting orphans")
+            print(_("purge-package: snapshot creation failed; aborting orphans"))
             return 1
         snapshot_journal = snapshots.snapshot_journal_dict(getattr(snap_result, "snapshot", None))
     if orphaned:
@@ -353,10 +355,10 @@ def cmd_orphans(args) -> int:
         )
     if unused_flatpak:
         if not args.yes and not sys.stdin.isatty():
-            print("package-purger: not a tty; re-run with --yes", file=sys.stderr)
+            print(_("package-purger: not a tty; re-run with --yes"), file=sys.stderr)
             return rc or 1
         ok, msg = operations.flatpak.uninstall_unused(dry_run=False)
-        print(f"remove unused Flatpak runtimes: {msg}")
+        print(_("remove unused Flatpak runtimes: %(message)s") % {"message": msg})
         if not ok:
             rc = 1
     return rc
@@ -369,13 +371,13 @@ def cmd_detect_os(args) -> int:
 
         print(json.dumps(info, indent=2, default=str))
         return 0
-    print(f"OS type: {info['type']}")
-    print(f"OS: {info['os']}")
-    print(f"Distro: {info['name']} ({info['id']})")
-    print(f"Arch-based: {info['arch_based']}")
-    print(f"Pacman-based: {info['pacman_based']}")
-    print(f"Package manager: {info['package_manager']}")
-    print(f"Supported: {info['supported']}")
+    print(_("OS type: %(value)s") % {"value": info["type"]})
+    print(_("OS: %(value)s") % {"value": info["os"]})
+    print(_("Distro: %(name)s (%(id)s)") % {"name": info["name"], "id": info["id"]})
+    print(_("Arch-based: %(value)s") % {"value": info["arch_based"]})
+    print(_("Pacman-based: %(value)s") % {"value": info["pacman_based"]})
+    print(_("Package manager: %(value)s") % {"value": info["package_manager"]})
+    print(_("Supported: %(value)s") % {"value": info["supported"]})
     return 0 if info["supported"] else 1
 
 
@@ -388,7 +390,7 @@ def cmd_logs(args) -> int:
     )
     if getattr(args, "clear", False):
         clear_log(getattr(args, "log_file", None))
-        print("log cleared")
+        print(_("log cleared"))
         return 0
     if getattr(args, "path", False):
         print(get_log_file())
@@ -421,9 +423,9 @@ def cmd_snapshots(args) -> int:
             )
             return 0
         if not snaps:
-            print("No snapshots found.")
+            print(_("No snapshots found."))
             return 0
-        print(f"{'Manager':<10} {'ID':<24} {'Timestamp':<24} Description")
+        print(f"{_('Manager'):<10} {_('ID'):<24} {_('Timestamp'):<24} {_('Description')}")
         print("-" * 72)
         for s in snaps:
             print(f"{s.manager:<10} {s.id:<24} {s.timestamp:<24} {s.description}")
@@ -453,16 +455,19 @@ def cmd_snapshots(args) -> int:
             print(json.dumps(data, indent=2))
             return 0
         print(
-            f"manager: {cap.manager or 'none'}  available={cap.manager_available}  version={cap.manager_version or '?'}"
+            _("manager: %(manager)s  available=%(available)s  version=%(version)s")
+            % {"manager": cap.manager or "none", "available": cap.manager_available, "version": cap.manager_version or "?"}
         )
-        print(f"available_managers: {cap.available_managers}")
-        print(f"filesystem: {cap.fs_type or '?'}  snapshot_fs={cap.snapshot_fs}  fs_snapshots={cap.fs_snapshots}")
+        print(_("available_managers: %(value)s") % {"value": cap.available_managers})
+        print(_("filesystem: %(fs)s  snapshot_fs=%(snap_fs)s  fs_snapshots=%(fs_snap)s") % {"fs": cap.fs_type or "?", "snap_fs": cap.snapshot_fs, "fs_snap": cap.fs_snapshots})
         print(
-            f"configured: {cap.configured}  snapshot_dir={cap.snapshot_dir or '?'}  writable={cap.snapshot_dir_writable}"
+            _("configured: %(configured)s  snapshot_dir=%(dir)s  writable=%(writable)s")
+            % {"configured": cap.configured, "dir": cap.snapshot_dir or "?", "writable": cap.snapshot_dir_writable}
         )
-        print(f"privileged: {cap.privileged}  list_ok={cap.list_ok}  root_resolvable={cap.root_resolvable}")
+        print(_("privileged: %(privileged)s  list_ok=%(list_ok)s  root_resolvable=%(root_resolvable)s") % {"privileged": cap.privileged, "list_ok": cap.list_ok, "root_resolvable": cap.root_resolvable})
         print(
-            f"create_would_succeed: {cap.create_would_succeed}  restore_ready={cap.restore_ready}  recommended={cap.recommended}"
+            _("create_would_succeed: %(create)s  restore_ready=%(restore)s  recommended=%(recommended)s")
+            % {"create": cap.create_would_succeed, "restore": cap.restore_ready, "recommended": cap.recommended}
         )
         for r in cap.reasons:
             print(f"  - {r}")
@@ -486,9 +491,9 @@ def cmd_trash(args) -> int:
             print(json.dumps(entries, indent=2))
             return 0
         if not entries:
-            print("Trash is empty.")
+            print(_("Trash is empty."))
             return 0
-        print(f"{'Kind':<11} {'Original path'}")
+        print(f"{_('Kind'):<11} {_('Original path')}")
         print("-" * 72)
         for e in entries:
             print(f"{e['kind']:<11} {e.get('original')}")
@@ -501,9 +506,9 @@ def cmd_trash(args) -> int:
         count = len(trash.list_trash())
         if not args.dry_run and not args.yes:
             if not sys.stdin.isatty():
-                print("package-purger: not a tty; re-run with --yes", file=sys.stderr)
+                print(_("package-purger: not a tty; re-run with --yes"), file=sys.stderr)
                 return 1
-            if not confirm(f"Empty {count} trash entries? [y/N] "):
+            if not confirm(_("Empty %(count)s trash entries? [y/N] ") % {"count": count}):
                 return 1
         ok, msg = trash.empty_trash(dry_run=args.dry_run, replace=getattr(args, "replace", False))
         print(msg)
@@ -574,7 +579,7 @@ def _recover_replace_for_target(target: str, replace: bool, ow: str, dry: bool, 
                     return True
                 if getattr(args, "yes", False) or getattr(args, "json", False):
                     return replace  # non-interactive: don't overwrite unless replace
-                return confirm(f"Overwrite existing {target}? [y/N] ")
+                return confirm(_("Overwrite existing %(path)s? [y/N] ") % {"path": target})
         except Exception:
             return replace
     return replace
@@ -606,7 +611,7 @@ def cmd_recover(args) -> int:
         entries = journal.read_entries(limit=args.limit)
         entries = [e for e in entries if e.get("action", "delete") == "delete"]
         if not entries:
-            print("No deletion journal entries.")
+            print(_("No deletion journal entries."))
             return 0
         if args.json:
             print(json.dumps(entries, indent=2))
@@ -629,7 +634,7 @@ def cmd_recover(args) -> int:
     if args.last or getattr(args, "operation", None):
         entries = [e for e in journal.read_entries() if e.get("action", "delete") == "delete"]
         if not entries:
-            print("No deletion journal entries.")
+            print(_("No deletion journal entries."))
             return 0
         if getattr(args, "operation", None):
             op_id = args.operation
@@ -642,7 +647,7 @@ def cmd_recover(args) -> int:
             else:
                 group = [e for e in entries if e.get("operation_id") == op_id]
         if not group:
-            print("No matching journal entries.")
+            print(_("No matching journal entries."))
             return 0
 
         # snapshot override
@@ -650,7 +655,7 @@ def cmd_recover(args) -> int:
         if getattr(args, "snapshot_id", None):
             snapshot_override = _find_snapshot_by_id(args.snapshot_id)
             if snapshot_override is None:
-                print(f"snapshot {args.snapshot_id} not found", file=sys.stderr)
+                print(_("snapshot %(snapshot)s not found") % {"snapshot": args.snapshot_id}, file=sys.stderr)
                 return 1
 
         # collect per-path (entry,path)
@@ -659,17 +664,17 @@ def cmd_recover(args) -> int:
             for p in e.get("paths", []):
                 work.append((e, p))
         if not work:
-            print("No paths in last journal entry.")
+            print(_("No paths in last journal entry."))
             return 0
 
         dry = bool(getattr(args, "dry_run", False))
         if not dry and not getattr(args, "yes", False) and not getattr(args, "json", False):
             n = len(work)
             if not sys.stdin.isatty():
-                print("package-purger: not a tty; re-run with --yes", file=sys.stderr)
+                print(_("package-purger: not a tty; re-run with --yes"), file=sys.stderr)
                 return 1
-            if not confirm(f"Restore {ui_text.count(n, ui_text.PATH)} from journal? [y/N] "):
-                print("aborted")
+            if not confirm(_("Restore %(paths)s from journal? [y/N] ") % {"paths": ui_text.count(n, ui_text.PATH)}):
+                print(_("aborted"))
                 return 1
 
         all_results = []
@@ -719,7 +724,10 @@ def cmd_recover(args) -> int:
             print(json.dumps([{"path": p, "ok": ok, "message": msg} for p, ok, msg in all_results], indent=2))
         else:
             for p, ok, msg in all_results:
-                print(f"{'OK' if ok else 'FAIL'}: {p}  {msg}")
+                print(
+                    _("%(status)s: %(path)s  %(message)s")
+                    % {"status": _("OK") if ok else _("FAIL"), "path": p, "message": msg}
+                )
         return 0 if all(ok for _, ok, _ in all_results) else 1
     return 1
 
@@ -728,8 +736,8 @@ def _add_trash_options(parser: argparse.ArgumentParser) -> None:
     # Trash is the safe default; --permanent opts out explicitly.
     parser.set_defaults(trash=True)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--trash", action="store_true", help="move leftover files to the trash (default)")
-    group.add_argument("--permanent", action="store_true", help="delete leftover files permanently (opt-in)")
+    group.add_argument("--trash", action="store_true", help=_("move leftover files to the trash (default)"))
+    group.add_argument("--permanent", action="store_true", help=_("delete leftover files permanently (opt-in)"))
 
 
 def _trash_mode(args) -> bool:
@@ -743,189 +751,201 @@ def _add_logging_options(parser: argparse.ArgumentParser) -> None:
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         default=None,
-        help="logging verbosity (default: INFO)",
+        help=_("logging verbosity (default: INFO)"),
     )
-    group.add_argument("--log-file", default=None, help="path to the log file")
-    group.add_argument("--log-dir", default=None, help="directory for log files")
-    group.add_argument("--log-console", action="store_true", help="also print logs to stderr")
+    group.add_argument("--log-file", default=None, help=_("path to the log file"))
+    group.add_argument("--log-dir", default=None, help=_("directory for log files"))
+    group.add_argument("--log-console", action="store_true", help=_("also print logs to stderr"))
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="package-purger", description="Remove packages and all leftovers")
+    parser = argparse.ArgumentParser(prog="package-purger", description=_("Remove packages and all leftovers"))
     _add_logging_options(parser)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_remove = sub.add_parser("remove", help="Remove packages and purge leftovers")
+    p_remove = sub.add_parser("remove", help=_("Remove packages and purge leftovers"))
     p_remove.add_argument("packages", nargs="+")
     p_remove.add_argument("--dry-run", action="store_true")
     p_remove.add_argument("--yes", "-y", action="store_true")
-    p_remove.add_argument("--user-only", action="store_true", help="Only user directories")
+    p_remove.add_argument("--user-only", action="store_true", help=_("Only user directories"))
     p_remove.add_argument("--remove-orphans", action="store_true")
-    p_remove.add_argument("--deep", action="store_true", help="recursively search home for additional leftovers")
-    p_remove.add_argument("--force-system", action="store_true", help="allow purging critical system packages")
-    p_remove.add_argument("--snapshot", action="store_true", help="create a system snapshot before purging")
-    p_remove.add_argument("--no-snapshot", action="store_true", help="do not prompt for or create a system snapshot")
-    p_remove.add_argument("--appimage", action="store_true", help="treat target as an AppImage")
-    p_remove.add_argument("--max-results", type=int, default=200, help="maximum number of leftovers to report")
-    p_remove.add_argument("--max-depth", type=int, default=3, help="maximum directory depth for deep scans")
+    p_remove.add_argument("--deep", action="store_true", help=_("recursively search home for additional leftovers"))
+    p_remove.add_argument("--force-system", action="store_true", help=_("allow purging critical system packages"))
+    p_remove.add_argument("--snapshot", action="store_true", help=_("create a system snapshot before purging"))
+    p_remove.add_argument("--no-snapshot", action="store_true", help=_("do not prompt for or create a system snapshot"))
+    p_remove.add_argument("--appimage", action="store_true", help=_("treat target as an AppImage"))
+    p_remove.add_argument("--max-results", type=int, default=200, help=_("maximum number of leftovers to report"))
+    p_remove.add_argument("--max-depth", type=int, default=3, help=_("maximum directory depth for deep scans"))
     _add_trash_options(p_remove)
     _add_logging_options(p_remove)
     p_remove.set_defaults(func=cmd_remove)
 
-    p_scan = sub.add_parser("scan", help="Detect leftovers of removed packages")
-    p_scan.add_argument("--all", action="store_true", help="Also show unmatched entries")
+    p_scan = sub.add_parser("scan", help=_("Detect leftovers of removed packages"))
+    p_scan.add_argument("--all", action="store_true", help=_("Also show unmatched entries"))
     p_scan.add_argument("--user-only", action="store_true")
-    p_scan.add_argument("--deep", action="store_true", help="recursively search home")
-    p_scan.add_argument("--max-results", type=int, default=200, help="maximum number of leftovers to report")
-    p_scan.add_argument("--max-depth", type=int, default=3, help="maximum directory depth for deep scans")
+    p_scan.add_argument("--deep", action="store_true", help=_("recursively search home"))
+    p_scan.add_argument("--max-results", type=int, default=200, help=_("maximum number of leftovers to report"))
+    p_scan.add_argument("--max-depth", type=int, default=3, help=_("maximum directory depth for deep scans"))
     _add_logging_options(p_scan)
     p_scan.set_defaults(func=cmd_scan)
 
-    p_purge = sub.add_parser("purge", help="Purge leftovers for names without uninstalling")
+    p_purge = sub.add_parser("purge", help=_("Purge leftovers for names without uninstalling"))
     p_purge.add_argument("names", nargs="+")
     p_purge.add_argument("--dry-run", action="store_true")
     p_purge.add_argument("--yes", "-y", action="store_true")
     p_purge.add_argument("--user-only", action="store_true")
-    p_purge.add_argument("--deep", action="store_true", help="recursively search home for additional leftovers")
-    p_purge.add_argument("--force-system", action="store_true", help="allow purging critical system packages")
-    p_purge.add_argument("--snapshot", action="store_true", help="create a system snapshot before purging")
-    p_purge.add_argument("--no-snapshot", action="store_true", help="do not prompt for or create a system snapshot")
-    p_purge.add_argument("--appimage", action="store_true", help="treat target as an AppImage")
-    p_purge.add_argument("--max-results", type=int, default=200, help="maximum number of leftovers to report")
-    p_purge.add_argument("--max-depth", type=int, default=3, help="maximum directory depth for deep scans")
+    p_purge.add_argument("--deep", action="store_true", help=_("recursively search home for additional leftovers"))
+    p_purge.add_argument("--force-system", action="store_true", help=_("allow purging critical system packages"))
+    p_purge.add_argument("--snapshot", action="store_true", help=_("create a system snapshot before purging"))
+    p_purge.add_argument("--no-snapshot", action="store_true", help=_("do not prompt for or create a system snapshot"))
+    p_purge.add_argument("--appimage", action="store_true", help=_("treat target as an AppImage"))
+    p_purge.add_argument("--max-results", type=int, default=200, help=_("maximum number of leftovers to report"))
+    p_purge.add_argument("--max-depth", type=int, default=3, help=_("maximum directory depth for deep scans"))
     _add_trash_options(p_purge)
     _add_logging_options(p_purge)
     p_purge.set_defaults(func=cmd_purge)
 
-    p_orphans = sub.add_parser("orphans", help="Remove orphaned packages")
+    p_orphans = sub.add_parser("orphans", help=_("Remove orphaned packages"))
     p_orphans.add_argument("--dry-run", action="store_true")
     p_orphans.add_argument("--yes", "-y", action="store_true")
-    p_orphans.add_argument("--force-system", action="store_true", help="allow removing critical system packages")
-    p_orphans.add_argument("--snapshot", action="store_true", help="create a system snapshot before purging orphans")
-    p_orphans.add_argument("--no-snapshot", action="store_true", help="do not prompt for or create a system snapshot")
+    p_orphans.add_argument("--force-system", action="store_true", help=_("allow removing critical system packages"))
+    p_orphans.add_argument("--snapshot", action="store_true", help=_("create a system snapshot before purging orphans"))
+    p_orphans.add_argument("--no-snapshot", action="store_true", help=_("do not prompt for or create a system snapshot"))
     _add_trash_options(p_orphans)
     _add_logging_options(p_orphans)
     p_orphans.set_defaults(func=cmd_orphans)
 
     p_self = sub.add_parser(
         "self-uninstall",
-        help="Uninstall Package Purger itself; app-owned data; optional scanner leftovers; closes on success",
+        help=_("Uninstall Package Purger itself; app-owned data; optional scanner leftovers; closes on success"),
     )
-    p_self.add_argument("--dry-run", action="store_true", help="show what would happen; change nothing")
-    p_self.add_argument("--yes", "-y", action="store_true", help="non-interactive; required when not a TTY")
+    p_self.add_argument("--dry-run", action="store_true", help=_("show what would happen; change nothing"))
+    p_self.add_argument("--yes", "-y", action="store_true", help=_("non-interactive; required when not a TTY"))
     leftovers = p_self.add_mutually_exclusive_group()
     leftovers.add_argument(
         "--leftovers",
         dest="leftovers",
         action="store_true",
         default=None,
-        help="also delete app-owned scanner leftovers found by Package Purger",
+        help=_("also delete app-owned scanner leftovers found by Package Purger"),
     )
-    leftovers.add_argument("--no-leftovers", dest="no_leftovers", action="store_true", help="do not delete scanner leftovers (default)")
+    leftovers.add_argument("--no-leftovers", dest="no_leftovers", action="store_true", help=_("do not delete scanner leftovers (default)"))
     appimage_choice = p_self.add_mutually_exclusive_group()
     appimage_choice.add_argument(
         "--appimage",
         "--delete-appimage",
         dest="appimage",
         action="store_true",
-        help="AppImage installs: also delete the AppImage file(s) (default: keep)",
+        help=_("AppImage installs: also delete the AppImage file(s) (default: keep)"),
     )
     appimage_choice.add_argument(
         "--keep-appimage",
         dest="appimage",
         action="store_false",
-        help="AppImage installs: keep the AppImage file (default)",
+        help=_("AppImage installs: keep the AppImage file (default)"),
     )
     p_self.set_defaults(appimage=False)
-    p_self.add_argument("--remove-orphans", action="store_true", help="also remove orphaned packages (native only)")
-    p_self.add_argument("--user-only", action="store_true", help="only user directories for scanner leftovers")
-    p_self.add_argument("--deep", action="store_true", help="recursively search home for additional scanner leftovers")
-    p_self.add_argument("--snapshot", action="store_true", help="create a system snapshot before removing anything")
-    p_self.add_argument("--max-results", type=int, default=200, help="maximum number of scanner leftovers to report")
-    p_self.add_argument("--max-depth", type=int, default=3, help="maximum directory depth for deep scanner leftovers")
+    p_self.add_argument("--remove-orphans", action="store_true", help=_("also remove orphaned packages (native only)"))
+    p_self.add_argument("--user-only", action="store_true", help=_("only user directories for scanner leftovers"))
+    p_self.add_argument("--deep", action="store_true", help=_("recursively search home for additional scanner leftovers"))
+    p_self.add_argument("--snapshot", action="store_true", help=_("create a system snapshot before removing anything"))
+    p_self.add_argument("--max-results", type=int, default=200, help=_("maximum number of scanner leftovers to report"))
+    p_self.add_argument("--max-depth", type=int, default=3, help=_("maximum directory depth for deep scanner leftovers"))
     _add_trash_options(p_self)
     _add_logging_options(p_self)
     p_self.set_defaults(func=cmd_self_uninstall)
 
-    p_detect = sub.add_parser("detect-os", help="Detect the host OS and package manager")
-    p_detect.add_argument("--json", action="store_true", help="Output as JSON")
+    p_detect = sub.add_parser("detect-os", help=_("Detect the host OS and package manager"))
+    p_detect.add_argument("--json", action="store_true", help=_("Output as JSON"))
     _add_logging_options(p_detect)
     p_detect.set_defaults(func=cmd_detect_os)
     # aliases
     for alias in ("os", "info", "doctor"):
-        sp = sub.add_parser(alias, help="Detect the host OS and package manager")
+        sp = sub.add_parser(alias, help=_("Detect the host OS and package manager"))
         sp.add_argument("--json", action="store_true")
         _add_logging_options(sp)
         sp.set_defaults(func=cmd_detect_os)
 
-    p_logs = sub.add_parser("logs", help="Show or manage application logs")
-    p_logs.add_argument("--path", action="store_true", help="Print the log file path")
-    p_logs.add_argument("--tail", type=int, default=50, help="Number of lines to show")
-    p_logs.add_argument("--clear", action="store_true", help="Truncate the log file")
+    p_logs = sub.add_parser("logs", help=_("Show or manage application logs"))
+    p_logs.add_argument("--path", action="store_true", help=_("Print the log file path"))
+    p_logs.add_argument("--tail", type=int, default=50, help=_("Number of lines to show"))
+    p_logs.add_argument("--clear", action="store_true", help=_("Truncate the log file"))
     _add_logging_options(p_logs)
     p_logs.set_defaults(func=cmd_logs)
 
-    p_snapshots = sub.add_parser("snapshots", help="List and create system snapshots")
+    p_snapshots = sub.add_parser("snapshots", help=_("List and create system snapshots"))
     sp_snap = p_snapshots.add_subparsers(dest="snapshots_action", required=True)
-    p_snap_list = sp_snap.add_parser("list", help="List snapshots")
-    p_snap_list.add_argument("--manager", help="timeshift or snapper")
+    p_snap_list = sp_snap.add_parser("list", help=_("List snapshots"))
+    p_snap_list.add_argument("--manager", help=_("timeshift or snapper"))
     p_snap_list.add_argument("--json", action="store_true")
     p_snap_list.set_defaults(func=cmd_snapshots)
-    p_snap_create = sp_snap.add_parser("create", help="Create a system snapshot")
-    p_snap_create.add_argument("package", nargs="?", default="manual", help="package name for the snapshot comment")
-    p_snap_create.add_argument("--manager", help="timeshift or snapper")
+    p_snap_create = sp_snap.add_parser("create", help=_("Create a system snapshot"))
+    p_snap_create.add_argument("package", nargs="?", default="manual", help=_("package name for the snapshot comment"))
+    p_snap_create.add_argument("--manager", help=_("timeshift or snapper"))
     p_snap_create.add_argument("--dry-run", action="store_true")
     p_snap_create.set_defaults(func=cmd_snapshots)
-    p_snap_status = sp_snap.add_parser("status", help="Report snapshot capability / system support")
-    p_snap_status.add_argument("--manager", help="timeshift or snapper")
+    p_snap_status = sp_snap.add_parser("status", help=_("Report snapshot capability / system support"))
+    p_snap_status.add_argument("--manager", help=_("timeshift or snapper"))
     p_snap_status.add_argument("--json", action="store_true")
-    p_snap_status.add_argument("--probe-create", action="store_true", help="actually create+delete a probe snapshot")
+    p_snap_status.add_argument("--probe-create", action="store_true", help=_("actually create+delete a probe snapshot"))
     p_snap_status.set_defaults(func=cmd_snapshots)
     # alias
-    sp_snap.add_parser("support", help="alias for status").set_defaults(
+    sp_snap.add_parser("support", help=_("alias for status")).set_defaults(
         func=cmd_snapshots, snapshots_action="status", manager=None, json=True
     )
 
-    p_trash = sub.add_parser("trash", help="List, restore, or empty the trash")
+    p_trash = sub.add_parser("trash", help=_("List, restore, or empty the trash"))
     sp_trash = p_trash.add_subparsers(dest="trash_action", required=True)
-    p_trash_list = sp_trash.add_parser("list", help="List trashed entries")
+    p_trash_list = sp_trash.add_parser("list", help=_("List trashed entries"))
     p_trash_list.add_argument("--json", action="store_true")
     p_trash_list.set_defaults(func=cmd_trash)
-    p_trash_restore = sp_trash.add_parser("restore", help="Restore a trashed entry")
-    p_trash_restore.add_argument("path", help="original path to restore")
+    p_trash_restore = sp_trash.add_parser("restore", help=_("Restore a trashed entry"))
+    p_trash_restore.add_argument("path", help=_("original path to restore"))
     p_trash_restore.add_argument("--dry-run", action="store_true")
-    p_trash_restore.add_argument("--replace", action="store_true", help="overwrite an existing live path")
+    p_trash_restore.add_argument("--replace", action="store_true", help=_("overwrite an existing live path"))
     p_trash_restore.set_defaults(func=cmd_trash)
-    p_trash_empty = sp_trash.add_parser("empty", help="Empty the trash")
+    p_trash_empty = sp_trash.add_parser("empty", help=_("Empty the trash"))
     p_trash_empty.add_argument("--dry-run", action="store_true")
     p_trash_empty.add_argument("--yes", "-y", action="store_true")
-    p_trash_empty.add_argument("--replace", action="store_true", help="force removal of read-only entries")
+    p_trash_empty.add_argument("--replace", action="store_true", help=_("force removal of read-only entries"))
     p_trash_empty.set_defaults(func=cmd_trash)
 
-    p_recover = sub.add_parser("recover", help="Restore deleted files from the journal/snapshots")
-    p_recover.add_argument("--list", action="store_true", help="list recent deletion journal entries")
-    p_recover.add_argument("--last", action="store_true", help="restore the last whole operation (all its paths)")
+    p_recover = sub.add_parser("recover", help=_("Restore deleted files from the journal/snapshots"))
+    p_recover.add_argument("--list", action="store_true", help=_("list recent deletion journal entries"))
+    p_recover.add_argument("--last", action="store_true", help=_("restore the last whole operation (all its paths)"))
     p_recover.add_argument(
-        "--operation", dest="operation", metavar="OPERATION_ID", help="restore a specific operation_id"
+        "--operation", dest="operation", metavar="OPERATION_ID", help=_("restore a specific operation_id")
     )
     p_recover.add_argument("--dry-run", action="store_true")
-    p_recover.add_argument("--yes", "-y", action="store_true", help="restore without confirmation")
-    p_recover.add_argument("--replace", action="store_true", help="overwrite an existing live path")
-    p_recover.add_argument("--merge", action="store_true", help="merge directories instead of exact restore")
+    p_recover.add_argument("--yes", "-y", action="store_true", help=_("restore without confirmation"))
+    p_recover.add_argument("--replace", action="store_true", help=_("overwrite an existing live path"))
+    p_recover.add_argument("--merge", action="store_true", help=_("merge directories instead of exact restore"))
     p_recover.add_argument(
-        "--restore-system-paths", action="store_true", help="allow restoring system paths (default user-paths only)"
+        "--restore-system-paths", action="store_true", help=_("allow restoring system paths (default user-paths only)")
     )
-    p_recover.add_argument("--snapshot", dest="snapshot_id", help="snapshot id to restore from")
-    p_recover.add_argument("--limit", type=int, default=10, help="max entries for --list")
+    p_recover.add_argument("--snapshot", dest="snapshot_id", help=_("snapshot id to restore from"))
+    p_recover.add_argument("--limit", type=int, default=10, help=_("max entries for --list"))
     p_recover.add_argument("--json", action="store_true")
     p_recover.set_defaults(func=cmd_recover)
 
     return parser
 
 
+def app_config_language() -> str:
+    """Read the saved GUI language setting for CLI localization."""
+    from .config import gui_settings
+
+    return str(gui_settings().get("language", "auto"))
+
+
 def main(argv=None) -> int:
     install_excepthook()
     setup_logging()
+    try:
+        language = app_config_language()
+    except Exception:
+        language = "auto"
+    i18n.init(language)
     parser = build_parser()
     args = parser.parse_args(argv)
     setup_logging(
@@ -949,7 +969,10 @@ def main(argv=None) -> int:
         if not os_detect.is_supported():
             logger.error("unsupported operating system")
             print(
-                "package-purger: unsupported operating system; supported: Arch (pacman), Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk).",
+                _(
+                    "package-purger: unsupported operating system; supported: Arch (pacman), "
+                    "Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk)."
+                ),
                 file=sys.stderr,
             )
             return 1

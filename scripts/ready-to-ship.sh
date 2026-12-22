@@ -352,6 +352,8 @@ gpg_detach() { # artifact [key] [armor|binary]
 stamp_version() {
     log "stamp version $VERSION in place via scripts/set-version.sh"
     bash "$ROOT/scripts/set-version.sh" "$VERSION"
+    log "compile locale catalogs"
+    bash "$ROOT/scripts/compile-locales.sh"
     verify_version_stamp
 }
 
@@ -387,6 +389,16 @@ run_checks() {
         cd "$tree"
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
         bash -n scripts/ready-to-ship.sh
+        # locale catalogs: POT freshness + compile (no-op when no .po exists)
+        bash scripts/update-pot.sh --check
+        bash scripts/compile-locales.sh
+        if find po -maxdepth 1 -name '*.po' -print -quit 2>/dev/null | grep -q .; then
+            if ! find package_purger/locale -name '*.mo' -print -quit 2>/dev/null | grep -q .; then
+                die "po/*.po catalogs exist but no compiled package_purger/locale/**/*.mo was found"
+            fi
+        else
+            log "locale catalogs: English source only (no po/*.po; D15)"
+        fi
         # tests once: pytest (captures output; no uncaptured `unittest` noise). NOT re-run full suite.
         if [ -n "$XV" ]; then $XV "$PY" -m pytest -q; else "$PY" -m pytest -q; fi
         # bytecode compile
@@ -520,6 +532,13 @@ audit_minimal() { # artifact [binary]
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
     hits="$(printf '%s\n' "$listing" | grep -E "$JUNK_RE" || true)"
     if [ -n "$hits" ]; then err "audit FAILED junk in $base:"; printf '%s\n' "$hits" | head >&2; return 1; fi
+    # Translation catalogs audit: required when po/*.po exists. 1.0.3 ships
+    # English source only (D15), so no po/*.po means no .mo is expected.
+    if find "$ROOT/po" -maxdepth 1 -name '*.po' -print -quit 2>/dev/null | grep -q .; then
+        if ! printf '%s\n' "$listing" | grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo'; then
+            err "audit FAILED no compiled locale catalog (.mo) in $base (po/*.po present)"; return 1
+        fi
+    fi
     if [ "$binary" = "1" ]; then
         local t; t="$(printf '%s\n' "$listing" | grep -E '(^|/)tests(/|$)' || true)"
         if [ -n "$t" ]; then err "audit FAILED tests/ inside binary payload $base:"; printf '%s\n' "$t" | head >&2; return 1; fi
