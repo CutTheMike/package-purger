@@ -7,6 +7,31 @@ from .. import text as ui_text
 from typing import TYPE_CHECKING, Any
 
 
+COMPACT_ACTION_CSS = ".compact-action { min-height: 28px; padding: 2px 10px; font-size: 0.9em; }"
+
+
+def _apply_compact_action_css(self):
+    """Install app CSS for compact Settings option-row action buttons."""
+    try:
+        display = self.get_display() if hasattr(self, "get_display") else Gdk.Display.get_default()
+        if display is None:
+            display = Gdk.Display.get_default()
+        if display is None:
+            return
+        old_provider = getattr(self, "_compact_action_css_provider", None)
+        if old_provider is not None:
+            try:
+                Gtk.StyleContext.remove_provider_for_display(display, old_provider)
+            except Exception as _exc:
+                get_logger(__name__).debug("%s: %s", "_apply_compact_action_css", _exc)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(COMPACT_ACTION_CSS)
+        Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        self._compact_action_css_provider = provider
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_apply_compact_action_css", _exc)
+
+
 def _theme_search_paths(self):
     """Return existing theme roots; env/user setting entries may be colon-separated."""
     candidates = []

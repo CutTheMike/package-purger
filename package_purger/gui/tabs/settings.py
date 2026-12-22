@@ -33,6 +33,7 @@ def _build_settings_page(self):
     page.append(desc)
 
     self.settings_box = page
+    self._apply_compact_action_css()
     settings = getattr(self, "gui_settings", app_config.gui_settings())
 
     view_stack = Gtk.Stack()
@@ -240,8 +241,7 @@ def _build_mtp_group(self, page):
     curl_row.set_subtitle(_("curl -u user:pass http://127.0.0.1:8080/list_tasks"))
     self.mtp_curl_row = curl_row
     group.add(curl_row)
-    curl_button = Gtk.Button(label=_("Copy curl example"))
-    curl_button.connect("clicked", self._copy_curl_example)
+    curl_button = settings_action_button(_("Copy curl example"), self._copy_curl_example)
     curl_row.add_suffix(curl_button)
     self._refresh_mtp_curl()
 
@@ -271,9 +271,6 @@ def _build_mtp_group(self, page):
     )
     group.add(log_size_row)
     self.mtp_log_size_row = log_size_row
-    self._add_settings_group_reset(
-        group, _("Remote Control"), ("mtp_start_on_launch", "mtp_allow_destructive", "mtp_log_size")
-    )
 
 
 def _apply_mtp(self, start_on_launch=None):
@@ -595,22 +592,6 @@ def _build_preferences_pages(self, settings, container):
     self.settings_custom_accent_row = custom_accent_row
     self.settings_custom_accent_switch = custom_accent_switch
     self.settings_accent_color_btn = accent_color_btn
-    self._add_settings_group_reset(
-        theme_group,
-        _("Appearance"),
-        (
-            "theme_mode",
-            "theme",
-            "language",
-            "light_theme",
-            "dark_theme",
-            "custom_accent",
-            "custom_accent_color",
-            "compact",
-            "reduce_motion",
-            "text_scale",
-        ),
-    )
     appearance.add(theme_group)
     language_group = Adw.PreferencesGroup(title=_("Language"))
     language_row = Adw.ComboRow(title=_("Language"))
@@ -720,20 +701,6 @@ def _build_preferences_pages(self, settings, container):
     auto_refresh_row = Adw.SwitchRow(title=_("Auto-refresh lists after delete"))
     auto_refresh_row.set_active(bool(settings.get("auto_refresh_after_delete", True)))
     behavior_group.add(auto_refresh_row)
-    self._add_settings_group_reset(
-        behavior_group,
-        _("Behavior"),
-        (
-            "trash_mode",
-            "snapshot_before_delete",
-            "ask_before_delete",
-            "include_system_roots",
-            "deep_search",
-            "show_unknown",
-            "preselect_packages",
-            "auto_refresh_after_delete",
-        ),
-    )
     behavior.add(behavior_group)
     self._add_settings_subtab(container, behavior, "behavior", _("Behavior"), "preferences-system-symbolic")
 
@@ -752,7 +719,6 @@ def _build_preferences_pages(self, settings, container):
     max_depth_row.set_subtitle(_("Deep-search recursion depth per user root; no effect unless Deep search is on"))
     max_depth_row.set_value(int(settings.get("max_depth", 3)))
     scanning_group.add(max_depth_row)
-    self._add_settings_group_reset(scanning_group, _("Scanning"), ("max_results", "max_depth"))
     scanning.add(scanning_group)
     self._add_settings_subtab(container, scanning, "scanning", _("Scanning"), "system-search-symbolic")
 
@@ -799,17 +765,6 @@ def _build_preferences_pages(self, settings, container):
     systemd_row.set_active(bool(settings.get("relax_systemd_units", False)))
     systemd_row.connect("notify::active", self._on_relax_systemd_toggled)
     safety_group.add(systemd_row)
-    self._add_settings_group_reset(
-        safety_group,
-        _("Safety"),
-        (
-            "snapshot_failure_policy",
-            "journal_retention",
-            "warn_critical_packages",
-            "extra_protected_paths",
-            "relax_systemd_units",
-        ),
-    )
 
     safety.add(safety_group)
 
@@ -823,11 +778,13 @@ def _build_preferences_pages(self, settings, container):
     add_row = Adw.EntryRow(title=_("Add a protected path"))
     add_row.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
     add_row.connect("entry-activated", lambda row: self._add_user_protected_path(row.get_text()))
-    add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
-    add_button.connect("clicked", lambda _b: self._add_user_protected_path(add_row.get_text()))
+    add_button = settings_action_button(
+        _("Add"), lambda _b: self._add_user_protected_path(add_row.get_text())
+    )
     add_row.add_suffix(add_button)
     browse_button = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER)
     browse_button.add_css_class("flat")
+    browse_button.add_css_class("compact-action")
     browse_button.set_tooltip_text(_("Choose a folder"))
     browse_button.connect("clicked", lambda _b: self._browse_protected_path(add_row))
     add_row.add_suffix(browse_button)
@@ -859,8 +816,7 @@ def _build_preferences_pages(self, settings, container):
     snapshot_button_row = Adw.ActionRow(
         title=_("Create snapshot now"), subtitle=_("Uses selected manager; requires system snapshot support")
     )
-    snapshot_button = Gtk.Button(label=_("Create"))
-    snapshot_button.connect("clicked", self._create_snapshot_now)
+    snapshot_button = settings_action_button(_("Create"), self._create_snapshot_now)
     snapshot_button_row.add_suffix(snapshot_button)
     backup_group.add(snapshot_button_row)
     self.settings_snapshot_button_row = snapshot_button_row
@@ -894,27 +850,19 @@ def _build_preferences_pages(self, settings, container):
     backup_group.add(trash_days_row)
 
     trash_row = Adw.ActionRow(title=_("Open trash folder"), subtitle=_("User trash only"))
-    trash_button = Gtk.Button(label=_("Open"))
-    trash_button.connect("clicked", self._open_trash_folder)
+    trash_button = settings_action_button(_("Open"), self._open_trash_folder)
     trash_row.add_suffix(trash_button)
     backup_group.add(trash_row)
 
     journal_row = Adw.ActionRow(title=_("Open journal"), subtitle=str(journal.journal_path()))
-    journal_button = Gtk.Button(label=_("Open"))
-    journal_button.connect("clicked", self._open_journal_folder)
+    journal_button = settings_action_button(_("Open"), self._open_journal_folder)
     journal_row.add_suffix(journal_button)
     backup_group.add(journal_row)
 
     clear_journal_row = Adw.ActionRow(title=_("Clear journal"), subtitle=_("Destructive; confirmation required"))
-    clear_journal_button = Gtk.Button(label=_("Clear…"))
-    clear_journal_button.connect("clicked", self._clear_journal)
+    clear_journal_button = settings_action_button(_("Clear…"), self._clear_journal, destructive=True)
     clear_journal_row.add_suffix(clear_journal_button)
     backup_group.add(clear_journal_row)
-    self._add_settings_group_reset(
-        backup_group,
-        _(ui_text.BACKUP_RECOVERY),
-        ("snapshot_manager", "restore_overwrite", "restore_system_paths", "trash_auto_empty_days"),
-    )
     backup.add(backup_group)
     self._add_settings_subtab(container, backup, "backup", _(ui_text.BACKUP_RECOVERY), "document-save-symbolic")
 
@@ -953,11 +901,6 @@ def _build_preferences_pages(self, settings, container):
     output_row = Adw.SwitchRow(title=_("Show output on error"))
     output_row.set_active(bool(settings.get("show_output_on_error", True)))
     notifications_group.add(output_row)
-    self._add_settings_group_reset(
-        notifications_group,
-        _("Notifications"),
-        ("notify_on_finish", "toast_duration", "toast_on_error", "show_output_on_error"),
-    )
     notifications.add(notifications_group)
     self._add_settings_subtab(container, notifications, "notifications", _("Notifications"), "notifications-symbolic")
 
@@ -975,50 +918,53 @@ def _build_preferences_pages(self, settings, container):
     self.settings_log_level_row = log_level_row
 
     open_log_row = Adw.ActionRow(title=_("Open log file"), subtitle=str(get_log_file()))
-    open_log_button = Gtk.Button(label=_("Open"))
-    open_log_button.connect("clicked", self._open_log_file)
+    open_log_button = settings_action_button(_("Open"), self._open_log_file)
     open_log_row.add_suffix(open_log_button)
     diagnostics_group.add(open_log_row)
 
     reset_row = Adw.ActionRow(title=_("Reset all settings"), subtitle=_("Keeps MTP password"))
-    reset_button = Gtk.Button(label=_("Reset…"))
-    reset_button.connect("clicked", self._reset_settings)
+    reset_button = settings_action_button(
+        _("Reset…"),
+        lambda *_args: self._confirm(
+            _("Reset all settings? This cannot be undone."),
+            lambda ok: ok and self._reset_settings(),
+        ),
+        destructive=True,
+    )
     reset_row.add_suffix(reset_button)
     diagnostics_group.add(reset_row)
+    self.settings_reset_button = reset_button
+    self.settings_reset_row = reset_row
 
     copy_row = Adw.ActionRow(title=_("Copy diagnostics"))
-    copy_button = Gtk.Button(label=_("Copy"))
-    copy_button.connect("clicked", self._copy_diagnostics)
+    copy_button = settings_action_button(_("Copy"), self._copy_diagnostics)
     copy_row.add_suffix(copy_button)
     diagnostics_group.add(copy_row)
 
     log_row = Adw.ActionRow(title=_("Open log folder"))
-    log_button = Gtk.Button(label=_("Open"))
-    log_button.connect("clicked", self._open_log_folder)
+    log_button = settings_action_button(_("Open"), self._open_log_folder)
     log_row.add_suffix(log_button)
     diagnostics_group.add(log_row)
 
     config_row = Adw.ActionRow(title=_("Config path"), subtitle=str(app_config.config_path()))
-    config_button = Gtk.Button(label=_("Open folder"))
-    config_button.connect("clicked", self._open_config_folder)
-    config_row.add_suffix(config_button)
-    copy_config_button = Gtk.Button(label=_("Copy path"))
-    copy_config_button.connect("clicked", self._copy_config_path)
-    config_row.add_suffix(copy_config_button)
+    config_button = settings_action_button(_("Open folder"), self._open_config_folder)
+    copy_config_button = settings_action_button(_("Copy path"), self._copy_config_path)
+    config_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    config_actions.set_valign(Gtk.Align.CENTER)
+    config_actions.append(config_button)
+    config_actions.append(copy_config_button)
+    config_row.add_suffix(config_actions)
     diagnostics_group.add(config_row)
 
     export_row = Adw.ActionRow(title=_("Export settings"), subtitle=_("JSON; no secrets"))
-    export_button = Gtk.Button(label=_("Export"))
-    export_button.connect("clicked", self._export_settings)
+    export_button = settings_action_button(_("Export"), self._export_settings)
     export_row.add_suffix(export_button)
     diagnostics_group.add(export_row)
 
     import_row = Adw.ActionRow(title=_("Import settings"), subtitle=_("Validate before applying"))
-    import_button = Gtk.Button(label=_("Import"))
-    import_button.connect("clicked", self._import_settings)
+    import_button = settings_action_button(_("Import"), self._import_settings)
     import_row.add_suffix(import_button)
     diagnostics_group.add(import_row)
-    self._add_settings_group_reset(diagnostics_group, _("Diagnostics"), ("log_level",))
     diagnostics.add(diagnostics_group)
     self._add_settings_subtab(
         container, diagnostics, "diagnostics", _("Diagnostics"), "applications-utilities-symbolic"
@@ -1079,9 +1025,8 @@ def _build_preferences_pages(self, settings, container):
         get_logger(__name__).debug("about install-method detection failed", exc_info=True)
     # Local project links; no invented remote project URL.
     license_row = Adw.ActionRow(title=_("License"), subtitle=_("GPL-2.0-only"))
-    license_button = Gtk.Button(label=_("Open LICENSE"))
-    license_button.connect(
-        "clicked",
+    license_button = settings_action_button(
+        _("Open LICENSE"),
         lambda *_: self._open_paths_or_notify(
             [
                 str(Path(__file__).resolve().parents[2] / "LICENSE"),
@@ -1434,6 +1379,7 @@ def _refresh_user_protected_rows(self):
             row = Adw.ActionRow(title=user_path)
             remove_button = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER)
             remove_button.add_css_class("flat")
+            remove_button.add_css_class("compact-action")
             remove_button.set_tooltip_text(_("Remove from protected paths"))
             remove_button.connect("clicked", lambda _b, value=user_path: self._remove_user_protected_path(value))
             row.add_suffix(remove_button)
@@ -1538,27 +1484,6 @@ def _rebuild_settings_subtabs(self):
     finally:
         if switcher is not None and parked_stack is not None:
             switcher.set_stack(stack)
-
-
-def _add_settings_group_reset(self, group, name, keys):
-    row = Adw.ActionRow(title=_("Reset group"))
-    button = Gtk.Button(label=_("Reset"))
-    button.connect("clicked", lambda *_: self._reset_settings_group(name, keys))
-    row.add_suffix(button)
-    group.add(row)
-
-
-def _reset_settings_group(self, group, keys):
-    """Reset one group; keep MTP secrets and unrelated settings."""
-    defaults = {key: app_config.DEFAULT_GUI_SETTINGS[key] for key in keys if key in app_config.DEFAULT_GUI_SETTINGS}
-    self.gui_settings = app_config.save_gui_settings(defaults)
-    self._rebuild_settings_subtabs()
-    self._apply_theme()
-    self._apply_mtp(start_on_launch=False)
-    self._apply_logging()
-    self._sync_extra_protected_paths()
-    self._sync_relax_systemd()
-    self._toast(_("Reset %(group)s.") % {"group": group})
 
 
 def _reset_settings(self, *_args):
@@ -2166,6 +2091,7 @@ if TYPE_CHECKING:
     _coerce_text_scale: Any = None
     _open_first_existing: Any = None
     _open_uri: Any = None
+    settings_action_button: Any = None
     app_config: Any = None
     get_log_dir: Any = None
     get_log_file: Any = None

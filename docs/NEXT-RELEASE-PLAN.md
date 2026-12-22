@@ -777,17 +777,17 @@ Decisions confirmed by the maintainer on 2026-12-21.
 
 ### Phase 2 - Settings redesign (WS-2)
 
-- [ ] Add compact text button helper in `gui/widgets/`.
-- [ ] Add `.compact-action` CSS in `gui/themes.py`.
-- [ ] Delete per-group `Reset group` rows and `_add_settings_group_reset`.
-- [ ] Keep global `Reset all settings` in Diagnostics.
-- [ ] Convert option-row action buttons to compact text buttons (same
+- [x] Add compact text button helper in `gui/widgets/`.
+- [x] Add `.compact-action` CSS in `gui/themes.py`.
+- [x] Delete per-group `Reset group` rows and `_add_settings_group_reset`.
+- [x] Keep global `Reset all settings` in Diagnostics.
+- [x] Convert option-row action buttons to compact text buttons (same
       labels).
-- [ ] Fit `Config path` row's two compact buttons on one row.
-- [ ] Align About `Uninstall…` styling.
-- [ ] Capture before/after screenshots for CP2.
-- [ ] Add `tests/test_settings_buttons.py`; update existing tests.
-- [ ] GUI smoke passes.
+- [x] Fit `Config path` row's two compact buttons on one row.
+- [x] Align About `Uninstall…` styling.
+- [x] Capture before/after screenshots for CP2.
+- [x] Add `tests/test_settings_buttons.py`; update existing tests.
+- [x] GUI smoke passes.
 
 ### Phase 3 - Update flow (WS-3)
 

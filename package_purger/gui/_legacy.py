@@ -75,8 +75,6 @@ from .tabs.settings import _apply_trash_retention as _settings__apply_trash_rete
 from .tabs.settings import _apply_logging as _settings__apply_logging
 from .tabs.settings import _clear_settings_container as _settings__clear_settings_container
 from .tabs.settings import _rebuild_settings_subtabs as _settings__rebuild_settings_subtabs
-from .tabs.settings import _add_settings_group_reset as _settings__add_settings_group_reset
-from .tabs.settings import _reset_settings_group as _settings__reset_settings_group
 from .tabs.settings import _reset_settings as _settings__reset_settings
 from .tabs.settings import _copy_diagnostics as _settings__copy_diagnostics
 from .tabs.settings import _on_log_level_changed as _settings__on_log_level_changed
@@ -160,8 +158,10 @@ from .themes import _resolve_theme_css as _themes__resolve_theme_css
 from .themes import _validate_theme_css as _themes__validate_theme_css
 from .themes import _theme_contrast_ratio as _themes__theme_contrast_ratio
 from .themes import _theme_contrast_warning as _themes__theme_contrast_warning
-from .themes import _apply_theme as _themes__apply_theme
+from .themes import COMPACT_ACTION_CSS as _THEMES_COMPACT_ACTION_CSS
 from .themes import _apply_accessibility as _themes__apply_accessibility
+from .themes import _apply_compact_action_css as _themes__apply_compact_action_css
+from .themes import _apply_theme as _themes__apply_theme
 from .tabs.settings import _filter_settings as _settings__filter_settings
 from .tabs.settings import _settings_widget_text as _settings__settings_widget_text
 from .tabs.settings import _add_settings_subtab as _settings__add_settings_subtab
@@ -566,7 +566,18 @@ _parse_size_bytes = rebind(_helpers_parse_size_bytes, globals())
 from gi.repository import GObject
 
 
-from .widgets import AppImageRowItem, InstalledRowItem, LeftoverRowItem, PurgeGroup, PurgeRowItem, RecoveryEntryItem, RecoveryPathItem
+from .widgets import (
+    AppImageRowItem,
+    InstalledRowItem,
+    LeftoverRowItem,
+    PurgeGroup,
+    PurgeRowItem,
+    RecoveryEntryItem,
+    RecoveryPathItem,
+)
+from .widgets.buttons import settings_action_button as _widgets__settings_action_button
+
+settings_action_button = _widgets__settings_action_button
 
 
 
@@ -1805,6 +1816,8 @@ PackagePurgerWindow._theme_contrast_ratio = rebind(_themes__theme_contrast_ratio
 PackagePurgerWindow._theme_contrast_warning = rebind(_themes__theme_contrast_warning, globals())
 PackagePurgerWindow._apply_theme = rebind(_themes__apply_theme, globals())
 PackagePurgerWindow._apply_accessibility = rebind(_themes__apply_accessibility, globals())
+PackagePurgerWindow._apply_compact_action_css = rebind(_themes__apply_compact_action_css, globals())
+COMPACT_ACTION_CSS = _THEMES_COMPACT_ACTION_CSS
 
 
 PackagePurgerWindow._set_button_icon = rebind(_icons__set_button_icon, globals())
@@ -1857,8 +1870,6 @@ PackagePurgerWindow._apply_trash_retention = rebind(_settings__apply_trash_reten
 PackagePurgerWindow._apply_logging = rebind(_settings__apply_logging, globals())
 PackagePurgerWindow._clear_settings_container = rebind(_settings__clear_settings_container, globals())
 PackagePurgerWindow._rebuild_settings_subtabs = rebind(_settings__rebuild_settings_subtabs, globals())
-PackagePurgerWindow._add_settings_group_reset = rebind(_settings__add_settings_group_reset, globals())
-PackagePurgerWindow._reset_settings_group = rebind(_settings__reset_settings_group, globals())
 PackagePurgerWindow._reset_settings = rebind(_settings__reset_settings, globals())
 PackagePurgerWindow._copy_diagnostics = rebind(_settings__copy_diagnostics, globals())
 PackagePurgerWindow._on_log_level_changed = rebind(_settings__on_log_level_changed, globals())

@@ -35,6 +35,7 @@ def test_gui_is_package_with_required_modules():
         "tabs/recovery.py",
         "tabs/settings.py",
         "widgets/__init__.py",
+        "widgets/buttons.py",
         "widgets/output.py",
         "widgets/menus.py",
     ]

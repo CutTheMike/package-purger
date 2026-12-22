@@ -18,11 +18,12 @@ def _build_uninstall_group(self):
         subtitle=_("Uninstall app-owned data; optional app-owned scanner leftovers; close."),
     )
     row.set_activatable(False)
-    button = Gtk.Button(label=_("Uninstall\u2026"))
-    button.add_css_class("destructive-action")
-    button.set_valign(Gtk.Align.CENTER)
-    button.set_tooltip_text(_("Irreversible; confirmation required"))
-    button.connect("clicked", self._on_self_uninstall_clicked)
+    button = settings_action_button(
+        _("Uninstall\u2026"),
+        self._on_self_uninstall_clicked,
+        destructive=True,
+        tooltip=_("Irreversible; confirmation required"),
+    )
     row.add_suffix(button)
     group.add(row)
     return group
@@ -255,6 +256,7 @@ if TYPE_CHECKING:
     Adw: Any = None
     GLib: Any = None
     Gtk: Any = None
+    settings_action_button: Any = None
     app_config: Any = None
     get_logger: Any = None
     os: Any = None

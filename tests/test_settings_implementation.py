@@ -128,6 +128,10 @@ class SettingsImplementationTests(unittest.TestCase):
         config.save_mtp_settings(8099, "user", "secret")
         before = config.mtp_settings()["password_hash"]
         config.save_gui_settings({"theme_mode": "dark", "mtp_allow_destructive": True, "mtp_log_size": 100})
+        reset_button = self.window.settings_reset_button
+        self.assertEqual(reset_button.get_label(), "Reset…")
+        self.assertTrue(reset_button.has_css_class("compact-action"))
+        self.assertTrue(reset_button.has_css_class("destructive-action"))
         self.window._reset_settings()
         settings = config.gui_settings()
         self.assertEqual(settings["theme_mode"], "auto")
@@ -139,12 +143,9 @@ class SettingsImplementationTests(unittest.TestCase):
         self.assertTrue(hasattr(self.window, "settings_mode_row"))
         self.assertEqual(self.window.settings_mode_row.get_selected(), 0)
 
-    def test_reset_per_group_keeps_unrelated(self):
-        config.save_gui_settings({"theme_mode": "dark", "max_results": 50})
-        self.window._reset_settings_group("Scanning", ("max_results", "max_depth"))
-        settings = config.gui_settings()
-        self.assertEqual(settings["max_results"], 200)
-        self.assertEqual(settings["theme_mode"], "dark")
+    def test_no_per_group_reset_helpers(self):
+        self.assertFalse(hasattr(self.window, "_add_settings_group_reset"))
+        self.assertFalse(hasattr(self.window, "_reset_settings_group"))
 
     def test_apply_logging_uses_persisted_level(self):
         config.save_gui_settings({"log_level": "debug"})
