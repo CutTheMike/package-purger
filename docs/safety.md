@@ -109,3 +109,36 @@ Package Purger itself; optional app-owned scanner leftovers are opt-in
 paths and files owned by other packages are never touched; a source checkout
 is never deleted. AppImage installs keep the
 `.AppImage` file unless you opt in. Preview with `--dry-run`.
+
+## Network access (update checks)
+
+Package Purger does not phone home or send telemetry. Its only outbound
+network feature is the optional GitHub Releases update check:
+
+- Update checks contact `api.github.com` (`CutTheMike/package-purger` latest
+  release metadata). Release metadata includes version, notes, and asset
+  names, sizes, and download URLs.
+- Downloads come from `github.com/CutTheMike/package-purger/releases`. No
+  GitHub token is used or stored.
+- Automatic checks are on by default and run at most once per 24 hours.
+  Turn off **Settings → About → Updates → Check for updates automatically**
+  to disable automatic checks; the toggle also blocks `package-purger update
+  check`. Manual checks bypass the 24-hour throttle but still honor the
+  off switch.
+- Check state is cached in
+  `$XDG_CACHE_HOME/package-purger/update-check.json` (fallback
+  `~/.cache/package-purger/update-check.json`). Set
+  `PACKAGE_PURGER_NO_NETWORK=1` to block all update-check HTTP calls.
+- Downloaded updates are verified against the release's `SHA256SUMS`
+  before use. A missing checksum entry or hash mismatch fails and deletes
+  the partial file. If `gpg` is installed and the maintainer key
+  `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951` is already in the keyring,
+  `SHA256SUMS.sig` is verified too; keys are never imported automatically.
+- Native package updates are only downloaded and verified into the user
+  cache. Package Purger shows the exact package-manager command and never
+  runs `sudo`, overwrites package-manager files, or installs without explicit
+  user action.
+- AppImage updates use the same-directory download, verification, and
+  atomic replacement path, keeping the previous file as `<name>.old` until
+  the next successful start. No AppImage update is installed unless you
+  confirm the download dialog.

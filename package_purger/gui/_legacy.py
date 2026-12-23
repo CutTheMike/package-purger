@@ -17,7 +17,7 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Adw, GLib, Gio, Gtk, Gdk, Pango
 
 from .. import __version__
-from .. import appimage, candidates, operations, os_detect, pacman, paths, scanner, snapshots, trash, journal
+from .. import appimage, candidates, operations, os_detect, pacman, paths, scanner, snapshots, trash, journal, update_check
 from .. import text as ui_text
 from .. import flatpak
 from .. import config as app_config
@@ -38,6 +38,7 @@ __all__ = [
     'scanner',
     'trash',
     'journal',
+    'update_check',
     'ui_text',
     'flatpak',
     'privileged',
@@ -237,6 +238,30 @@ from .tabs.recovery import _rebuild_recovery_paths as _recovery__rebuild_recover
 from .tabs.recovery import _recovery_checked_entries as _recovery__recovery_checked_entries
 from .tabs.recovery import _recovery_checked_paths as _recovery__recovery_checked_paths
 from .tabs.recovery import _restore_checked as _recovery__restore_checked
+from .tabs.updates import _build_update_banner as _updates__build_update_banner
+from .tabs.updates import _build_updates_group as _updates__build_updates_group
+from .tabs.updates import _format_checked_at as _updates__format_checked_at
+from .tabs.updates import _update_plan_for_result as _updates__update_plan_for_result
+from .tabs.updates import _update_expected_native_path as _updates__update_expected_native_path
+from .tabs.updates import _refresh_updates_ui as _updates__refresh_updates_ui
+from .tabs.updates import _on_check_updates_toggled as _updates__on_check_updates_toggled
+from .tabs.updates import _on_check_updates_clicked as _updates__on_check_updates_clicked
+from .tabs.updates import _start_update_check as _updates__start_update_check
+from .tabs.updates import _on_update_check_finished as _updates__on_update_check_finished
+from .tabs.updates import _show_update_banner as _updates__show_update_banner
+from .tabs.updates import _on_update_banner_view as _updates__on_update_banner_view
+from .tabs.updates import _on_update_banner_dismiss as _updates__on_update_banner_dismiss
+from .tabs.updates import _schedule_startup_update_check as _updates__schedule_startup_update_check
+from .tabs.updates import _on_view_release_clicked as _updates__on_view_release_clicked
+from .tabs.updates import _on_download_update_clicked as _updates__on_download_update_clicked
+from .tabs.updates import _start_update_download as _updates__start_update_download
+from .tabs.updates import _on_update_download_progress as _updates__on_update_download_progress
+from .tabs.updates import _on_cancel_update_download as _updates__on_cancel_update_download
+from .tabs.updates import _on_update_download_finished as _updates__on_update_download_finished
+from .tabs.updates import _copy_to_clipboard as _updates__copy_to_clipboard
+from .tabs.updates import _on_copy_update_command_clicked as _updates__on_copy_update_command_clicked
+from .tabs.updates import _on_open_update_folder_clicked as _updates__on_open_update_folder_clicked
+from .tabs.updates import _on_restart_after_update_clicked as _updates__on_restart_after_update_clicked
 
 # Rebound recovery functions resolve these through the legacy namespace.
 globals()["TERMINAL_RECOVERY_STATES"] = _recovery__TERMINAL_RECOVERY_STATES
@@ -684,6 +709,8 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         self.banner = Adw.Banner()
         self.banner.set_title(_("Ready"))
         self.banner.set_revealed(False)
+        if hasattr(self, "_build_update_banner"):
+            self.update_banner_revealer = self._build_update_banner()
         # Global activity log (operation output); appended via _append/_append_main.
         self._output_buffer = Gtk.TextBuffer()
         self._output_view = None
@@ -727,6 +754,9 @@ class PackagePurgerWindow(Adw.ApplicationWindow):
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         outer.set_vexpand(True)
         outer.append(self.banner)
+        update_banner = getattr(self, "update_banner_revealer", None)
+        if update_banner is not None:
+            outer.append(update_banner)
         outer.append(toolbar)
         outer.append(self._build_output_panel())
         self.toast_overlay.set_child(outer)
@@ -1918,6 +1948,31 @@ PackagePurgerWindow._on_self_uninstall_appimage_choice = rebind(_uninstall__on_s
 PackagePurgerWindow._start_self_uninstall = rebind(_uninstall__start_self_uninstall, globals())
 PackagePurgerWindow._on_self_uninstall_finished = rebind(_uninstall__on_self_uninstall_finished, globals())
 PackagePurgerWindow._quit_after_self_uninstall = rebind(_uninstall__quit_after_self_uninstall, globals())
+
+PackagePurgerWindow._build_update_banner = rebind(_updates__build_update_banner, globals())
+PackagePurgerWindow._build_updates_group = rebind(_updates__build_updates_group, globals())
+PackagePurgerWindow._format_checked_at = rebind(_updates__format_checked_at, globals())
+PackagePurgerWindow._update_plan_for_result = rebind(_updates__update_plan_for_result, globals())
+PackagePurgerWindow._update_expected_native_path = rebind(_updates__update_expected_native_path, globals())
+PackagePurgerWindow._refresh_updates_ui = rebind(_updates__refresh_updates_ui, globals())
+PackagePurgerWindow._on_check_updates_toggled = rebind(_updates__on_check_updates_toggled, globals())
+PackagePurgerWindow._on_check_updates_clicked = rebind(_updates__on_check_updates_clicked, globals())
+PackagePurgerWindow._start_update_check = rebind(_updates__start_update_check, globals())
+PackagePurgerWindow._on_update_check_finished = rebind(_updates__on_update_check_finished, globals())
+PackagePurgerWindow._show_update_banner = rebind(_updates__show_update_banner, globals())
+PackagePurgerWindow._on_update_banner_view = rebind(_updates__on_update_banner_view, globals())
+PackagePurgerWindow._on_update_banner_dismiss = rebind(_updates__on_update_banner_dismiss, globals())
+PackagePurgerWindow._schedule_startup_update_check = rebind(_updates__schedule_startup_update_check, globals())
+PackagePurgerWindow._on_view_release_clicked = rebind(_updates__on_view_release_clicked, globals())
+PackagePurgerWindow._on_download_update_clicked = rebind(_updates__on_download_update_clicked, globals())
+PackagePurgerWindow._start_update_download = rebind(_updates__start_update_download, globals())
+PackagePurgerWindow._on_update_download_progress = rebind(_updates__on_update_download_progress, globals())
+PackagePurgerWindow._on_cancel_update_download = rebind(_updates__on_cancel_update_download, globals())
+PackagePurgerWindow._on_update_download_finished = rebind(_updates__on_update_download_finished, globals())
+PackagePurgerWindow._copy_to_clipboard = rebind(_updates__copy_to_clipboard, globals())
+PackagePurgerWindow._on_copy_update_command_clicked = rebind(_updates__on_copy_update_command_clicked, globals())
+PackagePurgerWindow._on_open_update_folder_clicked = rebind(_updates__on_open_update_folder_clicked, globals())
+PackagePurgerWindow._on_restart_after_update_clicked = rebind(_updates__on_restart_after_update_clicked, globals())
 
 def _show_unsupported(app):
     # Unsupported distros still get correct app icon (no silent icon loss).

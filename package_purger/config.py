@@ -63,6 +63,8 @@ DEFAULT_GUI_SETTINGS = {
     "mtp_start_on_launch": False,
     "mtp_allow_destructive": False,
     "mtp_log_size": 50,
+    "check_updates": True,
+    "update_dismissed_version": "",
 }
 
 # Canonical storage is flat for backwards compatibility; readable aliases are
@@ -143,6 +145,10 @@ GUI_SETTING_GROUPS = {
     },
     "diagnostics": {
         "log_level": "log_level",
+    },
+    "updates": {
+        "check_updates": "check_updates",
+        "update_dismissed_version": "update_dismissed_version",
     },
 }
 
@@ -345,8 +351,14 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         "restore_system_paths",
         "custom_accent",
         "relax_systemd_units",
+        "check_updates",
     ):
         out[key] = bool(out.get(key, DEFAULT_GUI_SETTINGS[key]))
+    raw_dismissed = out.get("update_dismissed_version", "")
+    if isinstance(raw_dismissed, str):
+        out["update_dismissed_version"] = raw_dismissed.strip().lstrip("vV")
+    else:
+        out["update_dismissed_version"] = ""
     for key, lo, hi in (
         ("max_results", 20, 2000),
         ("max_depth", 1, 10),

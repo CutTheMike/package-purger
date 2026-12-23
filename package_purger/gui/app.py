@@ -41,6 +41,10 @@ class PackagePurgerApp(Adw.Application):
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "on_activate", _exc)
         win.present()
+        try:
+            GLib.idle_add(win._schedule_startup_update_check)
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "on_activate", _exc)
 
 
 if TYPE_CHECKING:

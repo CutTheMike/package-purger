@@ -1039,6 +1039,13 @@ def _build_preferences_pages(self, settings, container):
     about_group.add(license_row)
     about.add(about_group)
 
+    # Updates (WS-3).
+    try:
+        about.add(self._build_updates_group())
+    except Exception:
+        # Update UI must not make About unusable.
+        get_logger(__name__).debug("about updates-group build failed", exc_info=True)
+
     # Runtime environment.
     env_group = Adw.PreferencesGroup(title=_("Environment"))
     env_group.add(Adw.ActionRow(title=_("GTK"), subtitle=f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}"))
@@ -1800,6 +1807,7 @@ def _apply_gui_settings_to_ui(self):
             "settings_notify_finish_row": ("notify_on_finish", True),
             "settings_toast_duration_row": ("toast_duration", "short"),
             "settings_remember_last_tab_row": ("remember_last_tab", True),
+            "settings_check_updates_switch": ("check_updates", True),
         }
         for attr, (key, default) in simple.items():
             row = getattr(self, attr, None)

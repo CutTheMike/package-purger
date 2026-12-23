@@ -791,19 +791,22 @@ Decisions confirmed by the maintainer on 2026-12-21.
 
 ### Phase 3 - Update flow (WS-3)
 
-- [ ] Add `package_purger/update_check.py` (fetch, parse, compare, cache,
+- [x] Add `package_purger/update_check.py` (fetch, parse, compare, cache,
       asset selection, verification, update plan).
-- [ ] Add `--version` to CLI (AUD-6).
-- [ ] Add `update check` CLI subcommand with `--json` and `--force`.
-- [ ] Add settings keys `check_updates` and `update_dismissed_version`.
-- [ ] Add Settings -> About -> Updates group.
-- [ ] Add startup background check, banner, dismiss.
-- [ ] Add download/verify/install flow with progress and cancel.
-- [ ] Add AppImage self-replace with `.old` backup and restart.
-- [ ] Add native command mapping and `Copy command`.
-- [ ] Document network behavior in `docs/safety.md`.
-- [ ] Add update tests; no real network in tests.
-- [ ] Manual live API smoke with a newer release tag (mocked or real).
+- [x] Add `--version` to CLI (AUD-6).
+- [x] Add `update check` CLI subcommand with `--json` and `--force`.
+- [x] Add settings keys `check_updates` and `update_dismissed_version`.
+- [x] Add Settings -> About -> Updates group.
+- [x] Add startup background check, banner, dismiss.
+- [x] Add download/verify/install flow with progress and cancel.
+- [x] Add AppImage self-replace with `.old` backup and restart.
+- [x] Add native command mapping and `Copy command`.
+- [x] Document network behavior in `docs/safety.md`.
+- [x] Add update tests; no real network in tests.
+- [x] Manual live API smoke with a newer release tag (mocked or real).
+      Live API 2026-12-23: current 1.0.2 up to date (rc=0); current 1.0.1
+      reported 1.0.2 with `package-purger-gui-1.0.2-1-any.pkg.tar.zst`
+      (rc=0); repeated request ETag 304 handled; GUI Xvfb smoke passed.
 
 ### Phase 4 - Audit fixes (WS-4)
 

@@ -27,7 +27,8 @@ import os
 from pathlib import Path
 import sys
 
-from . import appimage, i18n, operations, os_detect, pacman, snapshots, trash, journal, paths
+from . import __version__
+from . import appimage, i18n, operations, os_detect, pacman, snapshots, trash, journal, paths, update_check
 from . import text as ui_text
 from .i18n import _
 from .log_setup import setup_logging, get_logger, log_action, install_excepthook, tail_log, clear_log, get_log_file
@@ -400,6 +401,87 @@ def cmd_logs(args) -> int:
     return 0
 
 
+def cmd_update(args) -> int:
+    """Check GitHub Releases for a newer version."""
+    from .config import gui_settings
+
+    action = getattr(args, "update_action", "check")
+    if action != "check":
+        return 1
+    settings = gui_settings()
+    if not bool(settings.get("check_updates", True)):
+        method_info = {"method": "Unknown", "detail": None}
+        try:
+            from .install_method import detect_install_method
+
+            method_info = detect_install_method()
+        except Exception:
+            pass
+        if getattr(args, "json", False):
+            print(
+                json.dumps(
+                    {
+                        "current": __version__,
+                        "latest": None,
+                        "available": False,
+                        "url": None,
+                        "asset": None,
+                        "method": method_info.get("method", "Unknown"),
+                        "error": "disabled",
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(_("Update checks are disabled in Settings."), file=sys.stderr)
+        return 1
+    result = update_check.check_for_update(force=bool(getattr(args, "force", False)))
+    if getattr(args, "json", False):
+        method_name = result.method.get("method", "Unknown") if isinstance(result.method, dict) else str(result.method)
+        print(
+            json.dumps(
+                {
+                    "current": result.current,
+                    "latest": result.latest or None,
+                    "available": bool(result.available),
+                    "url": result.url or None,
+                    "asset": result.asset.name if result.asset is not None else None,
+                    "method": method_name,
+                    "error": result.error,
+                },
+                indent=2,
+            )
+        )
+        return 0 if result.ok else 1
+    if not result.ok:
+        print(_("Could not check for updates: %(error)s") % {"error": result.error or "error"}, file=sys.stderr)
+        return 1
+    if not result.available:
+        print(_("Up to date (v%(version)s).") % {"version": result.current})
+        return 0
+    print(_("Update available: v%(version)s") % {"version": result.latest})
+    if result.url:
+        print(result.url)
+    os_info: object = None
+    try:
+        os_info = os_detect.detect_os()
+    except Exception:
+        os_info = {}
+    asset_name = result.asset.name if result.asset is not None else None
+    plan = update_check.update_plan(
+        result.method,
+        os_info,
+        result.asset,
+        file_path=asset_name,
+    )
+    hint = update_check.update_hint(plan)
+    if hint:
+        print(_("Install: %(hint)s") % {"hint": hint})
+    if plan.note:
+        print(plan.note)
+    return 0
+
+
 def cmd_snapshots(args) -> int:
     if args.snapshots_action == "list":
         snaps = snapshots.list_snapshots(manager=args.manager)
@@ -760,6 +842,12 @@ def _add_logging_options(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="package-purger", description=_("Remove packages and all leftovers"))
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"Package Purger {__version__}",
+        help=_("Show the version and exit"),
+    )
     _add_logging_options(parser)
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -873,6 +961,18 @@ def build_parser() -> argparse.ArgumentParser:
     _add_logging_options(p_logs)
     p_logs.set_defaults(func=cmd_logs)
 
+    p_update = sub.add_parser("update", help=_("Check for application updates"))
+    sp_update = p_update.add_subparsers(dest="update_action", required=True)
+    p_update_check = sp_update.add_parser(
+        "check",
+        help=_("Check GitHub Releases for a newer version"),
+        epilog=_("Exit codes: 0 = check succeeded; 1 = check failed or updates are disabled."),
+    )
+    p_update_check.add_argument("--json", action="store_true", help=_("Output as JSON"))
+    p_update_check.add_argument("--force", action="store_true", help=_("Ignore the throttle and check now"))
+    _add_logging_options(p_update_check)
+    p_update_check.set_defaults(func=cmd_update)
+
     p_snapshots = sub.add_parser("snapshots", help=_("List and create system snapshots"))
     sp_snap = p_snapshots.add_subparsers(dest="snapshots_action", required=True)
     p_snap_list = sp_snap.add_parser("list", help=_("List snapshots"))
@@ -965,6 +1065,7 @@ def main(argv=None) -> int:
         "snapshots",
         "trash",
         "recover",
+        "update",
     }:
         if not os_detect.is_supported():
             logger.error("unsupported operating system")

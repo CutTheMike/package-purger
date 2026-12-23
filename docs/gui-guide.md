@@ -100,8 +100,10 @@ Left sidebar with **Search settings**. Subtabs:
   restore, auto-empty trash, open trash/journal, clear journal.
 - **Remote Control** — local HTTP API for scripts; see below.
 - **Notifications**, **Diagnostics**, **System Info**.
-- **About** — app info, environment, **Danger zone → Uninstall Package
-  Purger…**.
+- **About** — app info, environment, **Updates** (automatic check switch,
+  **Check now**, status, download/verify/install actions), **Danger zone →
+  Uninstall Package Purger…**. Update checks contact `api.github.com`; see
+  [Safety](safety.md#network-access-update-checks).
 
 ## Remote Control (MTP)
 
