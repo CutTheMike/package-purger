@@ -222,11 +222,15 @@ class TestC11C12C13AppImage(unittest.TestCase):
     def test_freed_snapshot_counts_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            old = appimage.HOME
-            appimage.HOME = home
-            appimage.APPIMAGE_SEARCH_ROOTS.insert(0, home)
-            os.environ["HOME"] = str(home)
+            import package_purger.paths as patched_paths
+            original_invoking = patched_paths.invoking_home
+
+            def mock_invoking_home():
+                return home
+
+            patched_paths.invoking_home = mock_invoking_home
             try:
+                os.environ["HOME"] = str(home)
                 ai = home / "Foo.AppImage"
                 ai.write_bytes(b"#!x")
                 ai.chmod(0o755)
@@ -234,8 +238,7 @@ class TestC11C12C13AppImage(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertFalse(ai.exists())
             finally:
-                appimage.HOME = old
-                appimage.APPIMAGE_SEARCH_ROOTS.pop(0)
+                patched_paths.invoking_home = original_invoking
 
 
 class TestC16TrashQuarantine(unittest.TestCase):

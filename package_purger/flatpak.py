@@ -11,6 +11,11 @@ import subprocess
 
 from .privilege import child_env
 
+#: Bounded timeouts for flatpak subprocess calls (AUD-7).
+FLATPAK_QUERY_TIMEOUT = 10    # seconds – list/installed details
+FLATPAK_UNINSTALL_TIMEOUT = 120  # seconds – uninstall --unused
+FLATPAK_CACHE_TIMEOUT = 15     # seconds – cache refresh operations
+
 
 def available() -> bool:
     """Return True when the `flatpak` binary is on PATH."""
@@ -35,7 +40,7 @@ def installed_details(should_stop=None) -> list[dict]:
         if should_stop is not None and should_stop():
             return []
         try:
-            cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env())
+            cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env(), timeout=FLATPAK_QUERY_TIMEOUT)
         except FileNotFoundError:
             return []
         if cp.returncode != 0:
@@ -95,7 +100,7 @@ def unused_runtimes() -> list[str]:
     )
     for cmd in cmds:
         try:
-            cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env())
+            cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env(), timeout=FLATPAK_QUERY_TIMEOUT)
         except FileNotFoundError:
             return []
         if cp.returncode != 0:
@@ -120,9 +125,11 @@ def uninstall_unused(dry_run: bool = False) -> tuple[bool, str]:
     if dry_run:
         return True, "dry-run: " + " ".join(cmd)
     try:
-        cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=child_env())
+        cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=child_env(), timeout=FLATPAK_UNINSTALL_TIMEOUT)
     except FileNotFoundError as exc:
         return False, str(exc)
+    except subprocess.TimeoutExpired:
+        return False, "flatpak uninstall timed out"
     if cp.returncode != 0:
         return False, (cp.stderr or cp.stdout or "removal failed").strip()
     return True, "removed unused Flatpak runtimes"

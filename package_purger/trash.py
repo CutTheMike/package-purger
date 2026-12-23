@@ -63,7 +63,8 @@ def _data_home() -> Path:
             if not str(p).startswith("/root/") and p != Path("/root"):
                 return p
         return inv_home / ".local" / "share"
-    return Path(xdg or (Path.home() / ".local" / "share"))
+    xdg_path = Path(xdg) if xdg else paths.invoking_home() / ".local" / "share"
+    return xdg_path
 
 
 def user_trash_files() -> Path:

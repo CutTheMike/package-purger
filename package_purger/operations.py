@@ -46,11 +46,14 @@ def _flatpak_installed(app_id: str) -> bool:
         return _FLATPAK_CACHE[app_id]
     try:
         cp = subprocess.run(
-            ["flatpak", "info", "--show-ref", app_id], check=False, capture_output=True, text=True, env=child_env()
+            ["flatpak", "info", "--show-ref", app_id],
+            check=False, capture_output=True, text=True, env=child_env(), timeout=flatpak.FLATPAK_QUERY_TIMEOUT,
         )
         ref = (cp.stdout or "").strip().splitlines()[0].strip() if (cp.stdout or "").strip() else ""
         result = cp.returncode == 0 and ref.startswith("app/")
     except FileNotFoundError:
+        result = False
+    except subprocess.TimeoutExpired:
         result = False
     _FLATPAK_CACHE[app_id] = result
     return result
@@ -64,7 +67,10 @@ def _flatpak_remove(
         # `flatpak uninstall --delete-data` is package-owned and permanent;
         # preview it. The app-data dir is also surfaced by the leftover scan.
         return True, f"dry-run: {' '.join(cmd)}"
-    cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=child_env())
+    try:
+        cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=child_env(), timeout=flatpak.FLATPAK_UNINSTALL_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return False, "flatpak uninstall timed out"
     if cp.returncode != 0:
         return False, (cp.stderr or cp.stdout or "removal failed").strip()
     if not dry_run:
@@ -72,7 +78,7 @@ def _flatpak_remove(
             journal.record_package_removal(app_id, kind="flatpak", snapshot=snapshot, operation_id=operation_id)
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_flatpak_remove", _exc)
-    data_dir = Path.home() / ".var" / "app" / app_id
+    data_dir = paths.invoking_home() / ".var" / "app" / app_id
     if data_dir.exists():
         # `flatpak uninstall --delete-data` normally removes app data; if it
         # remains, apply the same trash/journal policy as leftovers. Package

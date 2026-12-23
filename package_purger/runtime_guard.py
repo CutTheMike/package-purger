@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import sys
 
+from .log_setup import get_logger
+
+_LOGGER = get_logger("runtime_guard")
+
 MIN_GTK = (4, 10)
 MIN_ADW = (1, 5)
 
@@ -136,15 +140,16 @@ def show_runtime_problem(message: str) -> None:
             def _close():
                 try:
                     dialog.destroy()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    get_logger(__name__).debug("failed to destroy runtime guard dialog: %s", exc)
                 return False
 
             GLib.timeout_add_seconds(60, _close)
             ctx = GLib.MainContext.default()
             while dialog.get_visible():
                 ctx.iteration(True)
-    except Exception:
+    except Exception as exc:
+        get_logger(__name__).debug("runtime guard failed: %s", exc)
         # Headless / broken display: stderr message above is the fallback.
         return
 

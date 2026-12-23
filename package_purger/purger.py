@@ -29,10 +29,14 @@ def delete_path(
     roots = roots if roots is not None else paths.all_roots(True)
     allowed = paths.is_within_allowed(p, roots)
     if not allowed:
+        # Only fall back to AppImage path check for paths that are actually
+        # AppImages; this prevents non-AppImage paths within the user home
+        # from being incorrectly allowed (AUD-1: search roots now include home).
         try:
             from . import appimage
 
-            allowed = appimage._allowed_appimage_path(p) and not appimage._protected(p)
+            is_ai = appimage.is_appimage_file(p)
+            allowed = is_ai and appimage._allowed_appimage_path(p) and not appimage._protected(p)
         except Exception:
             allowed = False
     if not allowed:

@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from . import paths
 from .config import gui_settings
 
 JOURNAL_FILENAME = "deletions.jsonl"
@@ -22,7 +23,7 @@ DEFAULT_RETENTION = 200
 
 
 def journal_path() -> Path:
-    base = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
+    base = os.environ.get("XDG_DATA_HOME") or (paths.invoking_home() / ".local" / "share")
     return Path(base) / "package-purger" / JOURNAL_FILENAME
 
 

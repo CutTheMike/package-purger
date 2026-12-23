@@ -184,13 +184,7 @@ class AppImageDetectionTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def _candidates(self):
-        with (
-            mock.patch("package_purger.appimage.HOME", self.home),
-            mock.patch(
-                "package_purger.appimage.APPIMAGE_SEARCH_ROOTS",
-                [self.home, self.bin],
-            ),
-        ):
+        with mock.patch.object(appimage, "search_roots", return_value=[self.home, self.bin]):
             return appimage.find_candidates("com.example.App")
 
     def test_find_candidates_includes_flatpak_app_data(self):

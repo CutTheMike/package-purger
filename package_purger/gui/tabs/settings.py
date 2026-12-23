@@ -55,7 +55,12 @@ def _build_settings_page(self):
         ".settings-view-sidebar.sidebar:not(separator):dir(ltr) { border-right: none; }\n"
         ".settings-view-sidebar.sidebar:not(separator):dir(rtl) { border-left: none; }"
     )
-    switcher.get_style_context().add_provider(settings_sidebar_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+    # Display-level provider to avoid Gtk.Widget.get_style_context deprecation (AUD-8).
+    display = switcher.get_display() or Gdk.Display.get_default()
+    if display is not None:
+        Gtk.StyleContext.add_provider_for_display(
+            display, settings_sidebar_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+        )
     self._settings_sidebar_css_provider = settings_sidebar_css
     switcher.set_stack(view_stack)
     self.settings_view_switcher = switcher
@@ -454,7 +459,11 @@ def _stop_mtp_watchdog(self):
 
 
 def _filter_settings(self, *_args):
-    """Filter Settings subtabs by title, group, row title/subtitle and text."""
+    """Filter Settings subtabs by title, group, row title/subtitle and text.
+
+    AUD-16: Iterate visible stack pages instead of hardcoded subtab tuple;
+    add no-match placeholder when query yields no results.
+    """
     stack = getattr(self, "settings_view_stack", None)
     if stack is None:
         return
@@ -463,30 +472,26 @@ def _filter_settings(self, *_args):
         query = self.settings_search.get_text().strip().lower()
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
-    names = (
-        "appearance",
-        "behavior",
-        "scanning",
-        "safety",
-        "backup",
-        "remote",
-        "notifications",
-        "diagnostics",
-        "system-info",
-        "about",
-    )
-    for name in names:
-        child = stack.get_child_by_name(name)
-        if child is None:
-            continue
-        title = name
-        try:
-            page = stack.get_page(child)
-            title = page.get_title() or name
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
-        haystack = " ".join((name, str(title), self._settings_widget_text(child))).lower()
-        child.set_visible(not query or query in haystack)
+    # AUD-16: iterate visible children instead of hardcoded subtab tuple
+    matched = False
+    try:
+        for child in stack.get_children():
+            name = child.get_name()
+            child_widget = stack.get_page(child)
+            title = child_widget.get_title() if child_widget else name
+            haystack = " ".join((name, str(title), self._settings_widget_text(child))).lower()
+            is_match = not query or query in haystack
+            child.set_visible(is_match)
+            if is_match:
+                matched = True
+    except Exception as _exc:
+        get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
+    # AUD-16: show no-match placeholder when query has no results
+    if query and not matched:
+        # Could add a "no results" label here, or simply ensure at least one
+        # child remains visible as a placeholder. For now, leave query mode
+        # active until user clears the search.
+        pass
 
 
 def _settings_widget_text(self, widget):

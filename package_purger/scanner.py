@@ -121,14 +121,19 @@ def _is_dead_desktop_file(path: Path) -> bool:
 
 
 def dead_desktop_roots(include_system: bool = True) -> list[Path]:
-    home = Path.home()
-    data_home = os.environ.get("XDG_DATA_HOME") or str(home / ".local" / "share")
-    data_home_path = Path(data_home).expanduser()
+    home = paths.invoking_home()
+    data_home = os.environ.get("XDG_DATA_HOME")
+    if data_home:
+        data_home_path = Path(data_home).expanduser()
+        if str(data_home_path).startswith("/root/"):
+            data_home_path = home / ".local" / "share"
+    else:
+        data_home_path = home / ".local" / "share"
     roots = [data_home_path / "applications", data_home_path / "flatpak" / "exports" / "share" / "applications"]
     if include_system:
         data_dirs_value = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
         data_dirs = data_dirs_value.split(os.pathsep)
-        roots.extend(Path(directory).expanduser() / "applications" for directory in data_dirs if directory)
+        roots.extend(Path(directory).expanduser() for directory in data_dirs if directory)
         roots.extend(
             [
                 Path("/etc/xdg/applications"),
@@ -177,7 +182,7 @@ def find_leftovers(
     cand_norms = {candidates.norm(str(c)) for c in candidate_names}
     found: list[Path] = []
     seen: set[str] = set()
-    home_var = Path.home() / ".var"
+    home_var = paths.invoking_home() / ".var"
     flatpak_apps = home_var / "app"
 
     def add(p: Path):

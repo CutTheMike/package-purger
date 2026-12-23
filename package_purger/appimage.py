@@ -12,18 +12,34 @@ from .log_setup import get_logger, log_error
 
 _LOGGER = get_logger("appimage")
 
-HOME = Path.home()
+from .i18n import _
 
-APPIMAGE_SEARCH_ROOTS = [
-    HOME,
-    HOME / "Applications",
-    HOME / "Downloads",
-    HOME / "AppImages",
-    Path("/opt"),
-    Path("/usr/local/bin"),
-    HOME / ".local/bin",
-]
+_SKIPPED_DIRS = {".venv", ".cache", "node_modules", ".gradle", "bower_components"}
 
+
+def search_roots() -> list[Path]:
+    """Return AppImage search roots resolved lazily from invoking home.
+
+    Uses ``paths.invoking_home()`` so that under ``sudo`` the roots point at
+    the real user's home directory instead of ``/root``.  XDG directories are
+    included if they exist and are not under /root.
+    """
+    home = paths.invoking_home()
+    roots: list[Path] = [home]
+    for sub in ("Applications", "Downloads", "AppImages", ".local/bin"):
+        p = home / sub
+        if p.exists() and p.is_dir() and not str(p).startswith("/root/"):
+            roots.append(p)
+    xdg = os.environ.get("XDG_DATA_HOME")
+    if xdg:
+        xp = Path(xdg).expanduser()
+        if xp.is_dir() and not str(xp).startswith("/root/"):
+            roots.append(xp)
+    else:
+        roots.append(home / ".local" / "share")
+    # Fixed system roots that are always valid.
+    roots += [Path("/opt"), Path("/usr/local/bin")]
+    return roots
 
 def _name_matches(query: str, stem: str, cname: str) -> bool:
     """Match AppImage names without arbitrary substring false positives."""
@@ -67,7 +83,7 @@ def find_appimages(name) -> list[Path]:
         out.add(p)
         return sorted(out)
 
-    for root in APPIMAGE_SEARCH_ROOTS:
+    for root in search_roots():
         if not root.exists() or not root.is_dir():
             continue
         try:
@@ -122,7 +138,7 @@ def find_candidates(name, deep: bool = False) -> list[Path]:
             if side.exists():
                 candidates.add(side)
 
-    home = HOME
+    home = paths.invoking_home()
     home_roots = [
         home / ".config",
         home / ".local",
@@ -210,7 +226,7 @@ def find_candidates(name, deep: bool = False) -> list[Path]:
 
 def scan_all_appimages(should_stop=None) -> list[Path]:
     out: set[Path] = set()
-    for root in APPIMAGE_SEARCH_ROOTS:
+    for root in search_roots():
         if should_stop is not None and should_stop():
             break
         if not root.exists() or not root.is_dir():
@@ -243,7 +259,8 @@ def _allowed_appimage_path(path) -> bool:
     except Exception:
         p = Path(path)
     # AppImages and their sidecars may live in the configured search roots.
-    roots = list(APPIMAGE_SEARCH_ROOTS) + paths.all_roots(True)
+    # Only check search roots; delete_path already validates with is_within_allowed.
+    roots = list(search_roots())
     for root in roots:
         try:
             rr = root.resolve(strict=False)
@@ -276,7 +293,7 @@ def _protected(path) -> bool:
         Path("/usr"),
         Path("/tmp"),
         Path("/boot"),
-        HOME,
+        paths.invoking_home(),
     }
     if p in protected:
         return True

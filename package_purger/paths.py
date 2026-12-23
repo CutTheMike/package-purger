@@ -362,7 +362,7 @@ def size_label(path: Path) -> str:
 def is_user_root(path: Path) -> bool:
     try:
         rp = Path(path).resolve()
-        home = Path.home().resolve()
+        home = invoking_home().resolve()
     except OSError:
         return False
     try:

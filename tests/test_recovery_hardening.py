@@ -353,16 +353,19 @@ class JournalLinkageTests(_HomeTmp):
         ai = self.home / "Foo.AppImage"
         ai.write_bytes(b"#!x")
         ai.chmod(0o755)
-        from package_purger import appimage
+        from package_purger import appimage, paths
 
-        old = appimage.HOME
-        appimage.HOME = self.home
-        appimage.APPIMAGE_SEARCH_ROOTS.insert(0, self.home)
+        import package_purger.paths as patched_paths2
+        original_invoking = patched_paths2.invoking_home
+
+        def mock_invoking_home():
+            return self.home
+
+        patched_paths2.invoking_home = mock_invoking_home
         try:
             appimage.purge("Foo", dry_run=False, yes=True, trash=False)
         finally:
-            appimage.HOME = old
-            appimage.APPIMAGE_SEARCH_ROOTS.pop(0)
+            patched_paths2.invoking_home = original_invoking
         entries = [e for e in journal.read_entries() if e.get("action") == "delete"]
         self.assertTrue(any(str(ai) in [p["path"] for p in e.get("paths", [])] for e in entries))
 

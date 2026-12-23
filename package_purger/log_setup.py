@@ -17,6 +17,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional, Union
 
+from . import paths
 APP_NAME = "package-purger"
 LOGGER_NAME = "package_purger"
 DEFAULT_LEVEL = "INFO"
@@ -36,7 +37,7 @@ def _xdg_data_home() -> Path:
     env = os.environ.get("XDG_DATA_HOME")
     if env:
         return Path(env).expanduser()
-    return Path.home() / ".local" / "share"
+    return paths.invoking_home() / ".local" / "share"
 
 
 def get_log_dir() -> Path:
