@@ -115,12 +115,14 @@ def test_refresh_caches_invokes_freedesktop_tools(tmp_path, monkeypatch):
         "update-desktop-database": "/usr/bin/update-desktop-database",
     }
     commands: list[list[str]] = []
+    calls: list[dict] = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        calls.append(kwargs)
+
     monkeypatch.setattr(icons.shutil, "which", tool_paths.get)
-    monkeypatch.setattr(
-        icons.subprocess,
-        "run",
-        lambda command, **kwargs: commands.append(command),
-    )
+    monkeypatch.setattr(icons.subprocess, "run", fake_run)
     icons_root = str(tmp_path / "icons" / "hicolor")
     apps_dir = str(tmp_path / "applications")
 
@@ -130,6 +132,28 @@ def test_refresh_caches_invokes_freedesktop_tools(tmp_path, monkeypatch):
         ["/usr/bin/gtk-update-icon-cache", "-f", "-t", icons_root],
         ["/usr/bin/update-desktop-database", "-q", apps_dir],
     ]
+    assert all(call["timeout"] == icons.CACHE_REFRESH_TIMEOUT for call in calls)
+
+
+def test_refresh_caches_times_out_without_hiding_failures(tmp_path, monkeypatch):
+    calls: list[dict] = []
+
+    def fake_run(command, **kwargs):
+        calls.append({"command": command, **kwargs})
+        raise icons.subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(icons.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(icons.subprocess, "run", fake_run)
+
+    icons._refresh_caches(str(tmp_path / "icons" / "hicolor"), str(tmp_path / "applications"))
+
+    assert [call["command"][0] for call in calls] == [
+        "/usr/bin/gtk-update-icon-cache",
+        "/usr/bin/update-desktop-database",
+        "/usr/bin/kbuildsycoca6",
+        "/usr/bin/kbuildsycoca5",
+    ]
+    assert all(call["timeout"] == icons.CACHE_REFRESH_TIMEOUT for call in calls)
 
 
 def test_gui_uses_canonical_icon():

@@ -12,9 +12,23 @@ from .log_setup import get_logger, log_error
 
 _LOGGER = get_logger("appimage")
 
-from .i18n import _
+_SKIPPED_DIRS = {".venv", ".cache", "node_modules", ".gradle", "bower_components", "__pycache__"}
 
-_SKIPPED_DIRS = {".venv", ".cache", "node_modules", ".gradle", "bower_components"}
+
+def _under_root(path: Path, root: Path) -> bool:
+    try:
+        path.resolve(strict=False).relative_to(root.resolve(strict=False))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _scan_dir(path: Path) -> bool:
+    """Return True when a second-level scan may descend into *path* (AUD-14)."""
+    if path.is_symlink() or not path.is_dir():
+        return False
+    name = path.name
+    return not name.startswith(".") and name not in _SKIPPED_DIRS
 
 
 def search_roots() -> list[Path]:
@@ -22,24 +36,30 @@ def search_roots() -> list[Path]:
 
     Uses ``paths.invoking_home()`` so that under ``sudo`` the roots point at
     the real user's home directory instead of ``/root``.  XDG directories are
-    included if they exist and are not under /root.
+    included; when running under ``sudo`` an inherited XDG path under ``/root``
+    is ignored in favor of the invoking user's data directory.
     """
     home = paths.invoking_home()
     roots: list[Path] = [home]
     for sub in ("Applications", "Downloads", "AppImages", ".local/bin"):
-        p = home / sub
-        if p.exists() and p.is_dir() and not str(p).startswith("/root/"):
-            roots.append(p)
-    xdg = os.environ.get("XDG_DATA_HOME")
-    if xdg:
-        xp = Path(xdg).expanduser()
-        if xp.is_dir() and not str(xp).startswith("/root/"):
-            roots.append(xp)
-    else:
-        roots.append(home / ".local" / "share")
+        roots.append(home / sub)
+    xdg = os.environ.get("XDG_DATA_HOME", "").strip()
+    data_home = Path(xdg).expanduser() if xdg else home / ".local" / "share"
+    if home != Path("/root") and _under_root(data_home, Path("/root")):
+        data_home = home / ".local" / "share"
+    roots.append(data_home)
     # Fixed system roots that are always valid.
     roots += [Path("/opt"), Path("/usr/local/bin")]
-    return roots
+    deduped: list[Path] = []
+    seen: set[str] = set()
+    for root in roots:
+        key = str(root)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(root)
+    return deduped
+
 
 def _name_matches(query: str, stem: str, cname: str) -> bool:
     """Match AppImage names without arbitrary substring false positives."""
@@ -97,7 +117,7 @@ def find_appimages(name) -> list[Path]:
                     if _name_matches(query, stem, cname):
                         out.add(child)
             for child in children:
-                if child.is_dir() and not child.is_symlink():
+                if _scan_dir(child):
                     try:
                         for grand in child.iterdir():
                             if grand.is_symlink():
@@ -201,7 +221,7 @@ def find_candidates(name, deep: bool = False) -> list[Path]:
                     continue
                 try:
                     for child in cur.iterdir():
-                        if not child.is_dir() or child.is_symlink():
+                        if not _scan_dir(child) or child.name in {"target", "dist"}:
                             continue
                         cname = child.name.lower()
                         if cname in variants or _home_fuzzy_allowed(set(tokens), cname):
@@ -239,7 +259,7 @@ def scan_all_appimages(should_stop=None) -> list[Path]:
                     continue
                 if child.is_file() and is_appimage_file(child):
                     out.add(child)
-                elif child.is_dir() and not child.is_symlink():
+                elif _scan_dir(child):
                     try:
                         for grand in child.iterdir():
                             if should_stop is not None and should_stop():

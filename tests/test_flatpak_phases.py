@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from package_purger import operations, scanner
+from package_purger import flatpak, operations, scanner
 
 try:
     from package_purger.gui import PackagePurgerWindow
@@ -30,7 +32,7 @@ class FlatpakScannerTests(unittest.TestCase):
             _touch(app)
             _touch(app / "data")
             roots = [home / ".var"]
-            with mock.patch("package_purger.scanner.Path.home", return_value=home):
+            with mock.patch("package_purger.paths.invoking_home", return_value=home):
                 found = scanner.find_leftovers({"org.example.app"}, roots, deep=False)
             self.assertIn(app, found)
             # never descend into live Flatpak data
@@ -42,7 +44,7 @@ class FlatpakScannerTests(unittest.TestCase):
             app = home / ".var" / "app" / "org.example.App"
             _touch(app / "config" / "nested")
             roots = [home / ".var"]
-            with mock.patch("package_purger.scanner.Path.home", return_value=home):
+            with mock.patch("package_purger.paths.invoking_home", return_value=home):
                 found = scanner.find_leftovers({"org.example.App"}, roots, deep=True, max_depth=5)
             self.assertIn(app, found)
             self.assertNotIn(app / "config", found)
@@ -56,7 +58,7 @@ class FlatpakRemoveTests(unittest.TestCase):
             app = home / ".var" / "app" / "org.example.App"
             _touch(app)
             with (
-                mock.patch("package_purger.operations.Path.home", return_value=home),
+                mock.patch("package_purger.paths.invoking_home", return_value=home),
                 mock.patch("package_purger.operations.subprocess.run") as run,
                 mock.patch("package_purger.operations.purger.delete_path", return_value=(True, "trashed")) as delete,
             ):
@@ -67,6 +69,55 @@ class FlatpakRemoveTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], ["flatpak", "uninstall", "-y", "--delete-data", "org.example.App"])
             self.assertTrue(delete.call_args.kwargs["trash"])
             self.assertEqual(delete.call_args.kwargs["owner_pkg"], "org.example.App")
+
+    def test_flatpak_remove_finds_invoking_home_data_under_sudo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "alice"
+            app = home / ".var" / "app" / "org.example.App"
+            _touch(app)
+            pwd_entry = mock.Mock(pw_dir=str(home))
+            with (
+                mock.patch("os.geteuid", return_value=0),
+                mock.patch("pwd.getpwuid", return_value=pwd_entry),
+                mock.patch.dict(os.environ, {"HOME": "/root", "SUDO_UID": "4242"}, clear=False),
+                mock.patch("package_purger.operations.subprocess.run") as run,
+                mock.patch("package_purger.operations.purger.delete_path", return_value=(True, "trashed")) as delete,
+            ):
+                run.return_value.returncode = 0
+                ok, msg = operations._flatpak_remove("org.example.App", False, trash=True)
+            self.assertTrue(ok, msg)
+            self.assertEqual(delete.call_args.args[0], app)
+            self.assertTrue(delete.call_args.kwargs["trash"])
+
+    def test_flatpak_remove_timeout_fails(self):
+        with mock.patch(
+            "package_purger.operations.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["flatpak"], 1),
+        ) as run:
+            ok, msg = operations._flatpak_remove("org.example.App", False, trash=True)
+        self.assertFalse(ok)
+        self.assertIn("timed out", msg)
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_UNINSTALL_TIMEOUT)
+
+    def test_flatpak_installed_timeout_returns_false(self):
+        operations.clear_flatpak_cache()
+        with mock.patch(
+            "package_purger.operations.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["flatpak"], 1),
+        ) as run:
+            result = operations._flatpak_installed("org.example.Timeout")
+        self.assertFalse(result)
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_QUERY_TIMEOUT)
+        operations.clear_flatpak_cache()
+
+    def test_flatpak_remove_missing_binary_fails(self):
+        with mock.patch(
+            "package_purger.operations.subprocess.run",
+            side_effect=FileNotFoundError("flatpak"),
+        ):
+            ok, msg = operations._flatpak_remove("org.example.App", False, trash=True)
+        self.assertFalse(ok)
+        self.assertIn("flatpak", msg)
 
     def test_flatpak_remove_dry_run_no_subprocess_no_mutation(self):
         with mock.patch("package_purger.operations.subprocess.run") as run:

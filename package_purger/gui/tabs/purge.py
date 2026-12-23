@@ -981,11 +981,16 @@ def _flatpak_installed(self, app_id):
         return cache[app_id]
     try:
         cp = subprocess.run(
-            ["flatpak", "info", "--show-ref", app_id], check=False, capture_output=True, text=True, env=child_env()
+            ["flatpak", "info", "--show-ref", app_id],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=child_env(),
+            timeout=flatpak.FLATPAK_QUERY_TIMEOUT,
         )
         ref = (cp.stdout or "").strip().splitlines()[0].strip() if (cp.stdout or "").strip() else ""
         result = cp.returncode == 0 and ref.startswith("app/")
-    except FileNotFoundError:
+    except (FileNotFoundError, subprocess.TimeoutExpired):
         result = False
     # only cache positive results; re-query live when not installed
     if result:
@@ -1260,6 +1265,7 @@ if TYPE_CHECKING:
     appimage: Any = None
     candidates: Any = None
     child_env: Any = None
+    flatpak: Any = None
     get_logger: Any = None
     operations: Any = None
     os: Any = None

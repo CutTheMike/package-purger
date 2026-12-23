@@ -123,17 +123,20 @@ def _is_dead_desktop_file(path: Path) -> bool:
 def dead_desktop_roots(include_system: bool = True) -> list[Path]:
     home = paths.invoking_home()
     data_home = os.environ.get("XDG_DATA_HOME")
-    if data_home:
-        data_home_path = Path(data_home).expanduser()
-        if str(data_home_path).startswith("/root/"):
-            data_home_path = home / ".local" / "share"
-    else:
-        data_home_path = home / ".local" / "share"
+    data_home_path = Path(data_home).expanduser() if data_home else home / ".local" / "share"
+    if home != Path("/root"):
+        try:
+            root_resolved = Path("/root").resolve(strict=False)
+            data_resolved = data_home_path.resolve(strict=False)
+            if data_resolved == root_resolved or root_resolved in data_resolved.parents:
+                data_home_path = home / ".local" / "share"
+        except OSError:
+            pass
     roots = [data_home_path / "applications", data_home_path / "flatpak" / "exports" / "share" / "applications"]
     if include_system:
         data_dirs_value = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
         data_dirs = data_dirs_value.split(os.pathsep)
-        roots.extend(Path(directory).expanduser() for directory in data_dirs if directory)
+        roots.extend(Path(directory).expanduser() / "applications" for directory in data_dirs if directory)
         roots.extend(
             [
                 Path("/etc/xdg/applications"),
@@ -338,10 +341,17 @@ def scan_removed_appimages(include_system: bool = True, should_stop=None) -> dic
     except Exception:
         installed_stems = set()
 
-    home = Path.home()
-    roots = list(appimage.APPIMAGE_SEARCH_ROOTS)
+    home = paths.invoking_home().resolve(strict=False)
+    roots = list(appimage.search_roots())
     if not include_system:
-        roots = [r for r in roots if str(r).startswith(str(home))]
+        local_roots = []
+        for root in roots:
+            try:
+                Path(root).resolve(strict=False).relative_to(home)
+            except (OSError, ValueError):
+                continue
+            local_roots.append(root)
+        roots = local_roots
 
     result: dict[str, list[Path]] = {}
     suffixes = (".home", ".config")

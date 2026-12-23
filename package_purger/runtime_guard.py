@@ -141,7 +141,7 @@ def show_runtime_problem(message: str) -> None:
                 try:
                     dialog.destroy()
                 except Exception as exc:
-                    get_logger(__name__).debug("failed to destroy runtime guard dialog: %s", exc)
+                    _LOGGER.debug("failed to destroy runtime guard dialog: %s", exc)
                 return False
 
             GLib.timeout_add_seconds(60, _close)
@@ -149,7 +149,7 @@ def show_runtime_problem(message: str) -> None:
             while dialog.get_visible():
                 ctx.iteration(True)
     except Exception as exc:
-        get_logger(__name__).debug("runtime guard failed: %s", exc)
+        _LOGGER.debug("runtime guard failed: %s", exc)
         # Headless / broken display: stderr message above is the fallback.
         return
 

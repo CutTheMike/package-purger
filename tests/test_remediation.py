@@ -682,7 +682,18 @@ class ConfirmDialogTests(unittest.TestCase):
 @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
 class ForceSystemWarningTests(unittest.TestCase):
     def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="pp-force-warning-")
+        self._old_config = os.environ.get("PACKAGE_PURGER_CONFIG")
+        os.environ["PACKAGE_PURGER_CONFIG"] = str(Path(self._tmp.name) / "config.json")
         self.window = PackagePurgerWindow()
+
+    def tearDown(self):
+        self.window.mtp.stop()
+        if self._old_config is None:
+            os.environ.pop("PACKAGE_PURGER_CONFIG", None)
+        else:
+            os.environ["PACKAGE_PURGER_CONFIG"] = self._old_config
+        self._tmp.cleanup()
 
     def _toggle(self, row):
         with mock.patch.object(self.window, "_force_warning") as warning:

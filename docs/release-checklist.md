@@ -6,10 +6,17 @@ Use this checklist for each release. It references the scripts in `scripts/`.
    `set-version.sh` stamps `pyproject.toml`, `package_purger/__init__.py`,
    `packaging/`, and AppStream metadata; it does not update release prose,
    `CHANGELOG.md`, README, or tags. Strip a leading `v`; versions must match
-   semver-like `X.Y.Z`. Update `CHANGELOG.md` and `docs/RELEASE-X.Y.Z.md`.
+   semver-like `X.Y.Z`. Update `CHANGELOG.md` and `docs/RELEASE-X.Y.Z.md`
+   before running it. For AppStream, the script takes the release date from
+   the matching `## [X.Y.Z] - YYYY-MM-DD` heading in `CHANGELOG.md` (or
+   `RELEASE_DATE=YYYY-MM-DD`), takes the short release description from
+   `RELEASE_DESCRIPTION`, and validates the XML; verify the top
+   `<release>` in `package_purger/data/com.packagepurger.Gui.metainfo.xml`
+   matches `CHANGELOG.md` and has a non-empty `<description>`.
 2. Run the full test suite: `python3 -m pytest`, then
    `python3 -m compileall package_purger`. With version X.Y.Z, verify
-   `RELEASE_TAG=vX.Y.Z python3 -m pytest tests/test_version_consistency.py`.
+   `RELEASE_TAG=vX.Y.Z python3 -m pytest tests/test_version_consistency.py`
+   and `python3 -m pytest tests/test_packaging_metadata.py`.
    The consistency test checks `RELEASE_TAG` first; v-prefixed
    `GITHUB_REF_NAME` is accepted when `RELEASE_TAG` is unset. The release-tag
    check checks tag vs `pyproject.toml`; companion checks verify `__version__`

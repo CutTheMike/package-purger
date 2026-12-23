@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
@@ -63,3 +67,81 @@ def test_native_linux_package_hooks_refresh_caches():
         text = hook.read_text(encoding="utf-8")
         assert "gtk-update-icon-cache" in text, hook
         assert "update-desktop-database" in text, hook
+
+
+def test_metainfo_xml_valid_and_top_release_matches_changelog():
+    metainfo = ROOT / "package_purger/data/com.packagepurger.Gui.metainfo.xml"
+    root = ElementTree.parse(metainfo).getroot()
+    assert root.tag == "component"
+    assert root.findtext("id") == "com.packagepurger.Gui"
+    releases = root.findall("./releases/release")
+    assert releases
+    top = releases[0]
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    match = re.search(r"(?m)^##\s+\[([^\]]+)\]\s+-\s+(\d{4}-\d{2}-\d{2})\s*$", changelog)
+    assert match is not None
+    version, date = match.groups()
+    assert top.get("version") == version
+    assert top.get("date") == date
+    description = top.find("description")
+    assert description is not None
+    text = "".join(description.itertext()).strip()
+    assert text
+
+
+def test_set_version_stamps_metainfo_date_description_and_validates_xml(tmp_path):
+    for rel in (
+        "scripts/set-version.sh",
+        "pyproject.toml",
+        "package_purger/__init__.py",
+        "package_purger/data/com.packagepurger.Gui.metainfo.xml",
+    ):
+        src = ROOT / rel
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    (tmp_path / "CHANGELOG.md").write_text(
+        "# Changelog\n\n## [9.9.9] - 2030-01-02\n\n- Test release.\n",
+        encoding="utf-8",
+    )
+    base_env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"RELEASE_DATE", "RELEASE_DESCRIPTION"}
+    }
+    env = dict(base_env, RELEASE_DESCRIPTION="Fix <tags> & cleanup.")
+    subprocess.run(
+        ["bash", str(tmp_path / "scripts/set-version.sh"), "9.9.9"],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    metainfo = tmp_path / "package_purger/data/com.packagepurger.Gui.metainfo.xml"
+    root = ElementTree.parse(metainfo).getroot()
+    releases = root.findall("./releases/release")
+    assert releases[0].get("version") == "9.9.9"
+    assert releases[0].get("date") == "2030-01-02"
+    assert "".join(releases[0].find("description").itertext()).strip() == "Fix <tags> & cleanup."
+    assert 'version = "9.9.9"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
+
+    env = dict(
+        base_env,
+        RELEASE_DATE="2030-03-04",
+        RELEASE_DESCRIPTION="Updated & safe.",
+    )
+    subprocess.run(
+        ["bash", str(tmp_path / "scripts/set-version.sh"), "9.9.9"],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    root = ElementTree.parse(metainfo).getroot()
+    releases = root.findall("./releases/release")
+    assert [release.get("version") for release in releases] == ["9.9.9", "1.0.2"]
+    assert releases[0].get("version") == "9.9.9"
+    assert releases[0].get("date") == "2030-03-04"
+    assert "".join(releases[0].find("description").itertext()).strip() == "Updated & safe."

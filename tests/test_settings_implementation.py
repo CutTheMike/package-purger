@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -14,6 +15,7 @@ try:
 
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
+    from gi.repository import Gtk
     from package_purger.gui import PackagePurgerWindow
 
     GUI_AVAILABLE = True
@@ -162,9 +164,14 @@ class SettingsImplementationTests(unittest.TestCase):
     def test_settings_sidebar_side_border_removed(self):
         switcher = self.window.settings_view_switcher
         switcher.realize()
-        # Check border is zero via CSS class instead of deprecated get_border().
-        # The sidebar sidebar CSS removes borders; verify the class is present.
         self.assertTrue(switcher.has_css_class("settings-view-sidebar"))
+        provider = self.window._settings_sidebar_css_provider
+        self.assertIsInstance(provider, Gtk.CssProvider)
+        css = provider.to_string()
+        self.assertIn("settings-view-sidebar", css)
+        self.assertIn("border-right-style: none", css)
+        self.assertIn("border-left-style: none", css)
+        self.assertIsNotNone(self.window._settings_sidebar_css_display)
 
     def test_settings_export_has_no_secrets(self):
         config.save_mtp_settings(8099, "user", "secret")
@@ -172,6 +179,60 @@ class SettingsImplementationTests(unittest.TestCase):
         encoded = json.dumps(payload)
         self.assertNotIn("secret", encoded)
         self.assertNotIn("password_hash", encoded)
+
+    def _settings_pages(self):
+        stack = self.window.settings_view_stack
+        pages = stack.get_pages()
+        return [pages.get_item(index) for index in range(pages.get_n_items())]
+
+    def test_settings_search_iterates_stack_pages_and_shows_no_match(self):
+        self.assertEqual(self.window.settings_no_match_label.get_label(), "No settings match")
+        self.assertFalse(self.window.settings_no_match_label.get_visible())
+        extra = Gtk.Label(label="Unique zebra configuration text")
+        self.window._add_settings_subtab(
+            self.window.settings_view_stack, extra, "extra-zebra", "Zebra Test Page"
+        )
+        self.assertIn("extra-zebra", [page.get_name() for page in self._settings_pages()])
+
+        self.window.settings_search.set_text("zebra")
+        self.window._filter_settings()
+        visible = [page.get_name() for page in self._settings_pages() if page.get_visible()]
+        self.assertEqual(visible, ["extra-zebra"])
+        self.assertFalse(self.window.settings_no_match_label.get_visible())
+
+        self.window.settings_search.set_text("no-such-setting-zzz")
+        self.window._filter_settings()
+        self.assertTrue(all(not page.get_visible() for page in self._settings_pages()))
+        self.assertTrue(self.window.settings_no_match_label.get_visible())
+
+        self.window.settings_search.set_text("")
+        self.window._filter_settings()
+        self.assertFalse(self.window.settings_no_match_label.get_visible())
+        self.assertTrue(all(page.get_visible() for page in self._settings_pages()))
+
+    def test_settings_rebuild_cleans_old_css_provider_without_deprecations(self):
+        old_provider = self.window._settings_sidebar_css_provider
+        old_display = self.window._settings_sidebar_css_display
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            with (
+                mock.patch.object(
+                    Gtk.StyleContext,
+                    "remove_provider_for_display",
+                    wraps=Gtk.StyleContext.remove_provider_for_display,
+                ) as remove,
+                mock.patch.object(self.window.stack, "add_titled_with_icon"),
+            ):
+                self.window._build_settings_page()
+            self.window._filter_settings()
+        remove.assert_any_call(old_display, old_provider)
+        self.assertIsNot(self.window._settings_sidebar_css_provider, old_provider)
+        deprecations = [
+            f"{warning.category.__name__}: {warning.message}"
+            for warning in caught
+            if issubclass(warning.category, DeprecationWarning)
+        ]
+        self.assertEqual(deprecations, [])
 
 
 if __name__ == "__main__":

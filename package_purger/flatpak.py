@@ -41,7 +41,7 @@ def installed_details(should_stop=None) -> list[dict]:
             return []
         try:
             cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env(), timeout=FLATPAK_QUERY_TIMEOUT)
-        except FileNotFoundError:
+        except (FileNotFoundError, subprocess.TimeoutExpired):
             return []
         if cp.returncode != 0:
             continue
@@ -101,7 +101,7 @@ def unused_runtimes() -> list[str]:
     for cmd in cmds:
         try:
             cp = subprocess.run(cmd, check=False, capture_output=True, text=True, env=child_env(), timeout=FLATPAK_QUERY_TIMEOUT)
-        except FileNotFoundError:
+        except (FileNotFoundError, subprocess.TimeoutExpired):
             return []
         if cp.returncode != 0:
             continue

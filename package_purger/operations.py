@@ -69,6 +69,8 @@ def _flatpak_remove(
         return True, f"dry-run: {' '.join(cmd)}"
     try:
         cp = subprocess.run(cmd, check=False, text=True, capture_output=True, env=child_env(), timeout=flatpak.FLATPAK_UNINSTALL_TIMEOUT)
+    except FileNotFoundError as exc:
+        return False, str(exc)
     except subprocess.TimeoutExpired:
         return False, "flatpak uninstall timed out"
     if cp.returncode != 0:

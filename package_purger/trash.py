@@ -53,18 +53,19 @@ def _active_home() -> Path:
 
 
 def _data_home() -> Path:
+    home = paths.invoking_home()
     xdg = os.environ.get("XDG_DATA_HOME")
-    inv_home = _invoking_home()
-    if inv_home is not None:
-        # Under sudo, HOME/XDG often point at /root; keep the invoking user's
-        # trash unless XDG_DATA_HOME is already a non-root user path.
-        if xdg:
-            p = Path(xdg)
-            if not str(p).startswith("/root/") and p != Path("/root"):
-                return p
-        return inv_home / ".local" / "share"
-    xdg_path = Path(xdg) if xdg else paths.invoking_home() / ".local" / "share"
-    return xdg_path
+    if xdg:
+        candidate = Path(xdg).expanduser()
+        try:
+            under_root = candidate.resolve(strict=False).is_relative_to(Path("/root").resolve(strict=False))
+        except OSError:
+            under_root = False
+        # Under sudo, inherited XDG variables may point at /root. Keep the
+        # invoking user's trash unless XDG_DATA_HOME is already a non-root path.
+        if not under_root or home.resolve(strict=False) == Path("/root").resolve(strict=False):
+            return candidate
+    return home / ".local" / "share"
 
 
 def user_trash_files() -> Path:

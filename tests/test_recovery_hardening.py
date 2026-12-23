@@ -355,17 +355,8 @@ class JournalLinkageTests(_HomeTmp):
         ai.chmod(0o755)
         from package_purger import appimage, paths
 
-        import package_purger.paths as patched_paths2
-        original_invoking = patched_paths2.invoking_home
-
-        def mock_invoking_home():
-            return self.home
-
-        patched_paths2.invoking_home = mock_invoking_home
-        try:
+        with mock.patch.object(paths, "invoking_home", return_value=self.home):
             appimage.purge("Foo", dry_run=False, yes=True, trash=False)
-        finally:
-            patched_paths2.invoking_home = original_invoking
         entries = [e for e in journal.read_entries() if e.get("action") == "delete"]
         self.assertTrue(any(str(ai) in [p["path"] for p in e.get("paths", [])] for e in entries))
 

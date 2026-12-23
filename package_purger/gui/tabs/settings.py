@@ -56,12 +56,20 @@ def _build_settings_page(self):
         ".settings-view-sidebar.sidebar:not(separator):dir(rtl) { border-left: none; }"
     )
     # Display-level provider to avoid Gtk.Widget.get_style_context deprecation (AUD-8).
+    old_provider = getattr(self, "_settings_sidebar_css_provider", None)
+    old_display = getattr(self, "_settings_sidebar_css_display", None)
+    if old_provider is not None and old_display is not None:
+        try:
+            Gtk.StyleContext.remove_provider_for_display(old_display, old_provider)
+        except Exception as _exc:
+            get_logger(__name__).debug("%s: %s", "_build_settings_page", _exc)
     display = switcher.get_display() or Gdk.Display.get_default()
     if display is not None:
         Gtk.StyleContext.add_provider_for_display(
             display, settings_sidebar_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
         )
     self._settings_sidebar_css_provider = settings_sidebar_css
+    self._settings_sidebar_css_display = display
     switcher.set_stack(view_stack)
     self.settings_view_switcher = switcher
     settings_search = Gtk.SearchEntry(placeholder_text=_("Search settings"))
@@ -83,8 +91,20 @@ def _build_settings_page(self):
     sidebar_panel.append(sidebar)
 
     # RIGHT: independent scrollable content
+    settings_content = Gtk.Overlay()
+    settings_content.set_child(view_stack)
+    no_match_label = Gtk.Label(label=_("No settings match"))
+    no_match_label.add_css_class("dim-label")
+    no_match_label.set_halign(Gtk.Align.CENTER)
+    no_match_label.set_valign(Gtk.Align.CENTER)
+    no_match_label.set_vexpand(True)
+    no_match_label.set_hexpand(True)
+    no_match_label.set_can_target(False)
+    no_match_label.set_visible(False)
+    settings_content.add_overlay(no_match_label)
+    self.settings_no_match_label = no_match_label
     scroll = Gtk.ScrolledWindow()
-    scroll.set_child(view_stack)
+    scroll.set_child(settings_content)
     scroll.set_vexpand(True)
     scroll.set_hexpand(True)
     scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -472,26 +492,24 @@ def _filter_settings(self, *_args):
         query = self.settings_search.get_text().strip().lower()
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
-    # AUD-16: iterate visible children instead of hardcoded subtab tuple
     matched = False
     try:
-        for child in stack.get_children():
-            name = child.get_name()
-            child_widget = stack.get_page(child)
-            title = child_widget.get_title() if child_widget else name
+        pages = stack.get_pages()
+        for index in range(pages.get_n_items()):
+            page = pages.get_item(index)
+            name = page.get_name() or ""
+            title = page.get_title() or name
+            child = page.get_child()
             haystack = " ".join((name, str(title), self._settings_widget_text(child))).lower()
             is_match = not query or query in haystack
-            child.set_visible(is_match)
+            page.set_visible(is_match)
             if is_match:
                 matched = True
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_filter_settings", _exc)
-    # AUD-16: show no-match placeholder when query has no results
-    if query and not matched:
-        # Could add a "no results" label here, or simply ensure at least one
-        # child remains visible as a placeholder. For now, leave query mode
-        # active until user clears the search.
-        pass
+    placeholder = getattr(self, "settings_no_match_label", None)
+    if placeholder is not None:
+        placeholder.set_visible(bool(query) and not matched)
 
 
 def _settings_widget_text(self, widget):

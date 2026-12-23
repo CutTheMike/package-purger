@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 from unittest import mock
 
@@ -38,6 +39,17 @@ class FlatpakInstalledDetailsTests(unittest.TestCase):
     def test_installed_details_missing_flatpak(self):
         with mock.patch("package_purger.flatpak.available", return_value=False):
             self.assertEqual(flatpak.installed_details(), [])
+
+    def test_installed_details_timeout_returns_empty(self):
+        with (
+            mock.patch("package_purger.flatpak.available", return_value=True),
+            mock.patch(
+                "package_purger.flatpak.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["flatpak"], flatpak.FLATPAK_QUERY_TIMEOUT),
+            ) as run,
+        ):
+            self.assertEqual(flatpak.installed_details(), [])
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_QUERY_TIMEOUT)
 
 
 @unittest.skipUnless(GTK_AVAILABLE, "GTK/Adw not available")

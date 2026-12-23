@@ -4,8 +4,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from package_purger import scanner
+from package_purger import appimage, paths, scanner
 
 
 class DeadDesktopTests(unittest.TestCase):
@@ -72,6 +73,59 @@ class DeadDesktopTests(unittest.TestCase):
         )
 
         self.assertEqual(scanner.scan_dead_desktop_files(roots=[self.root], should_stop=lambda: True), [])
+
+    def test_dead_desktop_roots_follow_invoking_home_and_xdg_dirs(self) -> None:
+        home = self.root / "home"
+        home.mkdir()
+        data_dirs = f"{self.root / 'one'}:/usr/local/share"
+        with (
+            mock.patch.object(paths, "invoking_home", return_value=home),
+            mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": "", "XDG_DATA_DIRS": data_dirs},
+                clear=False,
+            ),
+        ):
+            roots = scanner.dead_desktop_roots(include_system=True)
+        self.assertIn(home / ".local" / "share" / "applications", roots)
+        self.assertIn(home / ".local" / "share" / "flatpak" / "exports" / "share" / "applications", roots)
+        self.assertIn(self.root / "one" / "applications", roots)
+        self.assertIn(Path("/usr/local/share/applications"), roots)
+        self.assertIn(Path("/etc/xdg/applications"), roots)
+        self.assertNotIn(self.root / "one", roots)
+
+    def test_dead_desktop_roots_ignore_root_xdg_under_sudo(self) -> None:
+        home = self.root / "home"
+        home.mkdir()
+        with (
+            mock.patch.object(paths, "invoking_home", return_value=home),
+            mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": "/root/.local/share", "XDG_DATA_DIRS": "/usr/share"},
+                clear=False,
+            ),
+        ):
+            roots = scanner.dead_desktop_roots(include_system=False)
+        self.assertIn(home / ".local" / "share" / "applications", roots)
+        self.assertNotIn(Path("/root/.local/share/applications"), roots)
+
+    def test_scan_removed_appimages_uses_invoking_home(self) -> None:
+        home = self.root / "home"
+        downloads = home / "Downloads"
+        downloads.mkdir(parents=True)
+        sidecar = downloads / "Foo.AppImage.home"
+        sidecar.write_text("state")
+        with (
+            mock.patch.object(paths, "invoking_home", return_value=home),
+            mock.patch.object(appimage, "scan_all_appimages", return_value=[]),
+            mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": str(home / ".local" / "share")},
+                clear=False,
+            ),
+        ):
+            result = scanner.scan_removed_appimages(include_system=False)
+        self.assertIn(sidecar, result.get("Foo.AppImage", []))
 
 
 if __name__ == "__main__":

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import unittest
 from unittest import mock
+
+from package_purger import flatpak
 
 try:
     from package_purger.gui import PackagePurgerWindow
@@ -40,6 +43,14 @@ class FlatpakCacheTests(unittest.TestCase):
     def test_missing_flatpak_binary_is_not_installed(self):
         with mock.patch("package_purger.gui.subprocess.run", side_effect=FileNotFoundError):
             self.assertFalse(self.window._flatpak_installed("org.example.App"))
+
+    def test_flatpak_info_timeout_is_not_installed(self):
+        with mock.patch(
+            "package_purger.gui.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["flatpak"], 1),
+        ) as run:
+            self.assertFalse(self.window._flatpak_installed("org.example.App"))
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_QUERY_TIMEOUT)
 
     def test_negative_result_not_cached(self):
         with mock.patch("package_purger.gui.subprocess.run") as run:
@@ -106,6 +117,7 @@ class FlatpakEnvTests(unittest.TestCase):
         self.assertFalse(kwargs.get("check", False))
         self.assertTrue(kwargs.get("capture_output"))
         self.assertTrue(kwargs.get("text"))
+        self.assertEqual(kwargs.get("timeout"), flatpak.FLATPAK_QUERY_TIMEOUT)
 
 
 if __name__ == "__main__":

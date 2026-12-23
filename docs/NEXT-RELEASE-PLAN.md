@@ -810,29 +810,45 @@ Decisions confirmed by the maintainer on 2026-12-21.
 
 ### Phase 4 - Audit fixes (WS-4)
 
-- [ ] AUD-1 lazy AppImage roots.
-- [ ] AUD-2 `is_user_root` invoking home.
-- [ ] AUD-3 Flatpak data dir invoking home.
-- [ ] AUD-4 scanner roots invoking home.
-- [ ] AUD-5 journal/log/trash fallbacks invoking home.
-- [ ] AUD-7 subprocess timeouts.
-- [ ] AUD-8 remove GTK deprecation warnings.
-- [ ] AUD-9 log runtime guard exception.
-- [ ] AUD-13 metainfo release date and release notes.
-- [ ] AUD-14 AppImage scan performance.
-- [ ] AUD-16 settings search iterates pages; no-match placeholder.
-- [ ] AUD-17 `_legacy.py` rebind refactor (P2, may be deferred).
+- [x] AUD-1 lazy AppImage roots.
+- [x] AUD-2 `is_user_root` invoking home.
+- [x] AUD-3 Flatpak data dir invoking home.
+- [x] AUD-4 scanner roots invoking home.
+- [x] AUD-5 journal/log/trash fallbacks invoking home.
+- [x] AUD-7 subprocess timeouts.
+- [x] AUD-8 remove GTK deprecation warnings.
+- [x] AUD-9 log runtime guard exception.
+- [x] AUD-13 metainfo release date and release notes.
+- [x] AUD-14 AppImage scan performance.
+- [x] AUD-16 settings search iterates pages; no-match placeholder.
+- [ ] AUD-17 `_legacy.py` rebind refactor (P2, deferred; see rationale below).
+
+**AUD-17 deferred P2 rationale:** `_legacy.py` still binds extracted tab
+functions into legacy globals with `rebind()`. Removing `rebind` requires
+replacing the shared `PackagePurgerWindow` helper contract across every tab
+and `_legacy.py` at once, which is a broad GUI refactor rather than an audit
+correctness fix; mypy already checks the extracted tab modules, and the full
+GUI test suite passes. Keep as a tracked follow-up after 1.0.3; it does not
+block the release. Carry this limitation into `docs/RELEASE-1.0.3.md`.
 
 ### Phase 5 - Full validation (WS-5)
 
-- [ ] Host pytest green with new tests.
-- [ ] ruff, pyflakes, mypy, compileall clean.
-- [ ] Zero deprecation warnings in pytest output.
-- [ ] Locale compile and POT freshness checks pass.
-- [ ] i18n string lint passes.
+- [x] Host pytest green with new tests.
+      `./scripts/test-all.sh --fast`: 863 passed, 1 skipped, 26 subtests
+      passed (RELEASE_TAG unset skip).
+- [x] ruff, pyflakes, mypy, compileall clean.
+- [x] Zero deprecation warnings in pytest output.
+      Settings/i18n tests also pass under
+      `PYTHONWARNINGS=error::DeprecationWarning`.
+- [x] Locale compile and POT freshness checks pass.
+- [x] i18n string lint passes.
 - [ ] Container matrix rows pass (Arch, Debian, Ubuntu 24.04, Fedora,
       openSUSE, Alpine, Rocky 10, Pop proxy) and AppImage rows pass.
-- [ ] GUI Xvfb smoke passes.
+- [x] GUI Xvfb smoke passes.
+      `env PACKAGE_PURGER_CONFIG=/tmp/opencode/pp-smoke-config.json
+      XDG_CACHE_HOME=/tmp/opencode/pp-smoke-cache
+      PACKAGE_PURGER_NO_NETWORK=1 PYTHON=.venv/bin/python
+      ./scripts/gui-smoke-xvfb.sh 8` -> `GUI smoke OK (rc=124)` (timeout kill, script exit 0).
 - [ ] Artifact audit confirms `.mo` files and update asset names.
 
 ### Phase 6 - Release (WS-6)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 from unittest import mock
 
@@ -22,6 +23,24 @@ class FlatpakUnusedTests(unittest.TestCase):
     def test_unused_runtimes_missing_flatpak(self):
         with mock.patch("package_purger.flatpak.subprocess.run", side_effect=FileNotFoundError):
             self.assertEqual(flatpak.unused_runtimes(), [])
+
+    def test_unused_runtimes_timeout_returns_empty(self):
+        with mock.patch(
+            "package_purger.flatpak.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["flatpak"], flatpak.FLATPAK_QUERY_TIMEOUT),
+        ) as run:
+            self.assertEqual(flatpak.unused_runtimes(), [])
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_QUERY_TIMEOUT)
+
+    def test_uninstall_unused_timeout_fails(self):
+        with mock.patch(
+            "package_purger.flatpak.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["flatpak"], flatpak.FLATPAK_UNINSTALL_TIMEOUT),
+        ) as run:
+            ok, msg = flatpak.uninstall_unused(dry_run=False)
+        self.assertFalse(ok)
+        self.assertIn("timed out", msg)
+        self.assertEqual(run.call_args.kwargs["timeout"], flatpak.FLATPAK_UNINSTALL_TIMEOUT)
 
     def test_uninstall_unused_dry_run(self):
         with mock.patch("package_purger.flatpak.subprocess.run") as run:

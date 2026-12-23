@@ -220,25 +220,24 @@ class TestC11C12C13AppImage(unittest.TestCase):
             self.assertFalse(appimage._safe_remove(Path("/tmp/x"), dry=False))
 
     def test_freed_snapshot_counts_removed(self):
+        from package_purger import paths
+
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            import package_purger.paths as patched_paths
-            original_invoking = patched_paths.invoking_home
-
-            def mock_invoking_home():
-                return home
-
-            patched_paths.invoking_home = mock_invoking_home
-            try:
-                os.environ["HOME"] = str(home)
+            with (
+                mock.patch.dict(
+                    os.environ,
+                    {"HOME": str(home), "XDG_DATA_HOME": str(home / ".local" / "share")},
+                    clear=False,
+                ),
+                mock.patch.object(paths, "invoking_home", return_value=home),
+            ):
                 ai = home / "Foo.AppImage"
                 ai.write_bytes(b"#!x")
                 ai.chmod(0o755)
                 rc = appimage.purge("Foo", dry_run=False, yes=True, trash=False)
                 self.assertEqual(rc, 0)
                 self.assertFalse(ai.exists())
-            finally:
-                patched_paths.invoking_home = original_invoking
 
 
 class TestC16TrashQuarantine(unittest.TestCase):
@@ -271,30 +270,36 @@ class TestC16TrashQuarantine(unittest.TestCase):
 class TestC17SnapshotJournal(unittest.TestCase):
     def test_record_delete_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
-            os.environ["XDG_DATA_HOME"] = tmp
-            journal.append_entry  # noqa
-            with mock.patch.object(journal, "journal_path", return_value=Path(tmp) / "j.jsonl"):
-                journal.record_delete(
-                    [{"path": "/x", "kind": "file", "size": 1}],
-                    dry_run=False,
-                    trash=False,
-                    packages=["foo"],
-                    snapshot={"manager": "snapper", "id": "7", "timestamp": "t"},
-                )
-                entries = journal.read_entries(limit=1)
-            snap = entries[0]["snapshot"]
-            self.assertEqual(snap["manager"], "snapper")
-            self.assertEqual(snap["id"], "7")
+            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp}, clear=False):
+                journal.append_entry  # noqa
+                with mock.patch.object(journal, "journal_path", return_value=Path(tmp) / "j.jsonl"):
+                    journal.record_delete(
+                        [{"path": "/x", "kind": "file", "size": 1}],
+                        dry_run=False,
+                        trash=False,
+                        packages=["foo"],
+                        snapshot={"manager": "snapper", "id": "7", "timestamp": "t"},
+                    )
+                    entries = journal.read_entries(limit=1)
+                snap = entries[0]["snapshot"]
+                self.assertEqual(snap["manager"], "snapper")
+                self.assertEqual(snap["id"], "7")
 
     def test_purger_forwards_snapshot(self):
+        from package_purger import paths
+
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            os.environ["HOME"] = str(home)
-            os.environ["XDG_DATA_HOME"] = str(home / ".local" / "share")
             tgt = home / ".config" / "foo"
             tgt.parent.mkdir(parents=True)
             tgt.write_text("x")
             with (
+                mock.patch.dict(
+                    os.environ,
+                    {"HOME": str(home), "XDG_DATA_HOME": str(home / ".local" / "share")},
+                    clear=False,
+                ),
+                mock.patch.object(paths, "invoking_home", return_value=home),
                 mock.patch.object(purger.pacman, "other_owner", return_value=None),
                 mock.patch.object(journal, "journal_path", return_value=home / "j.jsonl"),
             ):

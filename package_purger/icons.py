@@ -263,19 +263,32 @@ def _desktop_text(exec_cmd: str) -> str:
     )
 
 
+CACHE_REFRESH_TIMEOUT = 15  # seconds (AUD-7)
+
+
 def _refresh_caches(icons_root: str, apps_dir: str) -> None:
     try:
         exe = shutil.which("gtk-update-icon-cache")
         if exe:
             subprocess.run(
-                [exe, "-f", "-t", icons_root], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                [exe, "-f", "-t", icons_root],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=CACHE_REFRESH_TIMEOUT,
             )
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
     try:
         exe = shutil.which("update-desktop-database")
         if exe:
-            subprocess.run([exe, "-q", apps_dir], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(
+                [exe, "-q", apps_dir],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=CACHE_REFRESH_TIMEOUT,
+            )
     except Exception as _exc:
         get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)
     # KDE service cache
@@ -283,7 +296,13 @@ def _refresh_caches(icons_root: str, apps_dir: str) -> None:
         try:
             exe = shutil.which(k)
             if exe:
-                subprocess.run([exe], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(
+                    [exe],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=CACHE_REFRESH_TIMEOUT,
+                )
                 break
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_refresh_caches", _exc)

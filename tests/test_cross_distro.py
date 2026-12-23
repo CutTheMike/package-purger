@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import sys
 import unittest
@@ -280,6 +281,43 @@ class PrivilegeAndTrashTests(unittest.TestCase):
             self.assertTrue(paths.is_protected(real_home))
             self.assertTrue(paths.is_within_allowed(real_home / ".config" / "x", paths.all_roots(True)))
 
+    def test_is_user_root_follows_invoking_home_under_sudo(self):
+        import pwd
+
+        real_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        with (
+            mock.patch.object(paths.os, "geteuid", return_value=0),
+            mock.patch.dict(os.environ, {"SUDO_UID": str(os.getuid()), "HOME": "/root"}),
+        ):
+            self.assertTrue(paths.is_user_root(real_home / ".config" / "example"))
+            self.assertFalse(paths.is_user_root(Path("/tmp/outside-example")))
+
+    def test_xdg_unset_path_fallbacks_use_invoking_home_under_sudo(self):
+        import tempfile
+
+        from package_purger import journal, log_setup, trash
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "alice"
+            home.mkdir()
+            pwd_entry = mock.Mock(pw_dir=str(home))
+            with (
+                mock.patch("os.geteuid", return_value=0),
+                mock.patch("pwd.getpwuid", return_value=pwd_entry),
+                mock.patch.dict(os.environ, {"HOME": "/root", "SUDO_UID": "4242"}, clear=False),
+            ):
+                os.environ.pop("XDG_DATA_HOME", None)
+                os.environ.pop("PACKAGE_PURGER_LOG_DIR", None)
+                os.environ.pop("SUDO_USER", None)
+                self.assertEqual(paths.invoking_home(), home)
+                self.assertEqual(journal.journal_path(), home / ".local/share/package-purger/deletions.jsonl")
+                self.assertEqual(log_setup.get_log_dir(), home / ".local/share/package-purger/logs")
+                self.assertEqual(trash.user_trash_files(), home / ".local/share/Trash/files")
+                os.environ["XDG_DATA_HOME"] = str(home / ".xdg")
+                self.assertEqual(journal.journal_path(), home / ".xdg/package-purger/deletions.jsonl")
+                self.assertEqual(log_setup.get_log_dir(), home / ".xdg/package-purger/logs")
+                self.assertEqual(trash.user_trash_files(), home / ".xdg/Trash/files")
+
     def test_package_manager_caches_are_protected(self):
         for p in (
             "/var/cache/pacman/pkg/foo-1.0-1-x86_64.pkg.tar.zst",
@@ -324,7 +362,7 @@ class PrivilegeAndTrashTests(unittest.TestCase):
 
         with (
             mock.patch.dict(os.environ, {"HOME": "/root"}, clear=False),
-            mock.patch.object(trash, "_invoking_home", return_value=Path("/home/alice")),
+            mock.patch.object(paths, "invoking_home", return_value=Path("/home/alice")),
         ):
             os.environ.pop("XDG_DATA_HOME", None)
             self.assertEqual(trash.user_trash_files(), Path("/home/alice/.local/share/Trash/files"))
@@ -378,6 +416,52 @@ class RuntimeGuardTests(unittest.TestCase):
                 runtime_guard.ensure_runtime()
         self.assertEqual(cm.exception.code, 1)
         show.assert_called_once_with("old runtime")
+
+    def test_show_runtime_problem_logs_exception(self):
+        from package_purger import runtime_guard
+
+        with (
+            mock.patch("builtins.__import__", side_effect=RuntimeError("no gi")),
+            mock.patch.object(runtime_guard._LOGGER, "debug") as debug,
+            mock.patch("sys.stderr", new=io.StringIO()),
+        ):
+            runtime_guard.show_runtime_problem("headless runtime")
+        debug.assert_called_once()
+
+    def test_show_runtime_problem_logs_destroy_failure(self):
+        import types
+
+        from package_purger import runtime_guard
+
+        callbacks = []
+        dialog = mock.Mock()
+        dialog.get_visible.return_value = False
+        dialog.destroy.side_effect = RuntimeError("destroy failed")
+        gtk = types.ModuleType("gi.repository.Gtk")
+        gtk.init = lambda: None
+        gtk.MessageType = types.SimpleNamespace(ERROR=1)
+        gtk.ButtonsType = types.SimpleNamespace(CLOSE=1)
+        gtk.MessageDialog = mock.Mock(return_value=dialog)
+        glib = types.ModuleType("gi.repository.GLib")
+        glib.timeout_add_seconds = lambda _seconds, callback: callbacks.append(callback) or 1
+        glib.MainContext = types.SimpleNamespace(
+            default=lambda: types.SimpleNamespace(iteration=lambda _blocking: False)
+        )
+        repository = types.ModuleType("gi.repository")
+        repository.Gtk = gtk
+        repository.GLib = glib
+        fake_gi = types.ModuleType("gi")
+        fake_gi.require_version = lambda *_args: None
+        with (
+            mock.patch.dict(sys.modules, {"gi": fake_gi, "gi.repository": repository}),
+            mock.patch.object(runtime_guard._LOGGER, "debug") as debug,
+            mock.patch("sys.stderr", new=io.StringIO()),
+        ):
+            runtime_guard.show_runtime_problem("unsupported")
+            self.assertEqual(len(callbacks), 1)
+            self.assertIs(callbacks[0](), False)
+        debug.assert_called_once()
+        self.assertIn("failed to destroy runtime guard dialog", debug.call_args.args[0])
 
 
 class DerivativeFixturesTests(unittest.TestCase):
