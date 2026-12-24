@@ -229,9 +229,9 @@ def reset_icon_caches() -> None:
     except Exception:
         pass
     try:
-        from .gui import _legacy, icons
+        from .gui import constants, icons
 
-        for mod in (_legacy, icons):
+        for mod in (constants, icons):
             cache = getattr(mod, "_ICON_RESOLVE_CACHE", None)
             if cache is not None:
                 cache.clear()

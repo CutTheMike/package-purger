@@ -157,7 +157,8 @@ def test_refresh_caches_times_out_without_hiding_failures(tmp_path, monkeypatch)
 
 
 def test_gui_uses_canonical_icon():
-    gui = (ROOT / "package_purger" / "gui" / "_legacy.py").read_text()
+    gui_dir = ROOT / "package_purger" / "gui"
+    gui = "\n".join(path.read_text() for path in sorted(gui_dir.rglob("*.py")))
     assert "set_default_icon_name(app_icons.ICON_NAME)" in gui
     assert "set_icon_name(app_icons.ICON_NAME)" in gui
     assert "application_id=app_icons.APP_ID" in gui

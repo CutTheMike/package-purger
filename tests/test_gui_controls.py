@@ -183,8 +183,8 @@ class UnsupportedOSTests(unittest.TestCase):
         with (
             mock.patch("package_purger.gui.os_detect.is_supported", return_value=False),
             mock.patch("package_purger.gui.Adw.Application") as app_cls,
-            mock.patch("package_purger.gui.setup_logging"),
-            mock.patch("package_purger.gui.install_excepthook"),
+            mock.patch("package_purger.gui.app.setup_logging"),
+            mock.patch("package_purger.gui.app.install_excepthook"),
         ):
             rc = gui.main([])
         self.assertEqual(rc, 1)

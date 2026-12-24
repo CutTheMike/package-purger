@@ -362,7 +362,8 @@ class PurgeDeleteRoutingTests(unittest.TestCase):
         )
 
     def test_gui_has_no_direct_destructive_calls(self):
-        source = Path(gui.__file__).read_text()
+        gui_dir = Path(gui.__file__).resolve().parent
+        source = "\n".join(path.read_text() for path in sorted(gui_dir.rglob("*.py")))
         self.assertNotIn("pacman.remove_package(", source)
         self.assertNotIn("purger.delete_many(", source)
         self.assertNotIn("purger.delete_path(", source)

@@ -25,15 +25,20 @@ def test_gui_is_package_with_required_modules():
         "__init__.py",
         "__main__.py",
         "app.py",
+        "constants.py",
+        "gtk.py",
         "helpers.py",
         "icons.py",
         "themes.py",
+        "window.py",
         "tabs/purge.py",
         "tabs/installed.py",
         "tabs/appimages.py",
         "tabs/leftovers.py",
         "tabs/recovery.py",
         "tabs/settings.py",
+        "tabs/uninstall.py",
+        "tabs/updates.py",
         "widgets/__init__.py",
         "widgets/buttons.py",
         "widgets/output.py",
@@ -41,6 +46,8 @@ def test_gui_is_package_with_required_modules():
     ]
     assert GUI_DIR.is_dir()
     assert not (ROOT / "package_purger" / "gui.py").exists()
+    assert not (GUI_DIR / "_legacy.py").exists()
+    assert not (GUI_DIR / "_compat.py").exists()
     for relative in required:
         assert (GUI_DIR / relative).is_file(), relative
 

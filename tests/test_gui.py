@@ -298,7 +298,7 @@ class TestGui(unittest.TestCase):
         with (
             mock.patch("package_purger.gui.snapshots.create_snapshot", return_value=False),
             mock.patch("package_purger.gui.operations.remove_packages") as rp,
-            mock.patch("package_purger.gui.privileged"),
+            mock.patch("package_purger.gui.tabs.purge.privileged"),
         ):
             self.window._start_purge_delete(
                 ["firefox"],

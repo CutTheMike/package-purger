@@ -205,7 +205,7 @@ Section 5.
 | AUD-14 | P2 | AppImage scan walks `$HOME` and every second-level directory and opens every executable file to read 16 bytes. Big homes (`node_modules`, `.venv`, `.cache`) make the AppImages tab and scans slow. | `package_purger/appimage.py:211-237`, `appimage.py:38-57` | Skip hidden directories except known ones, skip heavy cache/build directories, or limit second-level scan to known AppImage folders. Keep explicit paths working. | Timing/scan test with a synthetic deep tree; hidden cache dirs are not scanned. |
 | AUD-15 | P1 (WS-2) | Settings row action buttons are oversized: row-suffix buttons are about 48 px tall and dominate rows; `Reset group` is a full row with a large button repeated for every group; the `Config path` row has two large buttons side by side. | Screenshots `/tmp/opencode/shot/settings-appearance.png` and `settings-diagnostics.png`; code `gui/tabs/settings.py:805-996`, `settings.py:1520-1526` | WS-2 redesign. | Screenshot review at CP2 plus widget tests. |
 | AUD-16 | P2 | `_filter_settings` hardcodes a tuple of 10 subtab names. Adding or renaming a subtab silently breaks search filtering. Search with no matches leaves the content area blank with no message. | `package_purger/gui/tabs/settings.py:462-473`, `settings.py:452-486` | Iterate visible stack pages instead of the hardcoded tuple. Show a `No settings match` placeholder when no page matches. | Tests: new subtab is searchable; no-match query shows placeholder. |
-| AUD-17 | P2 | `_legacy.py` is 1,953 lines and the extracted tabs are bound back into its globals with `rebind()` (`types.FunctionType` with legacy globals). This makes module state duplicated, hides code from mypy, and keeps import-time coupling. | `package_purger/gui/_legacy.py:1-1953`, `package_purger/gui/_compat.py:11-29`, imports at `_legacy.py:44-506` | Follow-up refactor: move shared window helpers into explicit mixins or modules with passed dependencies; remove `rebind`. Split per tab. Not a 1.0.3 blocker; track as P2. | Existing GUI tests; mypy over extracted modules. |
+| AUD-17 | P2 | `_legacy.py` is 1,953 lines and the extracted tabs are bound back into its globals with `rebind()` (`types.FunctionType` with legacy globals). This makes module state duplicated, hides code from mypy, and keeps import-time coupling. | `package_purger/gui/_legacy.py:1-1953`, `package_purger/gui/_compat.py:11-29`, imports at `_legacy.py:44-506` | **Resolved in 1.0.3:** remove `_legacy.py` and `_compat.py`; move constants to `gui/constants.py`, GTK imports to `gui/gtk.py`, shared helpers to `gui/helpers.py`, and window state to `gui/window.py`; convert tabs/themes/icons/widgets to explicit mixins with real imports. | Existing GUI tests; mypy over all package modules; ruff/pyflakes clean; source-structure test. |
 
 ## 8. Workstreams
 
@@ -613,8 +613,8 @@ Order:
 6. AUD-14 (AppImage scan performance).
 7. AUD-15 as WS-2.
 8. AUD-16 (settings search) and AUD-9 (logging).
-9. AUD-17 (`_legacy.py` rebind) is a tracked follow-up; do not block 1.0.3
-   on it unless the WS-1/WS-2 edits make it worse.
+9. AUD-17 (`_legacy.py` rebind) is completed before 1.0.3; full test and
+   container gates must pass on the explicit module/mixin structure.
 
 ### WS-5: Regression tests and gates (P0)
 
@@ -724,7 +724,7 @@ scripts/ready-to-ship.sh 1.0.3
 | R10 | Native package update conflicts with package manager | Never overwrite files; show exact package-manager command; P2 in-app install only through confirmation |
 | R11 | XDG/home fixes change existing path behavior | Simulated `SUDO_UID` tests; keep XDG first and fall back to invoking home |
 | R12 | Container matrix rows lack gettext tooling | `msgfmt`/`xgettext` only needed on the build host; runtime uses compiled `.mo`; script tests skip when gettext tools are absent; verify `.mo` presence in artifacts |
-| R13 | `_legacy.py` refactor expands scope | Keep AUD-17 as tracked P2 follow-up; do not block 1.0.3 |
+| R13 | `_legacy.py` refactor expands scope | Complete AUD-17 before 1.0.3; gate with pytest, ruff, pyflakes, mypy, compileall, GUI smoke, artifact audit, and container matrix |
 | R14 | arm64 still untested | Same as v1.0.2: `SKIPPED` with reason; no claim |
 
 ## 12. Out of scope and removed items
@@ -822,15 +822,17 @@ Decisions confirmed by the maintainer on 2026-12-21.
 - [x] AUD-13 metainfo release date and release notes.
 - [x] AUD-14 AppImage scan performance.
 - [x] AUD-16 settings search iterates pages; no-match placeholder.
-- [ ] AUD-17 `_legacy.py` rebind refactor (P2, deferred; see rationale below).
+- [x] AUD-17 `_legacy.py` rebind refactor (completed before 1.0.3; see note below).
 
-**AUD-17 deferred P2 rationale:** `_legacy.py` still binds extracted tab
-functions into legacy globals with `rebind()`. Removing `rebind` requires
-replacing the shared `PackagePurgerWindow` helper contract across every tab
-and `_legacy.py` at once, which is a broad GUI refactor rather than an audit
-correctness fix; mypy already checks the extracted tab modules, and the full
-GUI test suite passes. Keep as a tracked follow-up after 1.0.3; it does not
-block the release. Carry this limitation into `docs/RELEASE-1.0.3.md`.
+**AUD-17 completion note:** `package_purger/gui/_legacy.py` and
+`package_purger/gui/_compat.py` are removed. Shared constants live in
+`gui/constants.py`, pinned GTK imports in `gui/gtk.py`, reusable helpers in
+`gui/helpers.py`, and shared window state/methods in `gui/window.py`.
+Per-tab, theme, icon, menu, and output logic lives in explicit mixin modules
+with real imports. `PackagePurgerApp`, `main`, and the unsupported-runtime
+window live in `gui/app.py`; `gui/__init__.py` is a static compatibility
+facade with no `rebind` loop or attribute sync. The full host and container
+validation gates run against this structure.
 
 ### Phase 5 - Full validation (WS-5)
 

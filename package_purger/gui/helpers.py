@@ -1,10 +1,13 @@
 """Small shared GUI helpers."""
-
 from __future__ import annotations
 
+import re
+import subprocess
+from pathlib import Path
 
-from typing import TYPE_CHECKING, Any
-
+from ..log_setup import get_logger
+from .constants import _SIZE_RE, _SIZE_TO_MIB, _SIZE_UNITS
+from .gtk import Gdk, Gio, Gtk
 
 def _mib_label(size: str) -> str:
     """Return a compact MiB label for sizes emitted by `paths.format_size`."""
@@ -92,16 +95,3 @@ def _open_first_existing(candidates) -> bool:
         return True
     except (OSError, ValueError, IndexError):
         return False
-
-
-if TYPE_CHECKING:
-    Gdk: Any = None
-    Gio: Any = None
-    Gtk: Any = None
-    Path: Any = None
-    _SIZE_RE: Any = None
-    _SIZE_TO_MIB: Any = None
-    _SIZE_UNITS: Any = None
-    get_logger: Any = None
-    re: Any = None
-    subprocess: Any = None

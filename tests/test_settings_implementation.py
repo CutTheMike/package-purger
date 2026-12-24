@@ -151,7 +151,7 @@ class SettingsImplementationTests(unittest.TestCase):
 
     def test_apply_logging_uses_persisted_level(self):
         config.save_gui_settings({"log_level": "debug"})
-        with mock.patch("package_purger.gui.setup_logging") as setup:
+        with mock.patch("package_purger.gui.tabs.settings.setup_logging") as setup:
             self.window._apply_logging()
         setup.assert_called_once_with(level="debug", force=True)
 

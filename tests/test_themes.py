@@ -330,7 +330,7 @@ class ThemeTests(unittest.TestCase):
         with (
             mock.patch("package_purger.gui.Adw.StyleManager.get_default") as gm,
             mock.patch.object(self.window, "_theme_search_paths", return_value=[self.root]),
-            mock.patch("package_purger.gui.subprocess") as subp,
+            mock.patch("package_purger.gui.themes.subprocess", create=True) as subp,
             mock.patch("package_purger.gui.Gtk.StyleContext.add_provider_for_display"),
             mock.patch("package_purger.gui.Gtk.StyleContext.remove_provider_for_display"),
             mock.patch("os.environ", {}),

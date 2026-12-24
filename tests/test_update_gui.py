@@ -22,7 +22,8 @@ try:
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
     from package_purger import config, update_check
-    from package_purger.gui import PackagePurgerWindow, _legacy
+    from package_purger.gui import PackagePurgerWindow
+    from package_purger.gui.tabs import updates as updates_tab
 
     GUI_AVAILABLE = True
 except (Exception, SystemExit) as _exc:
@@ -154,16 +155,16 @@ class UpdateGuiTests(unittest.TestCase):
 
     def _immediate_threading(self):
         return mock.patch.object(
-            _legacy,
+            updates_tab,
             "threading",
             types.SimpleNamespace(Thread=ImmediateThread, Event=threading.Event),
         )
 
     def _eager_glib(self):
-        return mock.patch.object(_legacy.GLib, "idle_add", side_effect=lambda fn, *a, **k: fn(*a, **k))
+        return mock.patch.object(updates_tab.GLib, "idle_add", side_effect=lambda fn, *a, **k: fn(*a, **k))
 
     def _arch_os(self):
-        return mock.patch.object(_legacy.os_detect, "detect_os", return_value={"id": "arch"})
+        return mock.patch.object(updates_tab.os_detect, "detect_os", return_value={"id": "arch"})
 
     def test_about_updates_group_rows_and_defaults(self):
         titles = _row_titles(self.window)
@@ -301,7 +302,7 @@ class UpdateGuiTests(unittest.TestCase):
                 pass
 
         fake_adw = types.SimpleNamespace(AlertDialog=FakeDialog, ResponseAppearance=types.SimpleNamespace(SUGGESTED=1))
-        with mock.patch.object(_legacy, "Adw", fake_adw), mock.patch.object(_legacy.os_detect, "detect_os", return_value={"id": "arch"}):
+        with mock.patch.object(updates_tab, "Adw", fake_adw), mock.patch.object(updates_tab.os_detect, "detect_os", return_value={"id": "arch"}):
             self.assertTrue(self.window._on_download_update_clicked())
         self.assertEqual(len(shown), 1)
         self.assertIn("Version: 1.0.3", shown[0].body)
@@ -448,7 +449,7 @@ class UpdateGuiTests(unittest.TestCase):
     def test_restart_after_update_runs_target_and_closes(self):
         target = Path(self.tmp.name) / "PackagePurger.AppImage"
         self.window._update_restart_target = target
-        with mock.patch.object(_legacy.subprocess, "Popen") as popen, mock.patch.object(
+        with mock.patch.object(updates_tab.subprocess, "Popen") as popen, mock.patch.object(
             self.window, "close", create=True
         ) as close, mock.patch.object(self.window, "get_application", return_value=None):
             self.assertTrue(self.window._on_restart_after_update_clicked())
