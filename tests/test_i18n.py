@@ -443,6 +443,8 @@ class ScriptGateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_compile_locales_script_passes(self):
+        if not any((Path(p) / "msgfmt").exists() for p in os.environ.get("PATH", "").split(":") if p):
+            self.skipTest("msgfmt not installed")
         result = subprocess.run(
             ["bash", str(ROOT / "scripts" / "compile-locales.sh")],
             capture_output=True,

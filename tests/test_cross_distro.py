@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -290,7 +291,17 @@ class PrivilegeAndTrashTests(unittest.TestCase):
             mock.patch.dict(os.environ, {"SUDO_UID": str(os.getuid()), "HOME": "/root"}),
         ):
             self.assertTrue(paths.is_user_root(real_home / ".config" / "example"))
-            self.assertFalse(paths.is_user_root(Path("/tmp/outside-example")))
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            home.mkdir()
+            entry = mock.Mock(pw_dir=str(home))
+            with (
+                mock.patch.object(paths.os, "geteuid", return_value=0),
+                mock.patch("pwd.getpwuid", return_value=entry),
+                mock.patch.dict(os.environ, {"SUDO_UID": "4242", "HOME": "/root"}),
+            ):
+                self.assertTrue(paths.is_user_root(home / ".config" / "example"))
+                self.assertFalse(paths.is_user_root(Path("/tmp/outside-example")))
 
     def test_xdg_unset_path_fallbacks_use_invoking_home_under_sudo(self):
         import tempfile

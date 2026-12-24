@@ -37,6 +37,12 @@ except (Exception, SystemExit) as _exc:
 def _is_internal_control(widget):
     if type(widget).__name__ == "AdwGizmo":
         return True
+    if (
+        isinstance(widget, Gtk.Button)
+        and widget.has_css_class("suggested-action")
+        and widget.has_css_class("circular")
+    ):
+        return True
     spin_row = getattr(Adw, "SpinRow", None)
     if spin_row is not None and isinstance(widget, spin_row):
         return True
@@ -89,7 +95,11 @@ def _find_row(window, title):
 
 
 def _buttons_in(widget):
-    return [item for item in _walk(widget) if isinstance(item, Gtk.Button)]
+    return [
+        item
+        for item in _walk(widget)
+        if isinstance(item, Gtk.Button) and not _is_internal_control(item)
+    ]
 
 
 def _action_row_buttons(window):

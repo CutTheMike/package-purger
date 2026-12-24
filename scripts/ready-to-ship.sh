@@ -389,15 +389,12 @@ run_checks() {
         cd "$tree"
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
         bash -n scripts/ready-to-ship.sh
-        # locale catalogs: POT freshness + compile (no-op when no .po exists)
+        # locale catalogs: POT freshness + compile; 1.0.3 ships the English
+        # source catalog (po/en.po), compiled into the package locale tree.
         bash scripts/update-pot.sh --check
         bash scripts/compile-locales.sh
-        if find po -maxdepth 1 -name '*.po' -print -quit 2>/dev/null | grep -q .; then
-            if ! find package_purger/locale -name '*.mo' -print -quit 2>/dev/null | grep -q .; then
-                die "po/*.po catalogs exist but no compiled package_purger/locale/**/*.mo was found"
-            fi
-        else
-            log "locale catalogs: English source only (no po/*.po; D15)"
+        if ! find package_purger/locale -name '*.mo' -print -quit 2>/dev/null | grep -q .; then
+            die "no compiled package_purger/locale/**/*.mo was found"
         fi
         # tests once: pytest (captures output; no uncaptured `unittest` noise). NOT re-run full suite.
         if [ -n "$XV" ]; then $XV "$PY" -m pytest -q; else "$PY" -m pytest -q; fi
@@ -532,15 +529,13 @@ audit_minimal() { # artifact [binary]
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
     hits="$(printf '%s\n' "$listing" | grep -E "$JUNK_RE" || true)"
     if [ -n "$hits" ]; then err "audit FAILED junk in $base:"; printf '%s\n' "$hits" | head >&2; return 1; fi
-    # Translation catalogs audit: required when po/*.po exists. 1.0.3 ships
-    # English source only (D15), so no po/*.po means no .mo is expected.
-    if find "$ROOT/po" -maxdepth 1 -name '*.po' -print -quit 2>/dev/null | grep -q .; then
-        if ! printf '%s\n' "$listing" | grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo'; then
-            err "audit FAILED no compiled locale catalog (.mo) in $base (po/*.po present)"; return 1
-        fi
+    # Translation catalogs audit: every format must contain the compiled
+    # gettext catalog, including the English source catalog shipped in 1.0.3.
+    if ! grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo' <<<"$listing"; then
+        err "audit FAILED no compiled locale catalog (.mo) in $base"; return 1
     fi
     if [ "$binary" = "1" ]; then
-        local t; t="$(printf '%s\n' "$listing" | grep -E '(^|/)tests(/|$)' || true)"
+        local t; t="$(grep -E '(^|/)tests(/|$)' <<<"$listing" || true)"
         if [ -n "$t" ]; then err "audit FAILED tests/ inside binary payload $base:"; printf '%s\n' "$t" | head >&2; return 1; fi
     fi
 }
@@ -1196,6 +1191,12 @@ EOF
     fi
     do_native_signing
     do_checksums_and_sign
+
+    # --- release artifact audit: locale catalogs + update-flow asset names ---
+    if [ -z "$ONLY" ]; then
+        "$PY" "$ROOT/scripts/audit_artifacts.py" "$OUT" --version "$VERSION" \
+            || die "release artifact audit failed"
+    fi
 
     # --- honest summary ---
     summary

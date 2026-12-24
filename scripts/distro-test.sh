@@ -130,7 +130,7 @@ case "$KIND" in
         PY="$(command -v python3 || command -v python3.13)"
         ;;
     alpine)
-        apk add --no-cache python3 py3-pytest py3-gobject3 gtk4.0 libadwaita xvfb util-linux >/dev/null
+        apk add --no-cache python3 py3-pytest py3-gobject3 gtk4.0 libadwaita xvfb util-linux bash >/dev/null
         ;;
     appimage)
         IDS=" $(. /etc/os-release 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}") "

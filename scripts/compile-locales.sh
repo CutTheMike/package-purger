@@ -2,7 +2,7 @@
 # compile-locales.sh — compile po/<lang>.po into the bundled package locale tree.
 #
 # Output: package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo
-# 1.0.3 ships English source only, so no .po files means nothing to compile.
+# 1.0.3 ships English source only (po/en.po); no .po files means nothing to compile.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

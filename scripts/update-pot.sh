@@ -51,9 +51,11 @@ if [ "$CHECK" = 1 ]; then
         echo "update-pot.sh: missing $POT (run scripts/update-pot.sh)" >&2
         exit 1
     fi
-    if ! diff -u "$POT" "$TMP" >/dev/null; then
+    if [ "$(cat "$POT")" != "$(cat "$TMP")" ]; then
         echo "update-pot.sh: po/package-purger.pot is stale (run scripts/update-pot.sh)" >&2
-        diff -u "$POT" "$TMP" | head -60 >&2 || true
+        if command -v diff >/dev/null 2>&1; then
+            diff -u "$POT" "$TMP" | head -60 >&2 || true
+        fi
         exit 1
     fi
     echo "update-pot.sh: po/package-purger.pot is up to date"

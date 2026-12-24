@@ -134,7 +134,7 @@ All decisions accepted on 2026-12-21.
 | D12 | Update check runs at most once per 24 h unless the user clicks `Check for updates`. Failures are silent in the background. | Accepted |
 | D13 | Import-time home directory resolution is removed in favor of lazy `paths.invoking_home()` and XDG-aware helpers. | Accepted |
 | D14 | Version target is `1.0.3` (patch). Maintainer decision even though the release adds user-visible features. | Accepted (user choice) |
-| D15 | 1.0.3 ships the gettext pipeline, `Auto (System)` detection, and the English source only. No translated catalog ships in 1.0.3; reviewed catalogs can be added later without code changes. | Accepted (user choice) |
+| D15 | 1.0.3 ships the gettext pipeline, `Auto (System)` detection, and the English identity catalog (`po/en.po` compiled to `package_purger/locale/en/LC_MESSAGES/package-purger.mo`). No translated catalog ships in 1.0.3; reviewed catalogs can be added later without code changes. | Accepted (user choice) |
 | D16 | A language change applies after restart. The UI saves the setting and shows a persistent notice with a `Restart now` action. Live rebuild of all tabs is P2. | Accepted (user choice) |
 
 ### Open questions
@@ -142,7 +142,7 @@ All decisions accepted on 2026-12-21.
 | ID | Question | Recommendation | Resolution |
 | --- | --- | --- | --- |
 | Q1 | Ship as `1.1.0` or `1.0.3`? | `1.1.0`: new language setting and update feature are minor features. | Resolved: `1.0.3` (user choice). |
-| Q2 | Which languages ship in 1.0.3? | Ship the pipeline, `Auto`, and English source. Add only catalogs that receive review (maintainer or community). Candidate set for later: `de`, `es`, `fr`, `pt_BR`, `ru`, `zh_CN`. Do not ship unreviewed machine translations as complete languages. | Resolved: pipeline + English only in 1.0.3. |
+| Q2 | Which languages ship in 1.0.3? | Ship the pipeline, `Auto`, and English source. Add only catalogs that receive review (maintainer or community). Candidate set for later: `de`, `es`, `fr`, `pt_BR`, `ru`, `zh_CN`. Do not ship unreviewed machine translations as complete languages. | Resolved: pipeline + English identity catalog only in 1.0.3. |
 | Q3 | Does a language change apply live or after restart? | Restart with a `Restart now` action. Live rebuild of all tabs is P2 because tab state, worker threads, and MTP callbacks live on the window. | Resolved: restart with `Restart now`. |
 | Q4 | Is the automatic update check on by default? | On, once per 24 h, with a `Check for updates automatically` switch and a documented privacy note. No request carries user data beyond the standard HTTP request. | Resolved: on, once per 24 h. |
 | Q5 | Should native package updates run in-app? | Command + `Copy command` + `Open folder`. In-app install through `privilege.privileged()` is P2. AppImage self-replace is P1. | Resolved: command-first. |
@@ -714,7 +714,7 @@ scripts/ready-to-ship.sh 1.0.3
 | --- | --- | --- |
 | R1 | Wrapping 1,500+ strings breaks markup, word order, or counts | Named placeholders, `ngettext`, keep markup out of strings, string lint test, fake-catalog tests |
 | R2 | Language switch needs restart and confuses users | Persistent notice with `Restart now`; live rebuild evaluated as P2 |
-| R3 | Unreviewed machine translations ship as complete | 1.0.3 ships English source only (D15); future catalogs ship only after review; English fallback for missing strings |
+| R3 | Unreviewed machine translations ship as complete | 1.0.3 ships the English identity catalog only (D15); future catalogs ship only after review; English fallback for missing strings |
 | R4 | Settings redesign hides actions or breaks accessibility | Tooltips plus accessible labels; CP2 screenshot review; widget tests |
 | R5 | Update check leaks data or surprises users | Off switch, documented request, no token, 24 h throttle, no telemetry |
 | R6 | GitHub API rate limit or outage | ETag cache, 24 h throttle, 1 h failure cache, silent background failure, manual release link |
@@ -723,7 +723,7 @@ scripts/ready-to-ship.sh 1.0.3
 | R9 | AppImage self-replace breaks a running app | Download to same dir, atomic `os.replace`, `.old` backup, restart prompt, non-writable fallback |
 | R10 | Native package update conflicts with package manager | Never overwrite files; show exact package-manager command; P2 in-app install only through confirmation |
 | R11 | XDG/home fixes change existing path behavior | Simulated `SUDO_UID` tests; keep XDG first and fall back to invoking home |
-| R12 | Container matrix rows lack gettext tooling | `msgfmt`/`xgettext` only needed on the build host; runtime uses compiled `.mo`; verify `.mo` presence in artifacts |
+| R12 | Container matrix rows lack gettext tooling | `msgfmt`/`xgettext` only needed on the build host; runtime uses compiled `.mo`; script tests skip when gettext tools are absent; verify `.mo` presence in artifacts |
 | R13 | `_legacy.py` refactor expands scope | Keep AUD-17 as tracked P2 follow-up; do not block 1.0.3 |
 | R14 | arm64 still untested | Same as v1.0.2: `SKIPPED` with reason; no claim |
 
@@ -769,7 +769,8 @@ Decisions confirmed by the maintainer on 2026-12-21.
 - [x] Wrap CLI help and errors; call `i18n.init()` before parser build.
 - [x] Add `scripts/update-pot.sh` and `scripts/compile-locales.sh`.
 - [x] Add `po/package-purger.pot` (English source). No translated catalog
-      ships in 1.0.3 (D15).
+      ships in 1.0.3 (D15); the English identity catalog `po/en.po` compiles
+      to `package_purger/locale/en/LC_MESSAGES/package-purger.mo`.
 - [x] Add locale files to `pyproject.toml`, `MANIFEST.in`, and build scripts.
 - [x] Add i18n tests and string lint.
 - [x] Manual run with `LANG=de_DE.UTF-8` using a temporary test catalog;
@@ -834,22 +835,42 @@ block the release. Carry this limitation into `docs/RELEASE-1.0.3.md`.
 ### Phase 5 - Full validation (WS-5)
 
 - [x] Host pytest green with new tests.
-      `./scripts/test-all.sh --fast`: 863 passed, 1 skipped, 26 subtests
-      passed (RELEASE_TAG unset skip).
+      `./scripts/test-all.sh --fast`: 867 passed, 1 skipped, 26 subtests
+      passed (RELEASE_TAG unset skip); `8 checks recorded, 0 failed`.
 - [x] ruff, pyflakes, mypy, compileall clean.
 - [x] Zero deprecation warnings in pytest output.
       Settings/i18n tests also pass under
       `PYTHONWARNINGS=error::DeprecationWarning`.
 - [x] Locale compile and POT freshness checks pass.
 - [x] i18n string lint passes.
-- [ ] Container matrix rows pass (Arch, Debian, Ubuntu 24.04, Fedora,
+- [x] Container matrix rows pass (Arch, Debian, Ubuntu 24.04, Fedora,
       openSUSE, Alpine, Rocky 10, Pop proxy) and AppImage rows pass.
+      `GNUPGHOME=/tmp/opencode/gnupg-test bash scripts/distro-test.sh
+      --run-dir dist/test-runs/phase5-distro-final3 --jobs 3 --artifacts
+      --artifact-dir /tmp/opencode/pp-artifacts-audit` -> 13/13 PASS:
+      native Arch, Debian stable, Ubuntu 24.04, Fedora latest, openSUSE
+      Tumbleweed, Alpine latest, Rocky 10, Pop 24.04; AppImage Debian 12,
+      Ubuntu 22.04, openSUSE Leap 15.6, Rocky 9, Pop 22.04. Native rows
+      passed source suite, dummy purge, signed artifact install, CLI smoke,
+      and Xvfb GUI smoke; Rocky 10 skipped GUI tests/smoke because image has
+      no Xvfb (non-GUI source subset passed). All AppImage rows passed GUI
+      smoke. Test build used version 1.0.2 signed with temporary test key in
+      `/tmp/opencode/gnupg-test`; Phase 6 repeats with 1.0.3 and the release
+      key.
 - [x] GUI Xvfb smoke passes.
       `env PACKAGE_PURGER_CONFIG=/tmp/opencode/pp-smoke-config.json
       XDG_CACHE_HOME=/tmp/opencode/pp-smoke-cache
       PACKAGE_PURGER_NO_NETWORK=1 PYTHON=.venv/bin/python
       ./scripts/gui-smoke-xvfb.sh 8` -> `GUI smoke OK (rc=124)` (timeout kill, script exit 0).
-- [ ] Artifact audit confirms `.mo` files and update asset names.
+- [x] Artifact audit confirms `.mo` files and update asset names.
+      `GNUPGHOME=/tmp/opencode/gnupg-test ./scripts/ready-to-ship.sh 1.0.2
+      --output /tmp/opencode/pp-artifacts-audit --yes` -> exit 0;
+      `scripts/audit_artifacts.py /tmp/opencode/pp-artifacts-audit
+      --version 1.0.2` -> `9 checks, 0 failed`; compiled `.mo` present in
+      AppImage, deb, Fedora RPM, SUSE RPM, Arch pkg, Alpine APK, source zip;
+      `select_asset` mapping passes; `SHA256SUMS` covers all 7 artifacts;
+      `sha256sum -c` and test-key `gpg --verify` pass. Test build only; Phase
+      6 rebuilds signed 1.0.3.
 
 ### Phase 6 - Release (WS-6)
 
