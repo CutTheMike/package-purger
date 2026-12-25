@@ -27,6 +27,9 @@ command-line tool.
 - **Recovery**: restore anything Package Purger deleted, or roll back a snapshot.
 - **Safe by default**: dry-run, confirmation, trash, snapshots, protected paths.
 - **Themes**: built-in light + dark schemes and custom CSS themes.
+- **Localization**: gettext UI with **Auto (System)** language detection.
+- **Updates**: optional GitHub Releases check with checksum-verified downloads
+  for AppImage self-update and native install guidance.
 
 ## Installation
 
@@ -69,7 +72,7 @@ An AppImage version is also available to download. No installation needed;
 make it executable:
 
 ```bash
-chmod +x package-purger-gui-1.0.0-*.AppImage
+chmod +x package-purger-gui-1.0.3-*.AppImage
 ```
 
 ### pipx / venv / source checkout
@@ -81,12 +84,12 @@ Install from the source `.zip` artifact:
 
 ```bash
 # pipx (system site-packages so it can see system python3-gobject/gtk4/libadwaita)
-pipx install --system-site-packages ./package-purger-gui-1.0.0-source.zip
+pipx install --system-site-packages ./package-purger-gui-1.0.3-source.zip
 package-purger-gui
 
 # venv
 python3 -m venv --system-site-packages venv
-venv/bin/pip install ./package-purger-gui-1.0.0-source.zip
+venv/bin/pip install ./package-purger-gui-1.0.3-source.zip
 venv/bin/package-purger-gui
 ```
 
@@ -135,7 +138,7 @@ See [docs/safety.md](docs/safety.md).
 - **Formats**: Flatpak apps, AppImages.
 - System package changes need `sudo` / root; the GUI asks when needed.
 
-### Release 1.0.2 support matrix
+### Release 1.0.3 support matrix
 
 Native packages require Python >= 3.10, PyGObject, GTK >= 4.10,
 libadwaita >= 1.5, and gobject-introspection. The AppImage bundles its runtime.
@@ -155,7 +158,7 @@ libadwaita >= 1.5, and gobject-introspection. The AppImage bundles its runtime.
 | Rocky Linux 9 | - | yes | RHEL 9 stand-in; AppImage PASS |
 
 - **Architectures**: all native artifacts are `noarch` pure-Python; no arm64
-  rebuild is needed. arm64 runtime testing is **not claimed** for 1.0.2 — the
+  rebuild is needed. arm64 runtime testing is **not claimed** for 1.0.3 — the
   final gate recorded `SKIPPED` because no aarch64 host or qemu binfmt exists.
 - **Real-VM skips**: SELinux-enforcing Rocky/RHEL and COSMIC/Wayland Pop!_OS
   smoke tests need real VMs; containers provide the documented proxy rows.

@@ -109,6 +109,9 @@ def test_set_version_stamps_metainfo_date_description_and_validates_xml(tmp_path
         for key, value in os.environ.items()
         if key not in {"RELEASE_DATE", "RELEASE_DESCRIPTION"}
     }
+    original_versions = [release.get("version") for release in ElementTree.parse(
+        tmp_path / "package_purger/data/com.packagepurger.Gui.metainfo.xml"
+    ).getroot().findall("./releases/release")]
     env = dict(base_env, RELEASE_DESCRIPTION="Fix <tags> & cleanup.")
     subprocess.run(
         ["bash", str(tmp_path / "scripts/set-version.sh"), "9.9.9"],
@@ -141,7 +144,7 @@ def test_set_version_stamps_metainfo_date_description_and_validates_xml(tmp_path
     )
     root = ElementTree.parse(metainfo).getroot()
     releases = root.findall("./releases/release")
-    assert [release.get("version") for release in releases] == ["9.9.9", "1.0.2"]
+    assert [release.get("version") for release in releases] == ["9.9.9", *original_versions]
     assert releases[0].get("version") == "9.9.9"
     assert releases[0].get("date") == "2030-03-04"
     assert "".join(releases[0].find("description").itertext()).strip() == "Updated & safe."

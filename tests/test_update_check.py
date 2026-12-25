@@ -376,7 +376,10 @@ class CacheTests(unittest.TestCase):
     def test_check_for_update_throttles_second_call(self):
         first = json.dumps(release_payload()).encode()
         fake = FakeResponse(first, headers={"ETag": '"e1"'}, url=uc.LATEST_URL)
-        with mock.patch.object(uc, "fetch_latest_release", return_value=uc.fetch_latest_release(opener=lambda *a, **k: fake)) as fetch:
+        with (
+            mock.patch.object(uc, "__version__", "1.0.2"),
+            mock.patch.object(uc, "fetch_latest_release", return_value=uc.fetch_latest_release(opener=lambda *a, **k: fake)) as fetch,
+        ):
             r1 = uc.check_for_update(
                 method_info={"method": "AppImage"},
                 os_info={},
@@ -458,7 +461,10 @@ class CacheTests(unittest.TestCase):
             self.cache_file,
         )
         not_mod = uc.FetchResult(True, "not_modified", etag='"e1"', status_code=304)
-        with mock.patch.object(uc, "fetch_latest_release", return_value=not_mod) as fetch:
+        with (
+            mock.patch.object(uc, "__version__", "1.0.2"),
+            mock.patch.object(uc, "fetch_latest_release", return_value=not_mod) as fetch,
+        ):
             result = uc.check_for_update(
                 method_info={"method": "AppImage"}, os_info={}, cache_file=self.cache_file, now=now
             )

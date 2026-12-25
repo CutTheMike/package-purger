@@ -242,7 +242,11 @@ class UpdateGuiTests(unittest.TestCase):
                 "dismissed_version": "",
             }
         )
-        with mock.patch.object(update_check, "check_for_update") as check, self._arch_os():
+        with (
+            mock.patch.object(update_check, "__version__", "1.0.2"),
+            mock.patch.object(update_check, "check_for_update") as check,
+            self._arch_os(),
+        ):
             self.assertFalse(self.window._schedule_startup_update_check())
         check.assert_not_called()
         self.assertTrue(self.window.update_banner_revealer.get_reveal_child())

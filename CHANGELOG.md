@@ -3,6 +3,32 @@
 All notable changes to Package Purger are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.3] - 2026-12-25
+
+### Added
+- Add gettext localization pipeline with `Auto (System)` language detection, an English identity catalog (`po/en.po`), and a Language row in Settings.
+- Add GitHub Releases update flow in the CLI (`package-purger update check`) and GUI, with release metadata, checksum verification, optional GPG signature checks, atomic AppImage replacement, and native package-manager guidance.
+- Add `--version` CLI flag and stable indexed/plural text helpers.
+
+### Changed
+- Redesign Settings option-row action buttons as compact buttons; fix Settings search to use visible stack pages and show a `No settings match` placeholder.
+- Prune heavy and hidden directories from default AppImage scans; explicit paths still work.
+- Release checklist now covers POT freshness, locale compilation, i18n lint, artifact audit, and `--version` smoke.
+- Update AppStream metainfo with release date and description from the changelog during version stamping.
+
+### Fixed
+- Resolve user homes and XDG roots from the invoking user under `sudo` across AppImage scans, Flatpak data cleanup, dead-desktop scans, journal/log fallbacks, and trash fallbacks.
+- Add bounded timeouts to Flatpak queries, cache refreshes, and uninstall calls so the GUI cannot hang indefinitely.
+- Replace deprecated GTK `StyleContext` provider calls with display-level CSS and remove another silent exception handler.
+- Normalize user-visible strings, placeholders, and plural forms for translation.
+
+### Refactor
+- Complete AUD-17: remove `package_purger/gui/_legacy.py` and `_compat.py` with the `rebind()` shim; extract explicit modules and mixins for constants, GTK imports, shared helpers, window state, tabs, themes, icons, menus, and output.
+- Keep the `package_purger.gui` compatibility facade while using real imports and module state.
+
+### Packaging
+- Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
+
 ## [1.0.2] - 2026-12-19
 
 ### Added
