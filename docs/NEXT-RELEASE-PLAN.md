@@ -876,16 +876,32 @@ validation gates run against this structure.
 
 ### Phase 6 - Release (WS-6)
 
-- [ ] Update `docs/gui-guide.md`, `docs/safety.md`, `README.md`.
-- [ ] Write `docs/RELEASE-1.0.3.md` and `CHANGELOG.md`.
-- [ ] Update `docs/release-checklist.md`.
-- [ ] Run `scripts/set-version.sh 1.0.3`.
-- [ ] Update metainfo release date to the actual release date.
-- [ ] Run version consistency with `RELEASE_TAG=v1.0.3`.
-- [ ] Run full gate.
-- [ ] Build, sign, and verify all artifacts and checksums.
-- [ ] Tag `v1.0.3`.
+- [x] Update `docs/gui-guide.md`, `docs/safety.md`, `README.md`.
+- [x] Write `docs/RELEASE-1.0.3.md` and `CHANGELOG.md`.
+- [x] Update `docs/release-checklist.md`.
+- [x] Run `scripts/set-version.sh 1.0.3`.
+- [x] Update metainfo release date to the actual release date.
+- [x] Run version consistency with `RELEASE_TAG=v1.0.3`.
+      `RELEASE_TAG=v1.0.3 PACKAGE_PURGER_NO_NETWORK=1 .venv/bin/python -m
+      pytest -q tests/test_version_consistency.py` -> `4 passed in 0.02s`.
+- [x] Run full gate.
+      `PACKAGE_PURGER_NO_NETWORK=1 ./scripts/test-all.sh --fast --run-dir
+      dist/test-runs/phase6-fast-2` -> 8 checks, 0 failed; pytest `867 passed,
+      1 skipped, 26 subtests passed`; ruff, pyflakes, mypy, compileall, POT,
+      locales, i18n lint PASS. Signed build verification gate also passed
+      (including desktop-file, AppStream, GUI smoke, CLI-in-module, version).
+- [x] Build, sign, and verify all artifacts and checksums.
+      `GPG_PASSPHRASE=... PACKAGE_PURGER_NO_NETWORK=1
+      ./scripts/ready-to-ship.sh 1.0.3 --yes` -> rc=0; 11 built, 7
+      native-signed, 0 skipped into `dist/release/v1.0.3`; `sha256sum -c
+      SHA256SUMS` 10/10 OK; `gpg --verify` good signature from
+      `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951`; `audit_artifacts.py
+      dist/release/v1.0.3 --version 1.0.3` -> 9 checks, 0 failed; container
+      matrix 13/13 PASS (`dist/test-runs/phase6-distro-final2`). arm64 not
+      tested.
+- [ ] Tag `v1.0.3` (deferred: user requested no GitHub upload/tag/push).
 - [ ] Publish GitHub release with artifacts, `SHA256SUMS`,
-      `SHA256SUMS.sig`, notes, and Alpine pubkey.
+      `SHA256SUMS.sig`, notes, and Alpine pubkey (deferred: user requested no
+      GitHub upload/tag/push).
 - [ ] Confirm the update flow sees `v1.0.3` and selects the right asset on a
-      v1.0.2 install.
+      v1.0.2 install (requires published release; deferred).
