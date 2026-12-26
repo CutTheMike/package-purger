@@ -1,0 +1,2877 @@
+# Deutsch translations for Package Purger package.
+# Copyright (C) 2026 THE Package Purger'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Package Purger package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Package Purger 1.0.3\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 00:00+0000\n"
+"PO-Revision-Date: 2026-12-26 00:00+0000\n"
+"Last-Translator: Package Purger contributors\n"
+"Language-Team: Deutsch\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: package_purger/cli.py:40
+#, python-format
+msgid "%(prompt)s [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:54 package_purger/cli.py:159
+#, python-format
+msgid "package-purger: re-run with --yes to purge %(name)r as an AppImage"
+msgstr ""
+
+#: package_purger/cli.py:59 package_purger/cli.py:165
+#, python-format
+msgid ""
+"package-purger: AppImage found for %(name)r; re-run with --yes to purge it"
+msgstr ""
+
+#: package_purger/cli.py:62 package_purger/cli.py:170
+#, python-format
+msgid "AppImage found for %(name)r. Purge as AppImage? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:69 package_purger/cli.py:95 package_purger/cli.py:176
+#: package_purger/cli.py:201
+msgid "Create a system snapshot before purging? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:75 package_purger/cli.py:182
+#, python-format
+msgid "purge-package: snapshot creation failed; aborting %(name)s"
+msgstr ""
+
+#: package_purger/cli.py:101 package_purger/cli.py:207
+msgid "purge-package: snapshot creation failed; aborting"
+msgstr ""
+
+#: package_purger/cli.py:143
+#, python-format
+msgid ""
+"package-purger: scan stopped after %(count)s; raise --max-results to see more"
+msgstr ""
+
+#: package_purger/cli.py:247
+#, python-format
+msgid ""
+"Package Purger self-uninstall; detected installation: %(kind)s%(detail)s"
+msgstr ""
+
+#: package_purger/cli.py:249
+#, python-format
+msgid "Packages to remove: %(packages)s"
+msgstr ""
+
+#: package_purger/cli.py:251
+msgid "AppImage file is kept unless --appimage (delete-appimage) is given."
+msgstr ""
+
+#: package_purger/cli.py:253
+msgid ""
+"Source checkout: no package removal; app-owned data + optional leftovers "
+"only."
+msgstr ""
+
+#: package_purger/cli.py:255
+msgid "Unknown installation type; will only clean app-owned data + leftovers."
+msgstr ""
+
+#: package_purger/cli.py:259
+msgid "package-purger: re-run with --yes for non-interactive self-uninstall"
+msgstr ""
+
+#: package_purger/cli.py:261
+msgid "Uninstall Package Purger completely? This cannot be undone"
+msgstr ""
+
+#: package_purger/cli.py:262 package_purger/cli.py:759
+msgid "aborted"
+msgstr ""
+
+#: package_purger/cli.py:267
+msgid "Also delete the AppImage file(s) you are using?"
+msgstr ""
+
+#: package_purger/cli.py:275
+msgid "Also delete ALL app-owned scanner leftovers found by Package Purger?"
+msgstr ""
+
+#: package_purger/cli.py:294
+#, python-format
+msgid "self-uninstall dry-run result: %(summary)s"
+msgstr ""
+
+#: package_purger/cli.py:296
+#, python-format
+msgid "self-uninstall result: %(summary)s"
+msgstr ""
+
+#: package_purger/cli.py:298
+#, python-format
+msgid "error: %(error)s"
+msgstr ""
+
+#: package_purger/cli.py:300
+msgid ""
+"self-uninstall did not fully complete; nothing was hidden. app remains "
+"usable."
+msgstr ""
+
+#: package_purger/cli.py:303
+msgid "dry-run: no changes made"
+msgstr ""
+
+#: package_purger/cli.py:305
+msgid " AppImage file kept."
+msgstr ""
+
+#: package_purger/cli.py:306
+msgid "Package Purger uninstalled."
+msgstr ""
+
+#: package_purger/cli.py:318
+msgid "No orphaned packages."
+msgstr ""
+
+#: package_purger/cli.py:321
+#, python-format
+msgid "Orphaned packages: %(packages)s"
+msgstr ""
+
+#: package_purger/cli.py:323
+#, python-format
+msgid "Flatpak unused runtimes: %(runtimes)s"
+msgstr ""
+
+#: package_purger/cli.py:339
+msgid "Create a system snapshot before purging orphans? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:344
+msgid "purge-package: snapshot creation failed; aborting orphans"
+msgstr ""
+
+#: package_purger/cli.py:359 package_purger/cli.py:591
+#: package_purger/cli.py:756
+msgid "package-purger: not a tty; re-run with --yes"
+msgstr ""
+
+#: package_purger/cli.py:362
+#, python-format
+msgid "remove unused Flatpak runtimes: %(message)s"
+msgstr ""
+
+#: package_purger/cli.py:375
+#, python-format
+msgid "OS type: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:376
+#, python-format
+msgid "OS: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:377
+#, python-format
+msgid "Distro: %(name)s (%(id)s)"
+msgstr ""
+
+#: package_purger/cli.py:378
+#, python-format
+msgid "Arch-based: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:379
+#, python-format
+msgid "Pacman-based: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:380
+#, python-format
+msgid "Package manager: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:381
+#, python-format
+msgid "Supported: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:394
+msgid "log cleared"
+msgstr ""
+
+#: package_purger/cli.py:436
+msgid "Update checks are disabled in Settings."
+msgstr ""
+
+#: package_purger/cli.py:457
+#, python-format
+msgid "Could not check for updates: %(error)s"
+msgstr ""
+
+#: package_purger/cli.py:460
+#, python-format
+msgid "Up to date (v%(version)s)."
+msgstr ""
+
+#: package_purger/cli.py:462 package_purger/gui/tabs/updates.py:193
+#, python-format
+msgid "Update available: v%(version)s"
+msgstr "Update verfügbar: v%(version)s"
+
+#: package_purger/cli.py:479
+#, python-format
+msgid "Install: %(hint)s"
+msgstr ""
+
+#: package_purger/cli.py:508
+msgid "No snapshots found."
+msgstr ""
+
+#: package_purger/cli.py:510
+msgid "Manager"
+msgstr ""
+
+#: package_purger/cli.py:510
+msgid "ID"
+msgstr ""
+
+#: package_purger/cli.py:510
+msgid "Timestamp"
+msgstr ""
+
+#: package_purger/cli.py:510
+msgid "Description"
+msgstr ""
+
+#: package_purger/cli.py:540
+#, python-format
+msgid "manager: %(manager)s  available=%(available)s  version=%(version)s"
+msgstr ""
+
+#: package_purger/cli.py:543
+#, python-format
+msgid "available_managers: %(value)s"
+msgstr ""
+
+#: package_purger/cli.py:544
+#, python-format
+msgid "filesystem: %(fs)s  snapshot_fs=%(snap_fs)s  fs_snapshots=%(fs_snap)s"
+msgstr ""
+
+#: package_purger/cli.py:546
+#, python-format
+msgid "configured: %(configured)s  snapshot_dir=%(dir)s  writable=%(writable)s"
+msgstr ""
+
+#: package_purger/cli.py:549
+#, python-format
+msgid ""
+"privileged: %(privileged)s  list_ok=%(list_ok)s  "
+"root_resolvable=%(root_resolvable)s"
+msgstr ""
+
+#: package_purger/cli.py:551
+#, python-format
+msgid ""
+"create_would_succeed: %(create)s  restore_ready=%(restore)s  "
+"recommended=%(recommended)s"
+msgstr ""
+
+#: package_purger/cli.py:576
+msgid "Trash is empty."
+msgstr ""
+
+#: package_purger/cli.py:578
+msgid "Kind"
+msgstr ""
+
+#: package_purger/cli.py:578
+msgid "Original path"
+msgstr ""
+
+#: package_purger/cli.py:593
+#, python-format
+msgid "Empty %(count)s trash entries? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:664
+#, python-format
+msgid "Overwrite existing %(path)s? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:696 package_purger/cli.py:719
+msgid "No deletion journal entries."
+msgstr ""
+
+#: package_purger/cli.py:732
+msgid "No matching journal entries."
+msgstr ""
+
+#: package_purger/cli.py:740
+#, python-format
+msgid "snapshot %(snapshot)s not found"
+msgstr ""
+
+#: package_purger/cli.py:749
+msgid "No paths in last journal entry."
+msgstr ""
+
+#: package_purger/cli.py:758
+#, python-format
+msgid "Restore %(paths)s from journal? [y/N] "
+msgstr ""
+
+#: package_purger/cli.py:810
+#, python-format
+msgid "%(status)s: %(path)s  %(message)s"
+msgstr ""
+
+#: package_purger/cli.py:811 package_purger/gui/tabs/settings.py:1123
+#: package_purger/gui/window.py:774
+msgid "OK"
+msgstr "OK"
+
+#: package_purger/cli.py:811
+msgid "FAIL"
+msgstr ""
+
+#: package_purger/cli.py:821
+msgid "move leftover files to the trash (default)"
+msgstr ""
+
+#: package_purger/cli.py:822
+msgid "delete leftover files permanently (opt-in)"
+msgstr ""
+
+#: package_purger/cli.py:836
+msgid "logging verbosity (default: INFO)"
+msgstr ""
+
+#: package_purger/cli.py:838
+msgid "path to the log file"
+msgstr ""
+
+#: package_purger/cli.py:839
+msgid "directory for log files"
+msgstr ""
+
+#: package_purger/cli.py:840
+msgid "also print logs to stderr"
+msgstr ""
+
+#: package_purger/cli.py:844
+msgid "Remove packages and all leftovers"
+msgstr ""
+
+#: package_purger/cli.py:849
+msgid "Show the version and exit"
+msgstr ""
+
+#: package_purger/cli.py:854
+msgid "Remove packages and purge leftovers"
+msgstr ""
+
+#: package_purger/cli.py:858
+msgid "Only user directories"
+msgstr ""
+
+#: package_purger/cli.py:860 package_purger/cli.py:885
+msgid "recursively search home for additional leftovers"
+msgstr ""
+
+#: package_purger/cli.py:861 package_purger/cli.py:886
+msgid "allow purging critical system packages"
+msgstr ""
+
+#: package_purger/cli.py:862 package_purger/cli.py:887
+msgid "create a system snapshot before purging"
+msgstr ""
+
+#: package_purger/cli.py:863 package_purger/cli.py:888
+#: package_purger/cli.py:901
+msgid "do not prompt for or create a system snapshot"
+msgstr ""
+
+#: package_purger/cli.py:864 package_purger/cli.py:889
+msgid "treat target as an AppImage"
+msgstr ""
+
+#: package_purger/cli.py:865 package_purger/cli.py:875
+#: package_purger/cli.py:890
+msgid "maximum number of leftovers to report"
+msgstr ""
+
+#: package_purger/cli.py:866 package_purger/cli.py:876
+#: package_purger/cli.py:891
+msgid "maximum directory depth for deep scans"
+msgstr ""
+
+#: package_purger/cli.py:871
+msgid "Detect leftovers of removed packages"
+msgstr ""
+
+#: package_purger/cli.py:872 package_purger/gui/tabs/leftovers.py:65
+msgid "Also show unmatched entries"
+msgstr "Auch nicht zugeordnete Einträge anzeigen"
+
+#: package_purger/cli.py:874
+msgid "recursively search home"
+msgstr ""
+
+#: package_purger/cli.py:880
+msgid "Purge leftovers for names without uninstalling"
+msgstr ""
+
+#: package_purger/cli.py:896
+msgid "Remove orphaned packages"
+msgstr ""
+
+#: package_purger/cli.py:899
+msgid "allow removing critical system packages"
+msgstr ""
+
+#: package_purger/cli.py:900
+msgid "create a system snapshot before purging orphans"
+msgstr ""
+
+#: package_purger/cli.py:908
+msgid ""
+"Uninstall Package Purger itself; app-owned data; optional scanner leftovers; "
+"closes on success"
+msgstr ""
+
+#: package_purger/cli.py:910
+msgid "show what would happen; change nothing"
+msgstr ""
+
+#: package_purger/cli.py:911
+msgid "non-interactive; required when not a TTY"
+msgstr ""
+
+#: package_purger/cli.py:918
+msgid "also delete app-owned scanner leftovers found by Package Purger"
+msgstr ""
+
+#: package_purger/cli.py:920
+msgid "do not delete scanner leftovers (default)"
+msgstr ""
+
+#: package_purger/cli.py:927
+msgid "AppImage installs: also delete the AppImage file(s) (default: keep)"
+msgstr ""
+
+#: package_purger/cli.py:933
+msgid "AppImage installs: keep the AppImage file (default)"
+msgstr ""
+
+#: package_purger/cli.py:936
+msgid "also remove orphaned packages (native only)"
+msgstr ""
+
+#: package_purger/cli.py:937
+msgid "only user directories for scanner leftovers"
+msgstr ""
+
+#: package_purger/cli.py:938
+msgid "recursively search home for additional scanner leftovers"
+msgstr ""
+
+#: package_purger/cli.py:939
+msgid "create a system snapshot before removing anything"
+msgstr ""
+
+#: package_purger/cli.py:940
+msgid "maximum number of scanner leftovers to report"
+msgstr ""
+
+#: package_purger/cli.py:941
+msgid "maximum directory depth for deep scanner leftovers"
+msgstr ""
+
+#: package_purger/cli.py:946 package_purger/cli.py:952
+msgid "Detect the host OS and package manager"
+msgstr ""
+
+#: package_purger/cli.py:947 package_purger/cli.py:971
+msgid "Output as JSON"
+msgstr ""
+
+#: package_purger/cli.py:957
+msgid "Show or manage application logs"
+msgstr ""
+
+#: package_purger/cli.py:958
+msgid "Print the log file path"
+msgstr ""
+
+#: package_purger/cli.py:959
+msgid "Number of lines to show"
+msgstr ""
+
+#: package_purger/cli.py:960
+msgid "Truncate the log file"
+msgstr ""
+
+#: package_purger/cli.py:964
+msgid "Check for application updates"
+msgstr ""
+
+#: package_purger/cli.py:968
+msgid "Check GitHub Releases for a newer version"
+msgstr ""
+
+#: package_purger/cli.py:969
+msgid ""
+"Exit codes: 0 = check succeeded; 1 = check failed or updates are disabled."
+msgstr ""
+
+#: package_purger/cli.py:972
+msgid "Ignore the throttle and check now"
+msgstr ""
+
+#: package_purger/cli.py:976
+msgid "List and create system snapshots"
+msgstr ""
+
+#: package_purger/cli.py:978
+msgid "List snapshots"
+msgstr ""
+
+#: package_purger/cli.py:979 package_purger/cli.py:984
+#: package_purger/cli.py:988
+msgid "timeshift or snapper"
+msgstr ""
+
+#: package_purger/cli.py:982
+msgid "Create a system snapshot"
+msgstr ""
+
+#: package_purger/cli.py:983
+msgid "package name for the snapshot comment"
+msgstr ""
+
+#: package_purger/cli.py:987
+msgid "Report snapshot capability / system support"
+msgstr ""
+
+#: package_purger/cli.py:990
+msgid "actually create+delete a probe snapshot"
+msgstr ""
+
+#: package_purger/cli.py:993
+msgid "alias for status"
+msgstr ""
+
+#: package_purger/cli.py:997
+msgid "List, restore, or empty the trash"
+msgstr ""
+
+#: package_purger/cli.py:999
+msgid "List trashed entries"
+msgstr ""
+
+#: package_purger/cli.py:1002
+msgid "Restore a trashed entry"
+msgstr ""
+
+#: package_purger/cli.py:1003
+msgid "original path to restore"
+msgstr ""
+
+#: package_purger/cli.py:1005 package_purger/cli.py:1021
+msgid "overwrite an existing live path"
+msgstr ""
+
+#: package_purger/cli.py:1007
+msgid "Empty the trash"
+msgstr ""
+
+#: package_purger/cli.py:1010
+msgid "force removal of read-only entries"
+msgstr ""
+
+#: package_purger/cli.py:1013
+msgid "Restore deleted files from the journal/snapshots"
+msgstr ""
+
+#: package_purger/cli.py:1014
+msgid "list recent deletion journal entries"
+msgstr ""
+
+#: package_purger/cli.py:1015
+msgid "restore the last whole operation (all its paths)"
+msgstr ""
+
+#: package_purger/cli.py:1017
+msgid "restore a specific operation_id"
+msgstr ""
+
+#: package_purger/cli.py:1020
+msgid "restore without confirmation"
+msgstr ""
+
+#: package_purger/cli.py:1022
+msgid "merge directories instead of exact restore"
+msgstr ""
+
+#: package_purger/cli.py:1024
+msgid "allow restoring system paths (default user-paths only)"
+msgstr ""
+
+#: package_purger/cli.py:1026
+msgid "snapshot id to restore from"
+msgstr ""
+
+#: package_purger/cli.py:1027
+msgid "max entries for --list"
+msgstr ""
+
+#: package_purger/cli.py:1065
+msgid ""
+"package-purger: unsupported operating system; supported: Arch (pacman), "
+"Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk)."
+msgstr ""
+
+#: package_purger/gui/app.py:69 package_purger/gui/window.py:56
+#: package_purger/text.py:16
+msgid "Package Purger"
+msgstr "Package Purger"
+
+#: package_purger/gui/app.py:73
+msgid "Unsupported operating system"
+msgstr "Nicht unterstütztes Betriebssystem"
+
+#: package_purger/gui/app.py:75
+msgid ""
+"Package Purger supports Arch (pacman), Debian/Ubuntu (apt), Fedora/RHEL "
+"(dnf), openSUSE (zypper), and Alpine (apk)."
+msgstr ""
+"Package Purger unterstützt Arch (pacman), Debian/Ubuntu (apt), Fedora/RHEL "
+"(dnf), openSUSE (zypper) und Alpine (apk)."
+
+#: package_purger/gui/tabs/appimages.py:26
+#: package_purger/gui/tabs/appimages.py:87
+msgid "AppImages"
+msgstr "AppImages"
+
+#: package_purger/gui/tabs/appimages.py:31
+msgid "Scan for AppImage files. Select and add to Purge tab."
+msgstr ""
+"Nach AppImage-Dateien suchen. Auswählen und zum Tab „Bereinigen“ hinzufügen."
+
+#: package_purger/gui/tabs/appimages.py:36
+msgid "Scan AppImages"
+msgstr "AppImages suchen"
+
+#: package_purger/gui/tabs/appimages.py:41
+#: package_purger/gui/tabs/installed.py:66
+msgid "Filter by name"
+msgstr "Nach Namen filtern"
+
+#: package_purger/gui/tabs/appimages.py:45
+#: package_purger/gui/tabs/installed.py:70
+#: package_purger/gui/tabs/leftovers.py:46
+msgid "Add selected to Purge"
+msgstr "Ausgewählte zu „Bereinigen“ hinzufügen"
+
+#: package_purger/gui/tabs/appimages.py:50
+#: package_purger/gui/tabs/installed.py:75
+#: package_purger/gui/tabs/leftovers.py:51 package_purger/gui/tabs/purge.py:160
+msgid "Clear results"
+msgstr "Ergebnisse leeren"
+
+#: package_purger/gui/tabs/appimages.py:54
+#: package_purger/gui/tabs/appimages.py:311
+#: package_purger/gui/tabs/installed.py:79
+#: package_purger/gui/tabs/installed.py:469
+#: package_purger/gui/tabs/leftovers.py:55
+#: package_purger/gui/tabs/leftovers.py:246
+#: package_purger/gui/tabs/purge.py:156 package_purger/gui/tabs/purge.py:614
+#: package_purger/gui/tabs/recovery.py:113
+#: package_purger/gui/tabs/recovery.py:456
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: package_purger/gui/tabs/appimages.py:75
+msgid "No AppImages found"
+msgstr "Keine AppImages gefunden"
+
+#: package_purger/gui/tabs/appimages.py:76
+msgid "Scan for AppImage files to review them."
+msgstr "Nach AppImage-Dateien suchen, um sie zu prüfen."
+
+#: package_purger/gui/tabs/appimages.py:111
+#: package_purger/gui/tabs/appimages.py:151
+#: package_purger/gui/tabs/installed.py:140
+#: package_purger/gui/tabs/installed.py:211
+#: package_purger/gui/tabs/leftovers.py:125
+#: package_purger/gui/tabs/leftovers.py:156
+#: package_purger/gui/tabs/recovery.py:149
+msgid "Selected"
+msgstr "Ausgewählt"
+
+#: package_purger/gui/tabs/appimages.py:137
+#: package_purger/gui/tabs/appimages.py:147
+#: package_purger/gui/tabs/appimages.py:153
+#: package_purger/gui/tabs/installed.py:167
+#: package_purger/gui/tabs/installed.py:207
+#: package_purger/gui/tabs/leftovers.py:152
+msgid "Name"
+msgstr "Name"
+
+#: package_purger/gui/tabs/appimages.py:142
+#: package_purger/gui/tabs/installed.py:173
+#: package_purger/gui/tabs/settings.py:853
+msgid "Version"
+msgstr "Version"
+
+#: package_purger/gui/tabs/appimages.py:142
+#: package_purger/gui/tabs/installed.py:174
+msgid "Install Date"
+msgstr "Installationsdatum"
+
+#: package_purger/gui/tabs/appimages.py:142
+#: package_purger/gui/tabs/appimages.py:147
+#: package_purger/gui/tabs/installed.py:207
+#: package_purger/gui/tabs/leftovers.py:147
+#: package_purger/gui/tabs/leftovers.py:152
+msgid "Path"
+msgstr "Pfad"
+
+#: package_purger/gui/tabs/appimages.py:147
+#: package_purger/gui/tabs/installed.py:207
+#: package_purger/gui/tabs/leftovers.py:147
+#: package_purger/gui/tabs/leftovers.py:152
+#: package_purger/gui/tabs/leftovers.py:158
+msgid "Source"
+msgstr "Quelle"
+
+#: package_purger/gui/tabs/appimages.py:188
+#: package_purger/gui/tabs/installed.py:431
+#: package_purger/gui/tabs/leftovers.py:190
+#: package_purger/gui/tabs/purge.py:391
+#, python-format
+msgid "Select %(name)s"
+msgstr "%(name)s auswählen"
+
+#: package_purger/gui/tabs/appimages.py:311
+#: package_purger/gui/tabs/installed.py:469
+#: package_purger/gui/tabs/leftovers.py:246
+#: package_purger/gui/tabs/purge.py:614 package_purger/gui/tabs/recovery.py:456
+msgid "Deselect selected"
+msgstr "Auswahl aufheben"
+
+#: package_purger/gui/tabs/appimages.py:352
+#: package_purger/gui/tabs/appimages.py:354
+#: package_purger/gui/tabs/appimages.py:360
+#: package_purger/gui/tabs/installed.py:342
+#: package_purger/gui/tabs/recovery.py:60
+#: package_purger/gui/tabs/settings.py:229
+#: package_purger/gui/tabs/settings.py:858
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: package_purger/gui/tabs/appimages.py:383
+msgid "No AppImages selected."
+msgstr "Keine AppImages ausgewählt."
+
+#: package_purger/gui/tabs/appimages.py:402
+msgid "Selected AppImage to remove."
+msgstr "Ausgewähltes AppImage zum Entfernen."
+
+#: package_purger/gui/tabs/appimages.py:420
+#: package_purger/gui/tabs/installed.py:566
+#: package_purger/gui/tabs/leftovers.py:378
+#, python-format
+msgid "Added %(items)s to %(tab)s tab"
+msgstr "%(items)s zum Tab „%(tab)s“ hinzugefügt"
+
+#: package_purger/gui/tabs/appimages.py:425
+msgid "Selected AppImages already in Purge tab."
+msgstr "Ausgewählte AppImages befinden sich bereits im Tab „Bereinigen“."
+
+#: package_purger/gui/tabs/appimages.py:437
+msgid "Cleared AppImage results."
+msgstr "AppImage-Ergebnisse geleert."
+
+#: package_purger/gui/tabs/installed.py:37
+msgid "Installed packages unavailable"
+msgstr "Installierte Pakete nicht verfügbar"
+
+#: package_purger/gui/tabs/installed.py:38
+msgid "The Installed page supports native package managers and/or Flatpak."
+msgstr ""
+"Die Seite „Installiert“ unterstützt native Paketverwaltungen und/oder "
+"Flatpak."
+
+#: package_purger/gui/tabs/installed.py:46
+#: package_purger/gui/tabs/installed.py:51
+#: package_purger/gui/tabs/installed.py:111
+msgid "Installed"
+msgstr "Installiert"
+
+#: package_purger/gui/tabs/installed.py:56
+msgid ""
+"Scan installed distro packages and Flatpak apps. Select and add to Purge tab."
+msgstr ""
+"Installierte Distributionspakete und Flatpak-Apps durchsuchen. Auswählen und "
+"zum Tab „Bereinigen“ hinzufügen."
+
+#: package_purger/gui/tabs/installed.py:61
+msgid "Scan installed"
+msgstr "Installierte durchsuchen"
+
+#: package_purger/gui/tabs/installed.py:99
+msgid "No packages scanned"
+msgstr "Keine Pakete gefunden"
+
+#: package_purger/gui/tabs/installed.py:100
+msgid "Scan installed packages to review them here."
+msgstr "Installierte Pakete durchsuchen, um sie hier zu prüfen."
+
+#: package_purger/gui/tabs/installed.py:175
+msgid "Reason"
+msgstr "Grund"
+
+#: package_purger/gui/tabs/installed.py:176
+msgid "System crucial"
+msgstr "Systemkritisch"
+
+#: package_purger/gui/tabs/installed.py:177
+msgid "Group"
+msgstr "Gruppe"
+
+#: package_purger/gui/tabs/installed.py:194 package_purger/text.py:20
+msgid "Orphan"
+msgstr "Waise"
+
+#: package_purger/gui/tabs/installed.py:309
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#: package_purger/gui/tabs/installed.py:339 package_purger/text.py:18
+msgid "Flatpak"
+msgstr "Flatpak"
+
+#: package_purger/gui/tabs/installed.py:341 package_purger/text.py:21
+msgid "Orphaned"
+msgstr "Verwaist"
+
+#: package_purger/gui/tabs/installed.py:368
+msgid "Ungrouped"
+msgstr "Ohne Gruppe"
+
+#: package_purger/gui/tabs/installed.py:414
+#: package_purger/gui/tabs/installed.py:509
+#: package_purger/gui/tabs/settings.py:248
+#: package_purger/gui/tabs/settings.py:261
+msgid "Yes"
+msgstr "Ja"
+
+#: package_purger/gui/tabs/installed.py:414
+#: package_purger/gui/tabs/installed.py:509
+#: package_purger/gui/tabs/settings.py:248
+#: package_purger/gui/tabs/settings.py:261
+msgid "No"
+msgstr "Nein"
+
+#: package_purger/gui/tabs/installed.py:417
+msgid "Orphan: installed as a dependency, nothing requires it now"
+msgstr "Waise: als Abhängigkeit installiert, wird nicht mehr benötigt"
+
+#: package_purger/gui/tabs/installed.py:419
+msgid "Required by other packages or explicitly installed"
+msgstr "Von anderen Paketen benötigt oder ausdrücklich installiert"
+
+#: package_purger/gui/tabs/installed.py:533
+msgid "No packages selected."
+msgstr "Keine Pakete ausgewählt."
+
+#: package_purger/gui/tabs/installed.py:553 package_purger/gui/tabs/purge.py:83
+#, python-format
+msgid "Flatpak app to remove: flatpak uninstall -y --delete-data %(package)s"
+msgstr ""
+"Zu entfernende Flatpak-App: flatpak uninstall -y --delete-data %(package)s"
+
+#: package_purger/gui/tabs/installed.py:555 package_purger/gui/tabs/purge.py:86
+#: package_purger/gui/tabs/purge.py:849
+msgid "Selected package to remove."
+msgstr "Ausgewähltes Paket zum Entfernen."
+
+#: package_purger/gui/tabs/installed.py:571
+msgid "Selected packages already in Purge tab."
+msgstr "Ausgewählte Pakete befinden sich bereits im Tab „Bereinigen“."
+
+#: package_purger/gui/tabs/leftovers.py:23
+#: package_purger/gui/tabs/leftovers.py:111
+#: package_purger/gui/tabs/purge.py:460 package_purger/text.py:24
+msgid "Leftovers"
+msgstr "Reste"
+
+#: package_purger/gui/tabs/leftovers.py:29
+msgid ""
+"Scan for leftover files of packages or AppImages no longer installed. Select "
+"and add to Purge tab."
+msgstr ""
+"Nach Restdateien nicht mehr installierter Pakete oder AppImages suchen. "
+"Auswählen und zum Tab „Bereinigen“ hinzufügen."
+
+#: package_purger/gui/tabs/leftovers.py:37
+msgid "Scan leftovers"
+msgstr "Reste suchen"
+
+#: package_purger/gui/tabs/leftovers.py:42
+msgid "Filter by source or path"
+msgstr "Nach Quelle oder Pfad filtern"
+
+#: package_purger/gui/tabs/leftovers.py:61 package_purger/gui/tabs/purge.py:179
+msgid "Options"
+msgstr "Optionen"
+
+#: package_purger/gui/tabs/leftovers.py:62 package_purger/gui/tabs/purge.py:181
+msgid "User only"
+msgstr "Nur Benutzer"
+
+#: package_purger/gui/tabs/leftovers.py:62 package_purger/gui/tabs/purge.py:181
+msgid "Limit to user roots"
+msgstr "Auf Benutzer-Stammverzeichnisse beschränken"
+
+#: package_purger/gui/tabs/leftovers.py:63 package_purger/gui/tabs/purge.py:182
+msgid "Deep search"
+msgstr "Tiefensuche"
+
+#: package_purger/gui/tabs/leftovers.py:63 package_purger/gui/tabs/purge.py:182
+msgid "Search more thoroughly"
+msgstr "Gründlicher suchen"
+
+#: package_purger/gui/tabs/leftovers.py:65
+msgid "Show unknown"
+msgstr "Unbekannte anzeigen"
+
+#: package_purger/gui/tabs/leftovers.py:69
+msgid "Find dead .desktop files"
+msgstr "Defekte .desktop-Dateien finden"
+
+#: package_purger/gui/tabs/leftovers.py:70
+msgid "Find launchers with unavailable executables or broken symlinks"
+msgstr "Starter mit fehlenden Programmen oder defekten Symlinks finden"
+
+#: package_purger/gui/tabs/leftovers.py:75
+msgid "Scan orphans"
+msgstr "Waisen suchen"
+
+#: package_purger/gui/tabs/leftovers.py:76
+msgid ""
+"Also list orphaned packages (installed as dependencies, nothing requires "
+"them)"
+msgstr ""
+"Auch verwaiste Pakete auflisten (als Abhängigkeiten installiert, nicht mehr "
+"benötigt)"
+
+#: package_purger/gui/tabs/leftovers.py:100
+msgid "No leftovers found"
+msgstr "Keine Reste gefunden"
+
+#: package_purger/gui/tabs/leftovers.py:101
+msgid "Scan for leftover files to review them."
+msgstr "Nach Restdateien suchen, um sie zu prüfen."
+
+#: package_purger/gui/tabs/leftovers.py:277
+#, python-format
+msgid "AppImage leftover scan failed: %(error)s\n"
+msgstr "AppImage-Restdateisuche fehlgeschlagen: %(error)s\n"
+
+#: package_purger/gui/tabs/leftovers.py:282
+#, python-format
+msgid "unknown (%(root)s)"
+msgstr "unbekannt (%(root)s)"
+
+#: package_purger/gui/tabs/leftovers.py:286
+msgid "Dead"
+msgstr "Defekt"
+
+#: package_purger/gui/tabs/leftovers.py:288
+#, python-format
+msgid "Dead .desktop scan failed: %(error)s\n"
+msgstr "Suche nach defekten .desktop-Dateien fehlgeschlagen: %(error)s\n"
+
+#: package_purger/gui/tabs/leftovers.py:295
+#, python-format
+msgid "%(name)s (Orphan)"
+msgstr "%(name)s (Waise)"
+
+#: package_purger/gui/tabs/leftovers.py:297
+#, python-format
+msgid "Orphan scan failed: %(error)s\n"
+msgstr "Waisensuche fehlgeschlagen: %(error)s\n"
+
+#: package_purger/gui/tabs/leftovers.py:318
+#, python-format
+msgid "%(name)s (.desktop)"
+msgstr "%(name)s (.desktop)"
+
+#: package_purger/gui/tabs/leftovers.py:341
+msgid "Cleared leftovers."
+msgstr "Reste geleert."
+
+#: package_purger/gui/tabs/leftovers.py:350
+msgid "No leftovers selected."
+msgstr "Keine Reste ausgewählt."
+
+#: package_purger/gui/tabs/leftovers.py:364 package_purger/gui/tabs/purge.py:80
+#, python-format
+msgid "Orphaned package to remove: %(package)s"
+msgstr "Zu entfernendes verwaistes Paket: %(package)s"
+
+#: package_purger/gui/tabs/leftovers.py:370
+#, python-format
+msgid "Leftover path to review: %(path)s"
+msgstr "Zu prüfender Restpfad: %(path)s"
+
+#: package_purger/gui/tabs/leftovers.py:383
+msgid "Selected leftovers already in Purge tab."
+msgstr "Ausgewählte Reste befinden sich bereits im Tab „Bereinigen“."
+
+#: package_purger/gui/tabs/purge.py:77
+msgid "AppImage to remove."
+msgstr "Zu entfernendes AppImage."
+
+#: package_purger/gui/tabs/purge.py:140 package_purger/gui/tabs/purge.py:237
+#: package_purger/text.py:19
+msgid "Purge"
+msgstr "Bereinigen"
+
+#: package_purger/gui/tabs/purge.py:145
+msgid ""
+"Type package names (comma or space separated), scan, review what will be "
+"deleted."
+msgstr ""
+"Paketnamen eingeben (durch Komma oder Leerzeichen getrennt), suchen und "
+"prüfen, was gelöscht wird."
+
+#: package_purger/gui/tabs/purge.py:152
+msgid "Scan"
+msgstr "Suchen"
+
+#: package_purger/gui/tabs/purge.py:164
+msgid "Purge selected"
+msgstr "Ausgewählte bereinigen"
+
+#: package_purger/gui/tabs/purge.py:173
+msgid "Packages"
+msgstr "Pakete"
+
+#: package_purger/gui/tabs/purge.py:174
+msgid "Package names"
+msgstr "Paketnamen"
+
+#: package_purger/gui/tabs/purge.py:180
+msgid "Dry run"
+msgstr "Testlauf"
+
+#: package_purger/gui/tabs/purge.py:180
+msgid "Print actions without changing anything"
+msgstr "Aktionen anzeigen, ohne etwas zu ändern"
+
+#: package_purger/gui/tabs/purge.py:184
+msgid "Force system"
+msgstr "System erzwingen"
+
+#: package_purger/gui/tabs/purge.py:184
+msgid "Allow critical system packages"
+msgstr "Kritische Systempakete erlauben"
+
+#: package_purger/gui/tabs/purge.py:189 package_purger/gui/tabs/settings.py:515
+msgid "Move leftovers + AppImages to trash"
+msgstr "Reste + AppImages in den Papierkorb verschieben"
+
+#: package_purger/gui/tabs/purge.py:190
+msgid ""
+"Recoverable leftovers + .AppImage only; package uninstall permanent; Flatpak "
+"`flatpak uninstall -y --delete-data` permanent"
+msgstr ""
+"Nur wiederherstellbare Reste + .AppImage; Paket-Deinstallation dauerhaft; "
+"Flatpak `flatpak uninstall -y --delete-data` dauerhaft"
+
+#: package_purger/gui/tabs/purge.py:197
+msgid "Remove orphans + unused runtimes"
+msgstr "Waisen + ungenutzte Laufzeitumgebungen entfernen"
+
+#: package_purger/gui/tabs/purge.py:198
+msgid ""
+"Also remove unchecked orphans; pacman uses -Rns; Flatpak runs flatpak "
+"uninstall -y --unused"
+msgstr ""
+"Auch nicht ausgewählte Waisen entfernen; pacman nutzt -Rns; Flatpak führt "
+"flatpak uninstall -y --unused aus"
+
+#: package_purger/gui/tabs/purge.py:202
+#, python-format
+msgid "Using %(manager)s"
+msgstr "Mit %(manager)s"
+
+#: package_purger/gui/tabs/purge.py:202
+msgid "No snapshot manager found (timeshift/snapper)."
+msgstr "Kein Snapshot-Manager gefunden (timeshift/snapper)."
+
+#: package_purger/gui/tabs/purge.py:203 package_purger/gui/tabs/settings.py:520
+msgid "Create snapshot before deleting"
+msgstr "Snapshot vor dem Löschen erstellen"
+
+#: package_purger/gui/tabs/purge.py:226
+msgid "No items to review"
+msgstr "Keine Elemente zu prüfen"
+
+#: package_purger/gui/tabs/purge.py:227
+msgid "Run a scan to populate the review list."
+msgstr "Eine Suche ausführen, um die Prüfliste zu füllen."
+
+#: package_purger/gui/tabs/purge.py:380
+#, python-format
+msgid "Select group %(name)s"
+msgstr "Gruppe %(name)s auswählen"
+
+#: package_purger/gui/tabs/purge.py:502
+msgid "Purge complete"
+msgstr "Bereinigung abgeschlossen"
+
+#: package_purger/gui/tabs/purge.py:579 package_purger/gui/tabs/purge.py:795
+#, python-format
+msgid "%(count)s to review"
+msgstr "%(count)s zu prüfen"
+
+#: package_purger/gui/tabs/purge.py:722
+#, python-format
+msgid "Orphaned dependency to remove with %(package)s."
+msgstr "Verwaiste Abhängigkeit, mit %(package)s zu entfernen."
+
+#: package_purger/gui/tabs/purge.py:722
+msgid "package"
+msgstr "Paket"
+
+#: package_purger/gui/tabs/purge.py:724
+msgid "Orphaned dependency to remove."
+msgstr "Zu entfernende verwaiste Abhängigkeit."
+
+#: package_purger/gui/tabs/purge.py:765
+#, python-format
+msgid "%(tag)s %(path)s  (%(size)s, owner: %(owner)s)"
+msgstr "%(tag)s %(path)s  (%(size)s, Besitzer: %(owner)s)"
+
+#: package_purger/gui/tabs/purge.py:772
+#, python-format
+msgid ""
+"Matched because %(path)s is a leftover (owner: %(owner)s, size: %(size)s)."
+msgstr ""
+"Übereinstimmung, da %(path)s ein Rest ist (Besitzer: %(owner)s, Größe: "
+"%(size)s)."
+
+#: package_purger/gui/tabs/purge.py:790
+#, python-format
+msgid "%(count)s to review (limit reached)"
+msgstr "%(count)s zu prüfen (Limit erreicht)"
+
+#: package_purger/gui/tabs/purge.py:852
+#, python-format
+msgid "Package '%(name)s' added to review list."
+msgstr "Paket '%(name)s' zur Prüfliste hinzugefügt."
+
+#: package_purger/gui/tabs/purge.py:855
+msgid "No package names provided.\n"
+msgstr "Keine Paketnamen angegeben.\n"
+
+#: package_purger/gui/tabs/purge.py:856
+msgid "No package names provided."
+msgstr "Keine Paketnamen angegeben."
+
+#: package_purger/gui/tabs/purge.py:918
+#, python-format
+msgid ""
+"Refusing to purge critical package %(name)s; enable Force system to "
+"override\n"
+msgstr ""
+"Kritisches Paket %(name)s wird nicht bereinigt; zum Überschreiben „System "
+"erzwingen“ aktivieren\n"
+
+#: package_purger/gui/tabs/purge.py:1128
+msgid "Nothing selected."
+msgstr "Nichts ausgewählt."
+
+#: package_purger/gui/tabs/purge.py:1158
+msgid "Leftover files + AppImages move to trash."
+msgstr "Restdateien + AppImages werden in den Papierkorb verschoben."
+
+#: package_purger/gui/tabs/purge.py:1160
+msgid "A system snapshot is created first."
+msgstr "Zuerst wird ein System-Snapshot erstellt."
+
+#: package_purger/gui/tabs/purge.py:1163
+msgid ""
+"Remove orphaned distro packages + Flatpak unused runtimes (flatpak uninstall "
+"-y --unused)."
+msgstr ""
+"Verwaiste Distributionspakete + ungenutzte Flatpak-Laufzeitumgebungen "
+"entfernen (flatpak uninstall -y --unused)."
+
+#: package_purger/gui/tabs/purge.py:1171
+#, python-format
+msgid ""
+"Flatpak apps: flatpak uninstall -y --delete-data %(names)s; app data removed "
+"by Flatpak."
+msgstr ""
+"Flatpak-Apps: flatpak uninstall -y --delete-data %(names)s; App-Daten werden "
+"von Flatpak entfernt."
+
+#: package_purger/gui/tabs/purge.py:1174
+msgid "Flatpak uninstall is permanent; trash applies to leftovers only."
+msgstr ""
+"Flatpak-Deinstallation ist dauerhaft; der Papierkorb gilt nur für Reste."
+
+#: package_purger/gui/tabs/purge.py:1176
+msgid "System snapshot does not restore `flatpak uninstall --delete-data`."
+msgstr ""
+"Ein System-Snapshot stellt `flatpak uninstall --delete-data` nicht wieder "
+"her."
+
+#: package_purger/gui/tabs/purge.py:1181
+#, python-format
+msgid "Critical packages selected: %(names)s"
+msgstr "Kritische Pakete ausgewählt: %(names)s"
+
+#: package_purger/gui/tabs/purge.py:1202
+msgid "Snapshot failed; nothing deleted.\n"
+msgstr "Snapshot fehlgeschlagen; nichts gelöscht.\n"
+
+#: package_purger/gui/tabs/purge.py:1212
+#: package_purger/gui/tabs/settings.py:1684
+msgid "Snapshot created."
+msgstr "Snapshot erstellt."
+
+#: package_purger/gui/tabs/purge.py:1254
+msgid "Dry run complete"
+msgstr "Testlauf abgeschlossen"
+
+#: package_purger/gui/tabs/purge.py:1254
+#, python-format
+msgid "Dry run complete (exit %(code)s)"
+msgstr "Testlauf abgeschlossen (Beendigungscode %(code)s)"
+
+#: package_purger/gui/tabs/recovery.py:44
+msgid "Trash"
+msgstr "Papierkorb"
+
+#: package_purger/gui/tabs/recovery.py:46
+msgid "Permanent"
+msgstr "Dauerhaft"
+
+#: package_purger/gui/tabs/recovery.py:51
+msgid "Will restore"
+msgstr "Wird wiederhergestellt"
+
+#: package_purger/gui/tabs/recovery.py:52
+msgid "Overwrite existing"
+msgstr "Vorhandenes überschreiben"
+
+#: package_purger/gui/tabs/recovery.py:53
+#: package_purger/gui/tabs/recovery.py:254
+msgid "No snapshot"
+msgstr "Kein Snapshot"
+
+#: package_purger/gui/tabs/recovery.py:54
+msgid "Trash entry missing"
+msgstr "Papierkorbeintrag fehlt"
+
+#: package_purger/gui/tabs/recovery.py:55
+msgid "Already restored"
+msgstr "Bereits wiederhergestellt"
+
+#: package_purger/gui/tabs/recovery.py:56
+msgid "Protected path"
+msgstr "Geschützter Pfad"
+
+#: package_purger/gui/tabs/recovery.py:57
+msgid "Outside allowed roots"
+msgstr "Außerhalb erlaubter Stammverzeichnisse"
+
+#: package_purger/gui/tabs/recovery.py:58
+msgid "Snapshot unavailable"
+msgstr "Snapshot nicht verfügbar"
+
+#: package_purger/gui/tabs/recovery.py:59
+msgid "Not in snapshot"
+msgstr "Nicht im Snapshot"
+
+#: package_purger/gui/tabs/recovery.py:63
+#: package_purger/gui/tabs/recovery.py:276
+msgid "System path - enable in Settings"
+msgstr "Systempfad – in den Einstellungen aktivieren"
+
+#: package_purger/gui/tabs/recovery.py:88
+#: package_purger/gui/tabs/recovery.py:200
+msgid "Recovery"
+msgstr "Wiederherstellung"
+
+#: package_purger/gui/tabs/recovery.py:94
+msgid ""
+"Restore files deleted by Package Purger, either from the deletion journal or "
+"from a system snapshot."
+msgstr ""
+"Von Package Purger gelöschte Dateien aus dem Löschjournal oder einem System-"
+"Snapshot wiederherstellen."
+
+#: package_purger/gui/tabs/recovery.py:104
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: package_purger/gui/tabs/recovery.py:108
+msgid "Filter recovery"
+msgstr "Wiederherstellung filtern"
+
+#: package_purger/gui/tabs/recovery.py:117
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: package_purger/gui/tabs/recovery.py:156
+msgid "Entry"
+msgstr "Eintrag"
+
+#: package_purger/gui/tabs/recovery.py:163
+msgid "Status"
+msgstr "Status"
+
+#: package_purger/gui/tabs/recovery.py:179
+#: package_purger/gui/tabs/settings.py:1122
+#: package_purger/gui/tabs/uninstall.py:71
+#: package_purger/gui/tabs/uninstall.py:92
+#: package_purger/gui/tabs/uninstall.py:127
+#: package_purger/gui/tabs/updates.py:134
+#: package_purger/gui/tabs/updates.py:462 package_purger/gui/window.py:268
+#: package_purger/gui/window.py:282 package_purger/gui/window.py:306
+#: package_purger/gui/window.py:358 package_purger/gui/window.py:371
+#: package_purger/gui/window.py:525 package_purger/gui/window.py:536
+#: package_purger/gui/window.py:622
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: package_purger/gui/tabs/recovery.py:186
+msgid "No deletion history."
+msgstr "Kein Löschverlauf."
+
+#: package_purger/gui/tabs/recovery.py:191
+msgid "No deletion history"
+msgstr "Kein Löschverlauf"
+
+#: package_purger/gui/tabs/recovery.py:192
+msgid "Delete files first, then restore them here."
+msgstr "Zuerst Dateien löschen, dann hier wiederherstellen."
+
+#: package_purger/gui/tabs/recovery.py:269
+msgid "Unrecoverable: no paths"
+msgstr "Nicht wiederherstellbar: keine Pfade"
+
+#: package_purger/gui/tabs/recovery.py:272
+#, python-format
+msgid "Unrecoverable: %(reasons)s"
+msgstr "Nicht wiederherstellbar: %(reasons)s"
+
+#: package_purger/gui/tabs/recovery.py:272
+msgid "Unrecoverable"
+msgstr "Nicht wiederherstellbar"
+
+#: package_purger/gui/tabs/recovery.py:274
+#, python-format
+msgid "%(count)s recoverable"
+msgstr "%(count)s wiederherstellbar"
+
+#: package_purger/gui/tabs/recovery.py:386
+#, python-format
+msgid "Select entry %(name)s"
+msgstr "Eintrag %(name)s auswählen"
+
+#: package_purger/gui/tabs/recovery.py:485
+#, python-format
+msgid "%(timestamp)s  [%(mode)s]  Package: %(packages)s"
+msgstr "%(timestamp)s  [%(mode)s]  Paket: %(packages)s"
+
+#: package_purger/gui/tabs/recovery.py:486
+#, python-format
+msgid "Snapshot: %(snapshot)s   Paths: %(paths)s"
+msgstr "Snapshot: %(snapshot)s   Pfade: %(paths)s"
+
+#: package_purger/gui/tabs/recovery.py:710
+msgid "Nothing to restore (no paths in scope).\n"
+msgstr "Nichts wiederherzustellen (keine Pfade im Bereich).\n"
+
+#: package_purger/gui/tabs/recovery.py:733
+#: package_purger/gui/tabs/recovery.py:751
+#, python-format
+msgid "Overwrite existing %(path)s?"
+msgstr "Vorhandenes %(path)s überschreiben?"
+
+#: package_purger/gui/tabs/recovery.py:763
+msgid "No snapshot recorded."
+msgstr "Kein Snapshot aufgezeichnet."
+
+#: package_purger/gui/tabs/recovery.py:765
+#, python-format
+msgid "Restore %(path)s: %(message)s\n"
+msgstr "%(path)s wiederherstellen: %(message)s\n"
+
+#: package_purger/gui/tabs/recovery.py:803
+msgid "Restore complete."
+msgstr "Wiederherstellung abgeschlossen."
+
+#: package_purger/gui/tabs/recovery.py:803
+msgid "Restore had failures."
+msgstr "Wiederherstellung mit Fehlern."
+
+#: package_purger/gui/tabs/recovery.py:815
+msgid "No entries selected."
+msgstr "Keine Einträge ausgewählt."
+
+#: package_purger/gui/tabs/recovery.py:826
+msgid "Nothing to restore (no paths in scope)."
+msgstr "Nichts wiederherzustellen (keine Pfade im Bereich)."
+
+#: package_purger/gui/tabs/recovery.py:828
+#, python-format
+msgid "Restore %(paths)s from %(entries)s?"
+msgstr "%(paths)s aus %(entries)s wiederherstellen?"
+
+#: package_purger/gui/tabs/recovery.py:841
+msgid "Restore cancelled.\n"
+msgstr "Wiederherstellung abgebrochen.\n"
+
+#: package_purger/gui/tabs/recovery.py:851
+msgid "Restore already running."
+msgstr "Wiederherstellung läuft bereits."
+
+#: package_purger/gui/tabs/recovery.py:869
+#, python-format
+msgid "Restore failed: %(error)s\n"
+msgstr "Wiederherstellung fehlgeschlagen: %(error)s\n"
+
+#: package_purger/gui/tabs/recovery.py:897
+msgid "Cancelling restore…"
+msgstr "Wiederherstellung wird abgebrochen…"
+
+#: package_purger/gui/tabs/recovery.py:912
+msgid "ready"
+msgstr "bereit"
+
+#: package_purger/gui/tabs/recovery.py:913
+msgid "not ready"
+msgstr "nicht bereit"
+
+#: package_purger/gui/tabs/recovery.py:915
+#, python-format
+msgid ""
+"Snapshot: %(manager)s; fs=%(fs)s; configured=%(configured)s; "
+"privileged=%(privileged)s; create=%(create)s; restore=%(restore)s"
+msgstr ""
+"Snapshot: %(manager)s; fs=%(fs)s; configured=%(configured)s; "
+"privileged=%(privileged)s; create=%(create)s; restore=%(restore)s"
+
+#: package_purger/gui/tabs/recovery.py:926
+msgid ""
+"No snapshot manager found (timeshift/snapper); trash + journal still "
+"recoverable."
+msgstr ""
+"Kein Snapshot-Manager gefunden (timeshift/snapper); Papierkorb + Journal "
+"bleiben wiederherstellbar."
+
+#: package_purger/gui/tabs/recovery.py:929
+#, python-format
+msgid "Snapshot capability unknown: %(error)s"
+msgstr "Snapshot-Fähigkeit unbekannt: %(error)s"
+
+#: package_purger/gui/tabs/settings.py:87
+#: package_purger/gui/tabs/settings.py:182
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: package_purger/gui/tabs/settings.py:91
+msgid "Application and system settings."
+msgstr "Anwendungs- und Systemeinstellungen."
+
+#: package_purger/gui/tabs/settings.py:135
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
+#: package_purger/gui/tabs/settings.py:156
+msgid "No settings match"
+msgstr "Keine passenden Einstellungen"
+
+#: package_purger/gui/tabs/settings.py:197
+#: package_purger/gui/tabs/settings.py:813
+#: package_purger/gui/tabs/settings.py:819
+msgid "System Info"
+msgstr "Systeminfo"
+
+#: package_purger/gui/tabs/settings.py:245
+msgid "Distro ID"
+msgstr "Distro-ID"
+
+#: package_purger/gui/tabs/settings.py:246
+msgid "Family"
+msgstr "Familie"
+
+#: package_purger/gui/tabs/settings.py:247
+msgid "Package manager"
+msgstr "Paketverwaltung"
+
+#: package_purger/gui/tabs/settings.py:248
+msgid "Package Purger support"
+msgstr "Package-Purger-Unterstützung"
+
+#: package_purger/gui/tabs/settings.py:251
+msgid "Version ID"
+msgstr "Versions-ID"
+
+#: package_purger/gui/tabs/settings.py:252
+msgid "Kernel"
+msgstr "Kernel"
+
+#: package_purger/gui/tabs/settings.py:253
+msgid "Architecture"
+msgstr "Architektur"
+
+#: package_purger/gui/tabs/settings.py:261
+msgid "Snapshot supported"
+msgstr "Snapshots unterstützt"
+
+#: package_purger/gui/tabs/settings.py:264
+#: package_purger/gui/tabs/settings.py:649
+msgid "Snapshot manager"
+msgstr "Snapshot-Manager"
+
+#: package_purger/gui/tabs/settings.py:266
+msgid "Snapshot type"
+msgstr "Snapshot-Typ"
+
+#: package_purger/gui/tabs/settings.py:282
+msgid "Agent Integration (MCP)"
+msgstr "Agentenintegration (MCP)"
+
+#: package_purger/gui/tabs/settings.py:284
+msgid ""
+"Local stdio MCP server for agents. No HTTP port or authentication. An agent "
+"starts package-purger-mcp or python3 -m package_purger.mcp; the GUI does not "
+"need to be running."
+msgstr ""
+"Lokaler stdio-MCP-Server für Agenten. Kein HTTP-Port und keine "
+"Authentifizierung. Ein Agent startet package-purger-mcp oder python3 -m "
+"package_purger.mcp; die GUI muss nicht laufen."
+
+#: package_purger/gui/tabs/settings.py:294
+msgid "Server command"
+msgstr "Server-Befehl"
+
+#: package_purger/gui/tabs/settings.py:297
+#: package_purger/gui/tabs/settings.py:779
+msgid "Copy"
+msgstr "Kopieren"
+
+#: package_purger/gui/tabs/settings.py:303
+msgid "Allow destructive MCP tasks"
+msgstr "Destruktive MCP-Aufgaben erlauben"
+
+#: package_purger/gui/tabs/settings.py:304
+msgid "Real changes still require dry_run=false and yes=true"
+msgstr "Echte Änderungen erfordern weiterhin dry_run=false und yes=true"
+
+#: package_purger/gui/tabs/settings.py:321
+msgid "MCP server command copied."
+msgstr "MCP-Server-Befehl kopiert."
+
+#: package_purger/gui/tabs/settings.py:380
+#: package_purger/gui/tabs/settings.py:508
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: package_purger/gui/tabs/settings.py:381
+#: package_purger/gui/tabs/settings.py:386
+msgid "Theme"
+msgstr "Design"
+
+#: package_purger/gui/tabs/settings.py:382
+msgid "Color mode"
+msgstr "Farbmodus"
+
+#: package_purger/gui/tabs/settings.py:383
+msgid "Light"
+msgstr "Hell"
+
+#: package_purger/gui/tabs/settings.py:383
+msgid "Dark"
+msgstr "Dunkel"
+
+#: package_purger/gui/tabs/settings.py:392
+msgid "Custom accent color"
+msgstr "Eigene Akzentfarbe"
+
+#: package_purger/gui/tabs/settings.py:392
+msgid "Override the theme accent; app-only"
+msgstr "Design-Akzentfarbe überschreiben; nur für die App"
+
+#: package_purger/gui/tabs/settings.py:437
+#: package_purger/gui/tabs/settings.py:438
+msgid "Language"
+msgstr "Sprache"
+
+#: package_purger/gui/tabs/settings.py:450
+msgid "Window"
+msgstr "Fenster"
+
+#: package_purger/gui/tabs/settings.py:451
+msgid "Remember window size"
+msgstr "Fenstergröße merken"
+
+#: package_purger/gui/tabs/settings.py:457
+msgid "Remember last tab"
+msgstr "Letzten Tab merken"
+
+#: package_purger/gui/tabs/settings.py:465
+msgid "Remember last Settings subtab"
+msgstr "Letzten Untertab der Einstellungen merken"
+
+#: package_purger/gui/tabs/settings.py:474
+msgid "Accessibility"
+msgstr "Barrierefreiheit"
+
+#: package_purger/gui/tabs/settings.py:475
+msgid "Compact density"
+msgstr "Kompakte Dichte"
+
+#: package_purger/gui/tabs/settings.py:483
+msgid "Reduce motion"
+msgstr "Bewegung reduzieren"
+
+#: package_purger/gui/tabs/settings.py:485
+msgid "On"
+msgstr "An"
+
+#: package_purger/gui/tabs/settings.py:485
+msgid "Off"
+msgstr "Aus"
+
+#: package_purger/gui/tabs/settings.py:495
+msgid "Text scale"
+msgstr "Textskalierung"
+
+#: package_purger/gui/tabs/settings.py:512
+#: package_purger/gui/tabs/settings.py:513
+#: package_purger/gui/tabs/settings.py:546
+msgid "Behavior"
+msgstr "Verhalten"
+
+#: package_purger/gui/tabs/settings.py:516
+msgid ""
+"Leftovers + AppImages only; package uninstall permanent; Flatpak `--delete-"
+"data` permanent"
+msgstr ""
+"Nur Reste + AppImages; Paket-Deinstallation dauerhaft; Flatpak `--delete-"
+"data` dauerhaft"
+
+#: package_purger/gui/tabs/settings.py:524
+msgid "Ask before deleting"
+msgstr "Vor dem Löschen fragen"
+
+#: package_purger/gui/tabs/settings.py:530
+msgid "Include system roots"
+msgstr "System-Stammverzeichnisse einschließen"
+
+#: package_purger/gui/tabs/settings.py:533
+msgid "Default deep search"
+msgstr "Tiefensuche standardmäßig"
+
+#: package_purger/gui/tabs/settings.py:536
+msgid "Show unknown entries"
+msgstr "Unbekannte Einträge anzeigen"
+
+#: package_purger/gui/tabs/settings.py:539
+msgid "Preselect scan results"
+msgstr "Suchergebnisse vorauswählen"
+
+#: package_purger/gui/tabs/settings.py:542
+msgid "Auto-refresh lists after delete"
+msgstr "Listen nach dem Löschen automatisch aktualisieren"
+
+#: package_purger/gui/tabs/settings.py:549
+#: package_purger/gui/tabs/settings.py:550
+#: package_purger/gui/tabs/settings.py:564
+msgid "Scanning"
+msgstr "Suche"
+
+#: package_purger/gui/tabs/settings.py:554
+msgid ""
+"Per package; caps leftovers found, not packages removed; scan shows limit "
+"reached"
+msgstr ""
+"Pro Paket; begrenzt gefundene Reste, nicht entfernte Pakete; die Suche zeigt "
+"„Limit erreicht“ an"
+
+#: package_purger/gui/tabs/settings.py:560
+msgid ""
+"Deep-search recursion depth per user root; no effect unless Deep search is on"
+msgstr ""
+"Tiefensuch-Rekursionstiefe pro Benutzer-Stammverzeichnis; wirkt nur bei "
+"aktivierter Tiefensuche"
+
+#: package_purger/gui/tabs/settings.py:567
+#: package_purger/gui/tabs/settings.py:568
+#: package_purger/gui/tabs/settings.py:642
+msgid "Safety"
+msgstr "Sicherheit"
+
+#: package_purger/gui/tabs/settings.py:570
+msgid "Snapshot failure policy"
+msgstr "Verhalten bei Snapshot-Fehler"
+
+#: package_purger/gui/tabs/settings.py:572
+msgid "Abort"
+msgstr "Abbrechen"
+
+#: package_purger/gui/tabs/settings.py:572 package_purger/gui/window.py:269
+#: package_purger/gui/window.py:623
+msgid "Continue"
+msgstr "Fortfahren"
+
+#: package_purger/gui/tabs/settings.py:586
+msgid "Journal retention"
+msgstr "Journal-Aufbewahrung"
+
+#: package_purger/gui/tabs/settings.py:592
+msgid "Warn about critical packages"
+msgstr "Vor kritischen Paketen warnen"
+
+#: package_purger/gui/tabs/settings.py:602
+msgid "Relax systemd unit cleanup"
+msgstr "Bereinigung verwaister systemd-Units erlauben"
+
+#: package_purger/gui/tabs/settings.py:603
+msgid ""
+"Allow purging orphaned unit files in /etc/systemd/system; systemd roots, "
+"*.wants/*.requires/*.masked and *.d stay protected."
+msgstr ""
+"Erlaubt das Bereinigen verwaister Unit-Dateien in /etc/systemd/system; "
+"systemd-Stammverzeichnisse, *.wants/*.requires/*.masked und *.d bleiben "
+"geschützt."
+
+#: package_purger/gui/tabs/settings.py:614
+msgid "Your protected paths"
+msgstr "Ihre geschützten Pfade"
+
+#: package_purger/gui/tabs/settings.py:615
+msgid ""
+"Paths you add here are never deleted, together with everything inside them."
+msgstr ""
+"Hier hinzugefügte Pfade werden nie gelöscht, einschließlich aller darin "
+"enthaltenen Dateien."
+
+#: package_purger/gui/tabs/settings.py:619
+msgid "Add a protected path"
+msgstr "Geschützten Pfad hinzufügen"
+
+#: package_purger/gui/tabs/settings.py:623
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: package_purger/gui/tabs/settings.py:629
+msgid "Choose a folder"
+msgstr "Ordner auswählen"
+
+#: package_purger/gui/tabs/settings.py:638
+msgid "Protected paths"
+msgstr "Geschützte Pfade"
+
+#: package_purger/gui/tabs/settings.py:638
+msgid "Built-in; always protected"
+msgstr "Eingebaut; immer geschützt"
+
+#: package_purger/gui/tabs/settings.py:650
+msgid "Auto"
+msgstr "Automatisch"
+
+#: package_purger/gui/tabs/settings.py:658
+msgid "Create snapshot now"
+msgstr "Jetzt Snapshot erstellen"
+
+#: package_purger/gui/tabs/settings.py:658
+msgid "Uses selected manager; requires system snapshot support"
+msgstr ""
+"Verwendet den ausgewählten Manager; erfordert System-Snapshot-Unterstützung"
+
+#: package_purger/gui/tabs/settings.py:660
+msgid "Create"
+msgstr "Erstellen"
+
+#: package_purger/gui/tabs/settings.py:666
+msgid "Restore overwrite policy"
+msgstr "Richtlinie zum Überschreiben bei Wiederherstellung"
+
+#: package_purger/gui/tabs/settings.py:668
+msgid "Ask"
+msgstr "Fragen"
+
+#: package_purger/gui/tabs/settings.py:668
+msgid "Never"
+msgstr "Nie"
+
+#: package_purger/gui/tabs/settings.py:668
+msgid "Always"
+msgstr "Immer"
+
+#: package_purger/gui/tabs/settings.py:675
+msgid "Show system paths in restore"
+msgstr "Systempfade bei Wiederherstellung anzeigen"
+
+#: package_purger/gui/tabs/settings.py:686
+msgid "Auto-empty trash after (days; 0 off)"
+msgstr "Papierkorb automatisch leeren nach (Tage; 0 aus)"
+
+#: package_purger/gui/tabs/settings.py:693
+msgid "Open trash folder"
+msgstr "Papierkorbordner öffnen"
+
+#: package_purger/gui/tabs/settings.py:693
+msgid "User trash only"
+msgstr "Nur Benutzer-Papierkorb"
+
+#: package_purger/gui/tabs/settings.py:694
+#: package_purger/gui/tabs/settings.py:699
+#: package_purger/gui/tabs/settings.py:760
+#: package_purger/gui/tabs/settings.py:784
+msgid "Open"
+msgstr "Öffnen"
+
+#: package_purger/gui/tabs/settings.py:698
+msgid "Open journal"
+msgstr "Journal öffnen"
+
+#: package_purger/gui/tabs/settings.py:703
+msgid "Clear journal"
+msgstr "Journal leeren"
+
+#: package_purger/gui/tabs/settings.py:703
+msgid "Destructive; confirmation required"
+msgstr "Destruktiv; Bestätigung erforderlich"
+
+#: package_purger/gui/tabs/settings.py:704
+msgid "Clear…"
+msgstr "Leeren…"
+
+#: package_purger/gui/tabs/settings.py:711
+#: package_purger/gui/tabs/settings.py:712
+msgid "Agent Integration"
+msgstr "Agentenintegration"
+
+#: package_purger/gui/tabs/settings.py:716
+#: package_purger/gui/tabs/settings.py:717
+#: package_purger/gui/tabs/settings.py:744
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: package_purger/gui/tabs/settings.py:719
+msgid "Notify when an operation finishes"
+msgstr "Benachrichtigen, wenn ein Vorgang abgeschlossen ist"
+
+#: package_purger/gui/tabs/settings.py:719
+msgid "Desktop notification when unfocused"
+msgstr "Desktop-Benachrichtigung bei fehlendem Fokus"
+
+#: package_purger/gui/tabs/settings.py:728
+msgid "Toast duration"
+msgstr "Toast-Dauer"
+
+#: package_purger/gui/tabs/settings.py:730
+msgid "Short"
+msgstr "Kurz"
+
+#: package_purger/gui/tabs/settings.py:730
+msgid "Long"
+msgstr "Lang"
+
+#: package_purger/gui/tabs/settings.py:737
+msgid "Show toasts on error"
+msgstr "Fehler-Toasts anzeigen"
+
+#: package_purger/gui/tabs/settings.py:740
+msgid "Show output on error"
+msgstr "Fehlerausgabe anzeigen"
+
+#: package_purger/gui/tabs/settings.py:747
+#: package_purger/gui/tabs/settings.py:748
+#: package_purger/gui/tabs/settings.py:809
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+#: package_purger/gui/tabs/settings.py:750
+msgid "Log level"
+msgstr "Protokollstufe"
+
+#: package_purger/gui/tabs/settings.py:752
+msgid "Debug"
+msgstr "Debug"
+
+#: package_purger/gui/tabs/settings.py:752
+msgid "Info"
+msgstr "Info"
+
+#: package_purger/gui/tabs/settings.py:752
+msgid "Warning"
+msgstr "Warnung"
+
+#: package_purger/gui/tabs/settings.py:752
+msgid "Error"
+msgstr "Fehler"
+
+#: package_purger/gui/tabs/settings.py:759
+msgid "Open log file"
+msgstr "Protokolldatei öffnen"
+
+#: package_purger/gui/tabs/settings.py:764
+msgid "Reset all settings"
+msgstr "Alle Einstellungen zurücksetzen"
+
+#: package_purger/gui/tabs/settings.py:764
+msgid "Restores defaults for all GUI settings"
+msgstr "Stellt die Standardwerte für alle GUI-Einstellungen wieder her"
+
+#: package_purger/gui/tabs/settings.py:766
+msgid "Reset…"
+msgstr "Zurücksetzen…"
+
+#: package_purger/gui/tabs/settings.py:768
+msgid "Reset all settings? This cannot be undone."
+msgstr ""
+"Alle Einstellungen zurücksetzen? Dies kann nicht rückgängig gemacht werden."
+
+#: package_purger/gui/tabs/settings.py:778
+msgid "Copy diagnostics"
+msgstr "Diagnose kopieren"
+
+#: package_purger/gui/tabs/settings.py:783
+msgid "Open log folder"
+msgstr "Protokollordner öffnen"
+
+#: package_purger/gui/tabs/settings.py:788
+msgid "Config path"
+msgstr "Konfigurationspfad"
+
+#: package_purger/gui/tabs/settings.py:789
+#: package_purger/gui/tabs/updates.py:101
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+#: package_purger/gui/tabs/settings.py:790
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+#: package_purger/gui/tabs/settings.py:798
+#: package_purger/gui/tabs/settings.py:1412
+msgid "Export settings"
+msgstr "Einstellungen exportieren"
+
+#: package_purger/gui/tabs/settings.py:798
+msgid "JSON; no secrets"
+msgstr "JSON; keine Geheimnisse"
+
+#: package_purger/gui/tabs/settings.py:799
+msgid "Export"
+msgstr "Exportieren"
+
+#: package_purger/gui/tabs/settings.py:803
+#: package_purger/gui/tabs/settings.py:1472
+msgid "Import settings"
+msgstr "Einstellungen importieren"
+
+#: package_purger/gui/tabs/settings.py:803
+msgid "Validate before applying"
+msgstr "Vor dem Anwenden prüfen"
+
+#: package_purger/gui/tabs/settings.py:804
+msgid "Import"
+msgstr "Importieren"
+
+#: package_purger/gui/tabs/settings.py:822
+#: package_purger/gui/tabs/settings.py:915
+#: package_purger/gui/tabs/settings.py:1053 package_purger/gui/window.py:108
+msgid "About"
+msgstr "Über"
+
+#: package_purger/gui/tabs/settings.py:840
+msgid "Package Purger on GitHub"
+msgstr "Package Purger auf GitHub"
+
+#: package_purger/gui/tabs/settings.py:852
+msgid "Application"
+msgstr "Anwendung"
+
+#: package_purger/gui/tabs/settings.py:861
+msgid "Installed via"
+msgstr "Installiert über"
+
+#: package_purger/gui/tabs/settings.py:866
+msgid "License"
+msgstr "Lizenz"
+
+#: package_purger/gui/tabs/settings.py:866
+msgid "GPL-2.0-only"
+msgstr "GPL-2.0-only"
+
+#: package_purger/gui/tabs/settings.py:868
+msgid "Open LICENSE"
+msgstr "LICENSE öffnen"
+
+#: package_purger/gui/tabs/settings.py:889
+msgid "Environment"
+msgstr "Umgebung"
+
+#: package_purger/gui/tabs/settings.py:890
+msgid "GTK"
+msgstr "GTK"
+
+#: package_purger/gui/tabs/settings.py:892
+msgid "libadwaita"
+msgstr "libadwaita"
+
+#: package_purger/gui/tabs/settings.py:1009
+#: package_purger/gui/tabs/settings.py:1011
+#: package_purger/gui/tabs/settings.py:1023
+#: package_purger/gui/tabs/settings.py:1025
+msgid "Support me on Ko-fi"
+msgstr "Unterstütze mich auf Ko-fi"
+
+#: package_purger/gui/tabs/settings.py:1036
+#, python-format
+msgid "Could not open %(url)s\n"
+msgstr "%(url)s konnte nicht geöffnet werden\n"
+
+#: package_purger/gui/tabs/settings.py:1037
+#, python-format
+msgid "Could not open %(url)s."
+msgstr "%(url)s konnte nicht geöffnet werden."
+
+#: package_purger/gui/tabs/settings.py:1043
+msgid "Could not open file\n"
+msgstr "Datei konnte nicht geöffnet werden\n"
+
+#: package_purger/gui/tabs/settings.py:1044
+msgid "Could not open file."
+msgstr "Datei konnte nicht geöffnet werden."
+
+#: package_purger/gui/tabs/settings.py:1114
+msgid "Relax systemd unit cleanup?"
+msgstr "Bereinigung verwaister systemd-Units erlauben?"
+
+#: package_purger/gui/tabs/settings.py:1116
+msgid ""
+"Allows purging orphaned unit files in `/etc/systemd/system`. `/etc/systemd`, "
+"`/etc/systemd/system`, `*.wants`, `*.requires`, `*.masked`, and `*.d` stay "
+"protected. May require `systemctl daemon-reload`. No snapshot is guaranteed."
+msgstr ""
+"Erlaubt das Bereinigen verwaister Unit-Dateien in `/etc/systemd/system`. `/"
+"etc/systemd`, `/etc/systemd/system`, `*.wants`, `*.requires`, `*.masked` und "
+"`*.d` bleiben geschützt. Kann `systemctl daemon-reload` erfordern. Ein "
+"Snapshot ist nicht garantiert."
+
+#: package_purger/gui/tabs/settings.py:1182
+#, python-format
+msgid "Protected: %(path)s"
+msgstr "Geschützt: %(path)s"
+
+#: package_purger/gui/tabs/settings.py:1188
+msgid "Removed protected path."
+msgstr "Geschützter Pfad entfernt."
+
+#: package_purger/gui/tabs/settings.py:1214
+msgid "Remove from protected paths"
+msgstr "Aus geschützten Pfaden entfernen"
+
+#: package_purger/gui/tabs/settings.py:1220
+msgid "No extra protected paths"
+msgstr "Keine zusätzlichen geschützten Pfade"
+
+#: package_purger/gui/tabs/settings.py:1220
+msgid "Add a folder or file below."
+msgstr "Ordner oder Datei unten hinzufügen."
+
+#: package_purger/gui/tabs/settings.py:1230
+msgid "Choose a folder to protect"
+msgstr "Zu schützenden Ordner auswählen"
+
+#: package_purger/gui/tabs/settings.py:1259
+#, python-format
+msgid ""
+"Auto-empty trash older than %(days)s days? This permanently deletes trashed "
+"items."
+msgstr ""
+"Papierkorb älter als %(days)s Tage automatisch leeren? Dies löscht Elemente "
+"im Papierkorb endgültig."
+
+#: package_purger/gui/tabs/settings.py:1266
+#, python-format
+msgid "Auto-empty trash older than %(days)s days: %(message)s\n"
+msgstr "Papierkorb älter als %(days)s Tage automatisch geleert: %(message)s\n"
+
+#: package_purger/gui/tabs/settings.py:1268
+#, python-format
+msgid "Trash auto-emptied (>%(days)s days)."
+msgstr "Papierkorb automatisch geleert (älter als %(days)s Tage)."
+
+#: package_purger/gui/tabs/settings.py:1323
+msgid "Settings reset."
+msgstr "Einstellungen zurückgesetzt."
+
+#: package_purger/gui/tabs/settings.py:1355
+msgid "Diagnostics copied."
+msgstr "Diagnose kopiert."
+
+#: package_purger/gui/tabs/settings.py:1379
+msgid "Config path copied."
+msgstr "Konfigurationspfad kopiert."
+
+#: package_purger/gui/tabs/settings.py:1404
+msgid "Settings exported without secrets."
+msgstr "Einstellungen ohne Geheimnisse exportiert."
+
+#: package_purger/gui/tabs/settings.py:1422
+#, python-format
+msgid "Export failed: %(error)s"
+msgstr "Export fehlgeschlagen: %(error)s"
+
+#: package_purger/gui/tabs/settings.py:1461
+msgid "Settings imported."
+msgstr "Einstellungen importiert."
+
+#: package_purger/gui/tabs/settings.py:1468
+#: package_purger/gui/tabs/settings.py:1481
+#: package_purger/gui/tabs/settings.py:1485
+#, python-format
+msgid "Import failed: %(error)s"
+msgstr "Import fehlgeschlagen: %(error)s"
+
+#: package_purger/gui/tabs/settings.py:1686
+#: package_purger/gui/tabs/settings.py:1688
+#, python-format
+msgid "Snapshot failed: %(error)s"
+msgstr "Snapshot fehlgeschlagen: %(error)s"
+
+#: package_purger/gui/tabs/settings.py:1708
+msgid "Journal cleared."
+msgstr "Journal geleert."
+
+#: package_purger/gui/tabs/settings.py:1714
+#, python-format
+msgid "Could not clear journal: %(error)s"
+msgstr "Journal konnte nicht geleert werden: %(error)s"
+
+#: package_purger/gui/tabs/settings.py:1716
+msgid "Clear journal? This cannot be undone."
+msgstr "Journal leeren? Dies kann nicht rückgängig gemacht werden."
+
+#: package_purger/gui/tabs/settings.py:1731
+msgid "Language changed. Restart to apply."
+msgstr "Sprache geändert. Zum Anwenden neu starten."
+
+#: package_purger/gui/tabs/settings.py:1734
+#: package_purger/gui/tabs/updates.py:102
+msgid "Restart now"
+msgstr "Jetzt neu starten"
+
+#: package_purger/gui/tabs/settings.py:1757
+#: package_purger/gui/tabs/updates.py:732
+msgid "Could not restart automatically."
+msgstr "Automatischer Neustart fehlgeschlagen."
+
+#: package_purger/gui/tabs/uninstall.py:22
+msgid "Danger zone"
+msgstr "Gefahrenzone"
+
+#: package_purger/gui/tabs/uninstall.py:23
+msgid "Purge the Purger!"
+msgstr "Entsorge den Purger!"
+
+#: package_purger/gui/tabs/uninstall.py:26
+msgid "Uninstall Package Purger"
+msgstr "Package Purger deinstallieren"
+
+#: package_purger/gui/tabs/uninstall.py:27
+msgid "Uninstall app-owned data; optional app-owned scanner leftovers; close."
+msgstr ""
+"App-eigene Daten deinstallieren; optionale app-eigene Scanner-Reste; "
+"schließen."
+
+#: package_purger/gui/tabs/uninstall.py:31
+msgid "Uninstall…"
+msgstr "Deinstallieren…"
+
+#: package_purger/gui/tabs/uninstall.py:34
+msgid "Irreversible; confirmation required"
+msgstr "Unumkehrbar; Bestätigung erforderlich"
+
+#: package_purger/gui/tabs/uninstall.py:47
+#, python-format
+msgid ""
+"\n"
+"\n"
+"Detected installation: %(kind)s"
+msgstr ""
+"\n"
+"\n"
+"Erkannte Installation: %(kind)s"
+
+#: package_purger/gui/tabs/uninstall.py:49
+#, python-format
+msgid " (%(detail)s)"
+msgstr " (%(detail)s)"
+
+#: package_purger/gui/tabs/uninstall.py:51
+#, python-format
+msgid ""
+"\n"
+"Packages: %(packages)s"
+msgstr ""
+"\n"
+"Pakete: %(packages)s"
+
+#: package_purger/gui/tabs/uninstall.py:53
+msgid ""
+"\n"
+"\n"
+"The AppImage file itself is kept unless you agree to delete it."
+msgstr ""
+"\n"
+"\n"
+"Die AppImage-Datei selbst bleibt erhalten, sofern Sie nicht ihrer Löschung "
+"zustimmen."
+
+#: package_purger/gui/tabs/uninstall.py:55
+msgid ""
+"\n"
+"\n"
+"Source checkout: no package removal; app-owned data + optional leftovers "
+"only."
+msgstr ""
+"\n"
+"\n"
+"Quellcode-Checkout: keine Paketentfernung; nur app-eigene Daten + optionale "
+"Reste."
+
+#: package_purger/gui/tabs/uninstall.py:61
+msgid "Uninstall Package Purger?"
+msgstr "Package Purger deinstallieren?"
+
+#: package_purger/gui/tabs/uninstall.py:64
+msgid ""
+"This is irreversible. Package Purger will uninstall the app, remove its app-"
+"owned configuration and data, then close. Optional scanner leftovers are "
+"separate; app-owned data is always removed."
+msgstr ""
+"Dies ist unumkehrbar. Package Purger deinstalliert die App, entfernt ihre "
+"app-eigene Konfiguration und Daten und schließt sich dann. Optionale Scanner-"
+"Reste sind separat; app-eigene Daten werden immer entfernt."
+
+#: package_purger/gui/tabs/uninstall.py:72
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+#: package_purger/gui/tabs/uninstall.py:84
+msgid "Also delete all app-owned scanner leftovers?"
+msgstr "Auch alle app-eigenen Scanner-Reste löschen?"
+
+#: package_purger/gui/tabs/uninstall.py:86
+msgid ""
+"Use Package Purger's own scanner to find and delete exact app-owned leftover "
+"names (user/system roots; protected paths, app-owned data, and files owned "
+"by other packages are excluded). Choose 'Uninstall only' to keep scanner "
+"leftovers."
+msgstr ""
+"Den eingebauten Scanner von Package Purger verwenden, um exakte app-eigene "
+"Restnamen zu finden und zu löschen (Benutzer-/System-Stammverzeichnisse; "
+"geschützte Pfade, app-eigene Daten und Dateien anderer Pakete sind "
+"ausgeschlossen). Wählen Sie „Nur deinstallieren“, um Scanner-Reste zu "
+"behalten."
+
+#: package_purger/gui/tabs/uninstall.py:93
+msgid "Uninstall + remove scanner leftovers"
+msgstr "Deinstallieren + Scanner-Reste entfernen"
+
+#: package_purger/gui/tabs/uninstall.py:94
+msgid "Uninstall only"
+msgstr "Nur deinstallieren"
+
+#: package_purger/gui/tabs/uninstall.py:116
+msgid "  (unknown AppImage path)"
+msgstr "  (unbekannter AppImage-Pfad)"
+
+#: package_purger/gui/tabs/uninstall.py:118
+msgid "Also delete the AppImage file(s)?"
+msgstr "Auch die AppImage-Datei(en) löschen?"
+
+#: package_purger/gui/tabs/uninstall.py:121
+msgid ""
+"By default the AppImage file itself is NOT deleted. Choose 'Delete AppImage "
+"too' to remove it:\n"
+msgstr ""
+"Standardmäßig wird die AppImage-Datei selbst NICHT gelöscht. Wählen Sie "
+"„AppImage ebenfalls löschen“, um sie zu entfernen:\n"
+
+#: package_purger/gui/tabs/uninstall.py:128
+msgid "Keep AppImage file"
+msgstr "AppImage-Datei behalten"
+
+#: package_purger/gui/tabs/uninstall.py:129
+msgid "Delete AppImage too"
+msgstr "AppImage ebenfalls löschen"
+
+#: package_purger/gui/tabs/uninstall.py:203
+msgid "Uninstall did not fully complete. See output.\n"
+msgstr "Deinstallation nicht vollständig abgeschlossen. Siehe Ausgabe.\n"
+
+#: package_purger/gui/tabs/uninstall.py:205
+msgid ""
+"\n"
+"Uninstall errors:\n"
+msgstr ""
+"\n"
+"Deinstallationsfehler:\n"
+
+#: package_purger/gui/tabs/uninstall.py:209
+msgid "Uninstall complete"
+msgstr "Deinstallation abgeschlossen"
+
+#: package_purger/gui/tabs/uninstall.py:211
+#, python-format
+msgid ""
+"Package Purger was uninstalled (%(kind)s). Removed %(packages)s package(s), "
+"%(leftovers)s leftover path(s), %(appdata)s app-data path(s). Closing."
+msgstr ""
+"Package Purger wurde deinstalliert (%(kind)s). %(packages)s Paket(e), "
+"%(leftovers)s Restpfad(e), %(appdata)s App-Datenpfad(e) entfernt. Wird "
+"geschlossen."
+
+#: package_purger/gui/tabs/uninstall.py:223
+msgid "Close"
+msgstr "Schließen"
+
+#: package_purger/gui/tabs/updates.py:30
+msgid "Update available"
+msgstr "Update verfügbar"
+
+#: package_purger/gui/tabs/updates.py:35 package_purger/gui/tabs/updates.py:98
+msgid "View release"
+msgstr "Release anzeigen"
+
+#: package_purger/gui/tabs/updates.py:36
+msgid "Dismiss"
+msgstr "Ausblenden"
+
+#: package_purger/gui/tabs/updates.py:65
+msgid "Updates"
+msgstr "Updates"
+
+#: package_purger/gui/tabs/updates.py:67
+msgid ""
+"Update checks contact api.github.com; downloads come from github.com/"
+"CutTheMike/package-purger/releases."
+msgstr ""
+"Update-Prüfungen kontaktieren api.github.com; Downloads stammen von "
+"github.com/CutTheMike/package-purger/releases."
+
+#: package_purger/gui/tabs/updates.py:72
+msgid "Check for updates automatically"
+msgstr "Automatisch nach Updates suchen"
+
+#: package_purger/gui/tabs/updates.py:78 package_purger/gui/tabs/updates.py:80
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+#: package_purger/gui/tabs/updates.py:79
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+#: package_purger/gui/tabs/updates.py:85
+msgid "Update status"
+msgstr "Update-Status"
+
+#: package_purger/gui/tabs/updates.py:85 package_purger/gui/tabs/updates.py:189
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+#: package_purger/gui/tabs/updates.py:89
+msgid "Last checked"
+msgstr "Zuletzt geprüft"
+
+#: package_purger/gui/tabs/updates.py:94
+msgid "Update actions"
+msgstr "Update-Aktionen"
+
+#: package_purger/gui/tabs/updates.py:99
+msgid "Download update"
+msgstr "Update herunterladen"
+
+#: package_purger/gui/tabs/updates.py:100
+msgid "Copy command"
+msgstr "Befehl kopieren"
+
+#: package_purger/gui/tabs/updates.py:116
+msgid "Verification"
+msgstr "Verifizierung"
+
+#: package_purger/gui/tabs/updates.py:121
+msgid "Package manager command"
+msgstr "Paketverwaltungs-Befehl"
+
+#: package_purger/gui/tabs/updates.py:126
+msgid "Download progress"
+msgstr "Download-Fortschritt"
+
+#: package_purger/gui/tabs/updates.py:191
+msgid "Could not check for updates"
+msgstr "Updates konnten nicht geprüft werden"
+
+#: package_purger/gui/tabs/updates.py:195
+msgid "Up to date"
+msgstr "Aktuell"
+
+#: package_purger/gui/tabs/updates.py:291
+msgid "Checking…"
+msgstr "Wird geprüft…"
+
+#: package_purger/gui/tabs/updates.py:352
+#, python-format
+msgid "Package Purger v%(version)s is available."
+msgstr "Package Purger v%(version)s ist verfügbar."
+
+#: package_purger/gui/tabs/updates.py:385
+msgid "Update notification dismissed."
+msgstr "Update-Benachrichtigung ausgeblendet."
+
+#: package_purger/gui/tabs/updates.py:429
+msgid "No update is available to download."
+msgstr "Kein Update zum Herunterladen verfügbar."
+
+#: package_purger/gui/tabs/updates.py:432
+msgid "No matching package asset; download from the release page."
+msgstr "Kein passendes Paket-Asset; von der Release-Seite herunterladen."
+
+#: package_purger/gui/tabs/updates.py:435
+msgid ""
+"SHA256SUMS is missing for this release; download manually from the release "
+"page."
+msgstr ""
+"SHA256SUMS fehlt für dieses Release; manuell von der Release-Seite "
+"herunterladen."
+
+#: package_purger/gui/tabs/updates.py:439
+msgid ""
+"Automatic download is not available for this install; use the release page."
+msgstr ""
+"Automatischer Download ist für diese Installation nicht verfügbar; verwenden "
+"Sie die Release-Seite."
+
+#: package_purger/gui/tabs/updates.py:448
+#, python-format
+msgid ""
+"Version: %(version)s\n"
+"Asset: %(asset)s\n"
+"Size: %(size)s\n"
+"Source: %(url)s"
+msgstr ""
+"Version: %(version)s\n"
+"Asset: %(asset)s\n"
+"Größe: %(size)s\n"
+"Quelle: %(url)s"
+
+#: package_purger/gui/tabs/updates.py:457
+msgid "If apk rejects the package signing key, check the Alpine keyring."
+msgstr ""
+"Falls apk den Paketsignaturschlüssel ablehnt, prüfen Sie den Alpine-"
+"Schlüsselbund."
+
+#: package_purger/gui/tabs/updates.py:460
+#, python-format
+msgid "Note: %(note)s"
+msgstr "Hinweis: %(note)s"
+
+#: package_purger/gui/tabs/updates.py:461
+msgid "Download update?"
+msgstr "Update herunterladen?"
+
+#: package_purger/gui/tabs/updates.py:463
+msgid "Download"
+msgstr "Herunterladen"
+
+#: package_purger/gui/tabs/updates.py:625
+msgid "Update download cancelled."
+msgstr "Update-Download abgebrochen."
+
+#: package_purger/gui/tabs/updates.py:630
+#, python-format
+msgid "Update download failed: %(error)s"
+msgstr "Update-Download fehlgeschlagen: %(error)s"
+
+#: package_purger/gui/tabs/updates.py:634
+msgid "Signature verified"
+msgstr "Signatur verifiziert"
+
+#: package_purger/gui/tabs/updates.py:636
+msgid "Checksum verified (signature not checked)"
+msgstr "Prüfsumme verifiziert (Signatur nicht geprüft)"
+
+#: package_purger/gui/tabs/updates.py:644
+#, python-format
+msgid "Could not replace AppImage: %(error)s"
+msgstr "AppImage konnte nicht ersetzt werden: %(error)s"
+
+#: package_purger/gui/tabs/updates.py:656
+msgid "Update installed. Restart to apply."
+msgstr "Update installiert. Zum Anwenden neu starten."
+
+#: package_purger/gui/tabs/updates.py:678
+#: package_purger/gui/tabs/updates.py:682
+msgid "Update downloaded."
+msgstr "Update heruntergeladen."
+
+#: package_purger/gui/tabs/updates.py:701
+msgid "No update command available."
+msgstr "Kein Update-Befehl verfügbar."
+
+#: package_purger/gui/tabs/updates.py:704
+msgid "Command copied."
+msgstr "Befehl kopiert."
+
+#: package_purger/gui/tabs/updates.py:706
+msgid "Could not copy command."
+msgstr "Befehl konnte nicht kopiert werden."
+
+#: package_purger/gui/tabs/updates.py:720
+msgid "Could not open update folder."
+msgstr "Update-Ordner konnte nicht geöffnet werden."
+
+#: package_purger/gui/tabs/updates.py:726
+msgid "No installed update to restart."
+msgstr "Kein installiertes Update zum Neustarten."
+
+#: package_purger/gui/widgets/menus.py:41
+msgid "Open in file manager"
+msgstr "Im Dateimanager öffnen"
+
+#: package_purger/gui/widgets/menus.py:87
+#, python-format
+msgid "Open in file manager failed: %(error)s\n"
+msgstr "Öffnen im Dateimanager fehlgeschlagen: %(error)s\n"
+
+#: package_purger/gui/widgets/output.py:22
+msgid "Activity log"
+msgstr "Aktivitätsprotokoll"
+
+#: package_purger/gui/widgets/output.py:45
+msgid "Cancel operation"
+msgstr "Vorgang abbrechen"
+
+#: package_purger/gui/widgets/output.py:69
+msgid "moved to trash"
+msgstr "in den Papierkorb verschoben"
+
+#: package_purger/gui/widgets/output.py:69
+msgid "freed"
+msgstr "freigegeben"
+
+#: package_purger/gui/window.py:85
+msgid "Ready"
+msgstr "Bereit"
+
+#: package_purger/gui/window.py:254
+msgid "Operation finished."
+msgstr "Vorgang abgeschlossen."
+
+#: package_purger/gui/window.py:267
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: package_purger/gui/window.py:278
+msgid "Deep search warning"
+msgstr "Warnung zur Tiefensuche"
+
+#: package_purger/gui/window.py:279
+msgid ""
+"Deep search is for advanced users. It can match folders that belong to "
+"another app. Review every result before deleting."
+msgstr ""
+"Die Tiefensuche ist für fortgeschrittene Benutzer. Sie kann Ordner finden, "
+"die zu einer anderen App gehören. Prüfen Sie jedes Ergebnis vor dem Löschen."
+
+#: package_purger/gui/window.py:283 package_purger/gui/window.py:307
+msgid "I understand"
+msgstr "Verstanden"
+
+#: package_purger/gui/window.py:302
+msgid "Force system warning"
+msgstr "Warnung zu „System erzwingen“"
+
+#: package_purger/gui/window.py:303
+msgid ""
+"Force system allows deleting critical packages. The system may stop working. "
+"Only continue if you know what you are doing."
+msgstr ""
+"„System erzwingen“ erlaubt das Löschen kritischer Pakete. Das System kann "
+"anschließend nicht mehr funktionieren. Fahren Sie nur fort, wenn Sie wissen, "
+"was Sie tun."
+
+#: package_purger/gui/window.py:354
+msgid "Purge files?"
+msgstr "Dateien bereinigen?"
+
+#: package_purger/gui/window.py:355
+msgid ""
+"You are about to delete files. Verify the selection before continuing.\n"
+"No backup is created automatically before deletion."
+msgstr ""
+"Sie sind dabei, Dateien zu löschen. Prüfen Sie die Auswahl, bevor Sie "
+"fortfahren.\n"
+"Vor dem Löschen wird keine Sicherung automatisch erstellt."
+
+#: package_purger/gui/window.py:359
+msgid "Delete"
+msgstr "Löschen"
+
+#: package_purger/gui/window.py:368
+msgid "Backup before deleting?"
+msgstr "Vor dem Löschen sichern?"
+
+#: package_purger/gui/window.py:369
+msgid ""
+"Create a system snapshot first? A snapshot can restore system files if "
+"something breaks."
+msgstr ""
+"Zuerst einen System-Snapshot erstellen? Ein Snapshot kann Systemdateien "
+"wiederherstellen, falls etwas schiefgeht."
+
+#: package_purger/gui/window.py:372
+msgid "Delete without snapshot"
+msgstr "Ohne Snapshot löschen"
+
+#: package_purger/gui/window.py:373
+msgid "Create snapshot and delete"
+msgstr "Snapshot erstellen und löschen"
+
+#: package_purger/gui/window.py:559 package_purger/gui/window.py:570
+msgid "Stopping after the current step…\n"
+msgstr "Wird nach dem aktuellen Schritt angehalten…\n"
+
+#: package_purger/gui/window.py:576
+#, python-format
+msgid ""
+"\n"
+"ERROR: %(error)s\n"
+msgstr ""
+"\n"
+"FEHLER: %(error)s\n"
+
+#: package_purger/gui/window.py:577
+#, python-format
+msgid "Error: %(error)s"
+msgstr "Fehler: %(error)s"
+
+#: package_purger/gui/window.py:621
+msgid "Authentication required"
+msgstr "Authentifizierung erforderlich"
+
+#: package_purger/gui/window.py:621
+msgid "Enter your sudo password to continue."
+msgstr "Geben Sie Ihr sudo-Passwort ein, um fortzufahren."
+
+#: package_purger/gui/window.py:630
+msgid "sudo password"
+msgstr "sudo-Passwort"
+
+#: package_purger/gui/window.py:771
+msgid "An operation is running"
+msgstr "Ein Vorgang läuft"
+
+#: package_purger/gui/window.py:772
+msgid "Wait for it to finish, or cancel the scan first."
+msgstr "Warten Sie darauf, oder brechen Sie zuerst die Suche ab."
+
+#: package_purger/gui/window.py:825
+msgid "Cleared purge results."
+msgstr "Bereinigungsergebnisse geleert."
+
+#: package_purger/gui/window.py:831
+msgid "Cleared installed results."
+msgstr "Installationsergebnisse geleert."
+
+#: package_purger/operations.py:112
+msgid "Allow purging critical system packages?"
+msgstr ""
+
+#: package_purger/operations.py:207
+msgid "Proceed with package removal and leftover deletion?"
+msgstr ""
+
+#: package_purger/operations.py:467 package_purger/operations.py:521
+#, python-format
+msgid "Delete %(paths)s?"
+msgstr ""
+
+#: package_purger/text.py:17
+msgid "AppImage"
+msgstr "AppImage"
+
+#: package_purger/text.py:22
+msgid "System Package"
+msgstr "Systempaket"
+
+#: package_purger/text.py:23
+msgid "Leftover"
+msgstr "Rest"
+
+#: package_purger/text.py:25
+msgid "Backup & Recovery"
+msgstr "Sicherung & Wiederherstellung"
+
+#: package_purger/text.py:26
+msgid "Maximum results"
+msgstr "Maximale Ergebnisse"
+
+#: package_purger/text.py:27
+msgid "Maximum depth"
+msgstr "Maximale Tiefe"
+
+#: package_purger/text.py:28
+msgid "Auto (System)"
+msgstr "Automatisch (System)"
+
+#: package_purger/text.py:95
+#, python-format
+msgid "%(n)s package"
+msgid_plural "%(n)s packages"
+msgstr[0] "%(n)s Paket"
+msgstr[1] "%(n)s Pakete"
+
+#: package_purger/text.py:97
+#, python-format
+msgid "%(n)s orphan"
+msgid_plural "%(n)s orphans"
+msgstr[0] "%(n)s Waise"
+msgstr[1] "%(n)s Waisen"
+
+#: package_purger/text.py:99
+#, python-format
+msgid "%(n)s dependency"
+msgid_plural "%(n)s dependencies"
+msgstr[0] "%(n)s Abhängigkeit"
+msgstr[1] "%(n)s Abhängigkeiten"
+
+#: package_purger/text.py:101
+#, python-format
+msgid "%(n)s path"
+msgid_plural "%(n)s paths"
+msgstr[0] "%(n)s Pfad"
+msgstr[1] "%(n)s Pfade"
+
+#: package_purger/text.py:103
+#, python-format
+msgid "%(n)s entry"
+msgid_plural "%(n)s entries"
+msgstr[0] "%(n)s Eintrag"
+msgstr[1] "%(n)s Einträge"
+
+#: package_purger/text.py:105
+#, python-format
+msgid "%(n)s leftover"
+msgid_plural "%(n)s leftovers"
+msgstr[0] "%(n)s Rest"
+msgstr[1] "%(n)s Reste"
+
+#: package_purger/text.py:107
+#, python-format
+msgid "%(n)s leftover path"
+msgid_plural "%(n)s leftover paths"
+msgstr[0] "%(n)s Restpfad"
+msgstr[1] "%(n)s Restpfade"
+
+#: package_purger/text.py:109
+#, python-format
+msgid "%(n)s item"
+msgid_plural "%(n)s items"
+msgstr[0] "%(n)s Element"
+msgstr[1] "%(n)s Elemente"
+
+#: package_purger/text.py:111
+#, python-format
+msgid "%(n)s result"
+msgid_plural "%(n)s results"
+msgstr[0] "%(n)s Ergebnis"
+msgstr[1] "%(n)s Ergebnisse"
+
+#: package_purger/text.py:113
+#, python-format
+msgid "%(n)s expired trash entry"
+msgid_plural "%(n)s expired trash entries"
+msgstr[0] "%(n)s abgelaufener Papierkorbeintrag"
+msgstr[1] "%(n)s abgelaufene Papierkorbeinträge"
+
+#: package_purger/text.py:115
+#, python-format
+msgid "%(n)s file"
+msgid_plural "%(n)s files"
+msgstr[0] "%(n)s Datei"
+msgstr[1] "%(n)s Dateien"
+
+#: package_purger/text.py:117
+#, python-format
+msgid "%(n)s AppImage"
+msgid_plural "%(n)s AppImages"
+msgstr[0] "%(n)s AppImage"
+msgstr[1] "%(n)s AppImages"
+
+#: package_purger/text.py:118
+#, python-format
+msgid "%(n)s "
+msgid_plural "%(n)s "
+msgstr[0] "%(n)s "
+msgstr[1] "%(n)s "
+
+#: package_purger/text.py:142
+#, python-format
+msgid "Scan cancelled: %(count)s found"
+msgstr "Suche abgebrochen: %(count)s gefunden"
+
+#: package_purger/text.py:147
+#, python-format
+msgid "Delete %(packages)s and %(leftovers)s?"
+msgstr "%(packages)s und %(leftovers)s löschen?"
+
+#: package_purger/text.py:153
+msgid "found"
+msgstr "gefunden"
+
+#: package_purger/text.py:154
+msgid "shown"
+msgstr "angezeigt"
+
+#: package_purger/text.py:173
+#, python-format
+msgid "%(shown)s of %(total)s %(noun)s shown"
+msgstr "%(shown)s von %(total)s %(noun)s angezeigt"
+
+#: package_purger/text.py:177
+#, python-format
+msgid "%(count)s %(verb)s"
+msgstr "%(count)s %(verb)s"
+
+#: package_purger/text.py:180
+#, python-format
+msgid "%(base)s | %(extra)s"
+msgstr "%(base)s | %(extra)s"

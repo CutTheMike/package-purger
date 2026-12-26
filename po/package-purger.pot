@@ -635,7 +635,7 @@ msgstr ""
 msgid "max entries for --list"
 msgstr ""
 
-#: package_purger/cli.py:1074
+#: package_purger/cli.py:1065
 msgid ""
 "package-purger: unsupported operating system; supported: Arch (pacman), "
 "Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk)."

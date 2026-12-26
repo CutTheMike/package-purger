@@ -1182,14 +1182,14 @@ English.
 
 #### Phase 8 - GUI translations
 
-- [ ] Add `po/de.po`, `po/fr.po`, `po/ru.po`, and `po/zh_CN.po`.
-- [ ] Translate GUI strings only; keep non-GUI msgids untranslated.
-- [ ] Compile all five `.mo` catalogs and update locale build comments.
-- [ ] Verify language list endonyms and Auto detection for all four locales.
-- [ ] Force CLI output and logs/journal/exceptions/JSON to stay English.
-- [ ] Update i18n tests, GUI-only catalog check, lint allowlist, and POT/compile
+- [x] Add `po/de.po`, `po/fr.po`, `po/ru.po`, and `po/zh_CN.po`.
+- [x] Translate GUI strings only; keep non-GUI msgids untranslated.
+- [x] Compile all five `.mo` catalogs and update locale build comments.
+- [x] Verify language list endonyms and Auto detection for all four locales.
+- [x] Force CLI output and logs/journal/exceptions/JSON to stay English.
+- [x] Update i18n tests, GUI-only catalog check, lint allowlist, and POT/compile
       checks.
-- [ ] Run GUI Xvfb smoke per language.
+- [x] Run GUI Xvfb smoke per language.
 
 #### Phase 9 - Validation and local release rebuild
 

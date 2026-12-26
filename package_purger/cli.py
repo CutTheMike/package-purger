@@ -1031,21 +1031,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def app_config_language() -> str:
-    """Read the saved GUI language setting for CLI localization."""
-    from .config import gui_settings
-
-    return str(gui_settings().get("language", "auto"))
-
-
 def main(argv=None) -> int:
+    # CLI output is English-only (D21): ignore system locale, GUI language
+    # settings, and catalog environment overrides.
+    i18n.init_english()
     install_excepthook()
     setup_logging()
-    try:
-        language = app_config_language()
-    except Exception:
-        language = "auto"
-    i18n.init(language)
     parser = build_parser()
     args = parser.parse_args(argv)
     setup_logging(

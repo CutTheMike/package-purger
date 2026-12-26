@@ -389,10 +389,11 @@ run_checks() {
         cd "$tree"
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
         bash -n scripts/ready-to-ship.sh
-        # locale catalogs: POT freshness + compile; 1.0.3 ships the English
-        # source catalog (po/en.po), compiled into the package locale tree.
+        # locale catalogs: POT freshness + compile; 1.0.3 ships GUI catalogs
+        # for en, de, fr, ru, and zh_CN, compiled into the package locale tree.
         bash scripts/update-pot.sh --check
         bash scripts/compile-locales.sh
+        "$PY" scripts/check_locale_catalogs.py
         if ! find package_purger/locale -name '*.mo' -print -quit 2>/dev/null | grep -q .; then
             die "no compiled package_purger/locale/**/*.mo was found"
         fi
@@ -529,8 +530,8 @@ audit_minimal() { # artifact [binary]
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
     hits="$(printf '%s\n' "$listing" | grep -E "$JUNK_RE" || true)"
     if [ -n "$hits" ]; then err "audit FAILED junk in $base:"; printf '%s\n' "$hits" | head >&2; return 1; fi
-    # Translation catalogs audit: every format must contain the compiled
-    # gettext catalog, including the English source catalog shipped in 1.0.3.
+    # Translation catalogs audit: every format must contain compiled gettext
+    # catalogs, including the English source catalog and GUI translations.
     if ! grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo' <<<"$listing"; then
         err "audit FAILED no compiled locale catalog (.mo) in $base"; return 1
     fi

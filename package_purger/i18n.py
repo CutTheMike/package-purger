@@ -11,8 +11,9 @@ Language resolution (D3):
   catalogs: exact code first, then the language prefix.
 - ``C``, ``POSIX``, empty, and unknown values fall back to English (``en``).
 
-Logs, journal entries, exception messages and machine-readable output are
-never translated (D4).
+Translations are GUI-only (D21). The CLI calls :func:`init_english` so command
+output never loads a translated catalog. Logs, journal entries, exception
+messages and machine-readable output are never translated (D4).
 """
 
 from __future__ import annotations
@@ -62,7 +63,7 @@ LANGUAGE_NAMES: dict[str, str] = {
     "tr": "Türkçe",
     "ja": "日本語",
     "ko": "한국어",
-    "zh_CN": "中文 (简体)",
+    "zh_CN": "简体中文",
     "zh_TW": "中文 (繁體)",
     "ar": "العربية",
     "he": "עברית",
@@ -163,9 +164,11 @@ def detect_system_language(env: Mapping[str, str] | None = None) -> str:
         if value:
             candidates.append(value)
     for candidate in candidates:
-        if candidate.upper() in ("C", "POSIX"):
-            continue
         normalized = normalize_locale(candidate)
+        if candidate.upper() in ("C", "POSIX") or normalized.lower() in ("c", "posix"):
+            # An explicit C/POSIX locale disables localization; lower-priority
+            # variables (for example LANG=de_DE after LC_ALL=C) must not revive it.
+            return ENGLISH
         matched = _match_language(normalized, codes)
         if matched:
             return matched
@@ -194,11 +197,22 @@ def resolve_language(language: str | None = None, env: Mapping[str, str] | None 
     return _match_language(normalized, codes) or ENGLISH
 
 
+def init_english() -> str:
+    """Force English without resolving locale env or loading any catalog.
+
+    Used by the CLI and non-GUI entry points (D21).
+    """
+    global _translation, _current_language
+    _translation = gettext.NullTranslations()
+    _current_language = ENGLISH
+    return ENGLISH
+
+
 def init(language: str | None = None) -> str:
     """Load the catalog for *language* and install translation helpers.
 
     Returns the effective language code. Never raises; missing catalogs fall
-    back to English silently (D15: 1.0.3 ships source strings only).
+    back to English silently.
     """
     global _translation, _current_language
     effective = resolve_language(language)
@@ -266,6 +280,7 @@ __all__ = [
     "current_language",
     "detect_system_language",
     "init",
+    "init_english",
     "is_rtl",
     "locale_dir",
     "ngettext",

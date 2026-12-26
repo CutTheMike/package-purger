@@ -16,9 +16,11 @@ Use this checklist for each release. It references the scripts in `scripts/`.
 2. Refresh and validate locale catalogs before testing:
    `bash scripts/update-pot.sh` (or verify with
    `bash scripts/update-pot.sh --check`), update `po/en.po` headers, and run
-   `bash scripts/compile-locales.sh`. Run the i18n string lint used by the
-   test suite. Commit the refreshed `po/package-purger.pot`, `po/en.po`, and
-   compiled `.mo` catalog.
+   `bash scripts/compile-locales.sh`. Run `python3 scripts/check_locale_catalogs.py`
+   (GUI-only catalog check, headers/plurals, compiled `.mo` freshness) and the
+   i18n string lint used by the test suite. Commit the refreshed
+   `po/package-purger.pot`, all `po/*.po` catalogs, and the compiled `.mo`
+   catalogs for en, de, fr, ru, and zh_CN.
 3. Run the full test suite: `python3 -m pytest`, then
    `python3 -m compileall package_purger`. With version X.Y.Z, verify
    `RELEASE_TAG=vX.Y.Z python3 -m pytest tests/test_version_consistency.py`

@@ -193,6 +193,142 @@ class AutoDetectionTests(unittest.TestCase):
         self.assertEqual(by_code["pt_BR"], "Português (Brasil)")
 
 
+class RealCatalogTests(unittest.TestCase):
+    """Bundled GUI catalogs (English, German, French, Russian, Chinese)."""
+
+    def setUp(self):
+        self._saved = {key: os.environ.get(key) for key in _ENV_KEYS}
+        for key in _ENV_KEYS:
+            os.environ.pop(key, None)
+        i18n.init("en")
+
+    def tearDown(self):
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        i18n.init("en")
+
+    def test_bundled_catalogs_and_endonyms(self):
+        langs = i18n.available_languages()
+        self.assertEqual([lang.code for lang in langs], ["en", "de", "fr", "ru", "zh_CN"])
+        self.assertEqual(
+            [lang.name for lang in langs],
+            ["English", "Deutsch", "Français", "Русский", "简体中文"],
+        )
+        for lang in langs:
+            self.assertFalse(lang.rtl)
+
+    def test_auto_detection_for_shipped_locales(self):
+        cases = [
+            ({"LANG": "de_DE.UTF-8"}, "de"),
+            ({"LANG": "fr_FR.UTF-8"}, "fr"),
+            ({"LANG": "ru_RU.UTF-8"}, "ru"),
+            ({"LANG": "zh_CN.UTF-8"}, "zh_CN"),
+            ({"LANG": "zh_CN"}, "zh_CN"),
+            ({"LANG": "de_AT.UTF-8"}, "de"),
+            ({"LANGUAGE": "ru:de"}, "ru"),
+            ({"LC_ALL": "C", "LANG": "de_DE.UTF-8"}, "en"),
+            ({"LANG": "POSIX"}, "en"),
+            ({"LANG": "unknown_XX.UTF-8"}, "en"),
+            ({}, "en"),
+        ]
+        for env, expected in cases:
+            with self.subTest(env=env):
+                self.assertEqual(i18n.detect_system_language(env), expected)
+
+    def test_each_catalog_translates_gui_strings(self):
+        samples = {
+            "de": {
+                "label": ("Settings", "Einstellungen"),
+                "dialog": ("Purge files?", "Dateien bereinigen?"),
+                "toast": ("Snapshot created.", "Snapshot erstellt."),
+                "notice": ("Language changed. Restart to apply.", "Sprache geändert. Zum Anwenden neu starten."),
+            },
+            "fr": {
+                "label": ("Settings", "Paramètres"),
+                "dialog": ("Purge files?", "Purger les fichiers ?"),
+                "toast": ("Snapshot created.", "Instantané créé."),
+                "notice": ("Language changed. Restart to apply.", "Langue modifiée. Redémarrez pour appliquer."),
+            },
+            "ru": {
+                "label": ("Settings", "Настройки"),
+                "dialog": ("Purge files?", "Очистить файлы?"),
+                "toast": ("Snapshot created.", "Снимок создан."),
+                "notice": (
+                    "Language changed. Restart to apply.",
+                    "Язык изменён. Перезапустите приложение для применения.",
+                ),
+            },
+            "zh_CN": {
+                "label": ("Settings", "设置"),
+                "dialog": ("Purge files?", "清理文件？"),
+                "toast": ("Snapshot created.", "已创建快照。"),
+                "notice": ("Language changed. Restart to apply.", "语言已更改。重启后应用。"),
+            },
+        }
+        for lang, expected in samples.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(i18n.init(lang), lang)
+                self.assertEqual(i18n.current_language(), lang)
+                for msgid, translation in expected.values():
+                    self.assertEqual(i18n._(msgid), translation)
+                # Untranslated/missing msgids fall back to English.
+                self.assertEqual(i18n._("Unrelated string"), "Unrelated string")
+
+    def test_placeholders_and_plural_forms(self):
+        expectations = {
+            "de": {
+                "package": ("1 Paket", "2 Pakete", "0 Pakete", "21 Pakete"),
+                "dialog": "2 Pakete und 3 Restpfade löschen?",
+                "added": "2 Elemente zum Tab „Bereinigen“ hinzugefügt",
+            },
+            "fr": {
+                "package": ("1 paquet", "2 paquets", "0 paquet", "21 paquets"),
+                "dialog": "Supprimer 2 paquets et 3 chemins résiduels ?",
+                "added": "2 éléments ajouté(s) à l’onglet Purger",
+            },
+            "ru": {
+                "package": ("1 пакет", "2 пакета", "0 пакетов", "21 пакет"),
+                "dialog": "Удалить 2 пакета и 3 пути остатков?",
+                "added": "Добавлено 2 элемента на вкладку «Очистка»",
+            },
+            "zh_CN": {
+                "package": ("1 个软件包", "2 个软件包", "0 个软件包", "21 个软件包"),
+                "dialog": "删除 2 个软件包和 3 个残留路径？",
+                "added": "已将 2 个项目添加到“清理”标签页",
+            },
+        }
+        for lang, expected in expectations.items():
+            with self.subTest(lang=lang):
+                i18n.init(lang)
+                self.assertEqual(text.count(1, "package"), expected["package"][0])
+                self.assertEqual(text.count(2, "package"), expected["package"][1])
+                self.assertEqual(text.count(0, "package"), expected["package"][2])
+                self.assertEqual(text.count(21, "package"), expected["package"][3])
+                self.assertEqual(text.purge_summary(2, 3), expected["dialog"])
+                self.assertEqual(
+                    i18n._("Added %(items)s to %(tab)s tab")
+                    % {"items": text.count(2, "item"), "tab": i18n._("Purge")},
+                    expected["added"],
+                )
+                self.assertNotIn("%(", expected["dialog"])
+
+    def test_ngettext_forms_for_shipped_catalogs(self):
+        cases = {
+            "de": (1, 2, "1 Paket", "2 Pakete"),
+            "fr": (1, 2, "1 paquet", "2 paquets"),
+            "ru": (1, 2, "1 пакет", "2 пакета"),
+            "zh_CN": (1, 2, "1 个软件包", "2 个软件包"),
+        }
+        for lang, (one, many, expected_one, expected_many) in cases.items():
+            with self.subTest(lang=lang):
+                i18n.init(lang)
+                self.assertEqual(i18n.ngettext("%(n)s package", "%(n)s packages", one) % {"n": one}, expected_one)
+                self.assertEqual(i18n.ngettext("%(n)s package", "%(n)s packages", many) % {"n": many}, expected_many)
+
+
 class _FixtureLocalTree:
     @staticmethod
     def create(tmp) -> Path:
@@ -436,7 +572,196 @@ class StabilityTests(unittest.TestCase):
         self.assertEqual(first, second)
 
 
+class EnglishEnforcementTests(unittest.TestCase):
+    """CLI, logs, journal, exceptions, and --json stay English (D21/R18)."""
+
+    def setUp(self):
+        self._saved = {key: os.environ.get(key) for key in _ENV_KEYS}
+        self.tmp = tempfile.TemporaryDirectory(prefix="pp-i18n-english-")
+        for key in _ENV_KEYS:
+            os.environ.pop(key, None)
+        os.environ["PACKAGE_PURGER_CONFIG"] = str(Path(self.tmp.name) / "config.json")
+        os.environ["XDG_DATA_HOME"] = str(Path(self.tmp.name) / "xdg")
+        self.poison = Path(self.tmp.name) / "poison-locale"
+        _write_mo(
+            self.poison / "de" / "LC_MESSAGES" / "package-purger.mo",
+            {
+                "Show or manage application logs": "ZEIGE_PROTOKOLLE",
+                "OS type: %(value)s": "OS-TYP: %(value)s",
+                "Package Purger": "Paket-Purger",
+            },
+            language="de",
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        i18n.init("en")
+
+    def _cli_env(self, **extra: str) -> dict[str, str]:
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT)
+        env["PACKAGE_PURGER_NO_NETWORK"] = "1"
+        env.setdefault("XDG_CONFIG_HOME", str(Path(self.tmp.name) / "xdg-config"))
+        env.update(extra)
+        return env
+
+    def _run_cli(self, args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-m", "package_purger", *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=str(ROOT),
+        )
+
+    def test_cli_forces_english_with_poisoned_catalog_and_locale_env(self):
+        config.save_gui_settings({"language": "de"})
+        env = self._cli_env(
+            LANG="de_DE.UTF-8",
+            LANGUAGE="de",
+            PACKAGE_PURGER_LANG="de",
+            PACKAGE_PURGER_LOCALE_DIR=str(self.poison),
+        )
+        help_result = self._run_cli(["--help"], env)
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("Show or manage application logs", help_result.stdout)
+        self.assertNotIn("ZEIGE_PROTOKOLLE", help_result.stdout)
+        detect_result = self._run_cli(["detect-os"], env)
+        self.assertNotIn("OS-TYP:", detect_result.stdout)
+        self.assertNotIn("Paket-Purger", detect_result.stdout)
+
+    def test_cli_help_and_json_are_identical_under_all_locales(self):
+        journal.append_entry(
+            {
+                "action": "delete",
+                "mode": "permanent",
+                "packages": ["demo"],
+                "snapshot": None,
+                "dry_run": True,
+                "paths": [{"path": "/tmp/demo", "kind": "leftover", "size": 1}],
+                "timestamp": "2026-12-21T00:00:00+00:00",
+            }
+        )
+        base_env = self._cli_env(LANG="C", LANGUAGE="", PACKAGE_PURGER_LANG="")
+        base_help = self._run_cli(["--help"], base_env)
+        base_json = self._run_cli(["recover", "--list", "--json"], base_env)
+        self.assertEqual(base_help.returncode, 0, base_help.stderr)
+        self.assertEqual(base_json.returncode, 0, base_json.stderr)
+        self.assertIn('"packages": [', base_json.stdout)
+        for lang in ("de", "fr", "ru", "zh_CN"):
+            with self.subTest(lang=lang):
+                config.save_gui_settings({"language": lang})
+                env = self._cli_env(
+                    LANG=f"{lang}.UTF-8",
+                    LANGUAGE=lang,
+                    PACKAGE_PURGER_LANG=lang,
+                    PACKAGE_PURGER_LOCALE_DIR=str(ROOT / "package_purger" / "locale"),
+                )
+                help_result = self._run_cli(["--help"], env)
+                json_result = self._run_cli(["recover", "--list", "--json"], env)
+                self.assertEqual(help_result.returncode, 0, help_result.stderr)
+                self.assertEqual(json_result.returncode, 0, json_result.stderr)
+                self.assertEqual(help_result.stdout, base_help.stdout)
+                self.assertEqual(json_result.stdout, base_json.stdout)
+
+    def test_in_process_english_helpers_survive_translated_catalogs(self):
+        from package_purger import update_check
+
+        log_records: list[str] = []
+        logger = logging.getLogger("package_purger.test.stability")
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        old_handlers = list(logger.handlers)
+        old_level = logger.level
+        old_propagate = logger.propagate
+        logger.handlers = [handler]
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+
+        class Capture(logging.Handler):
+            def emit(self, record):
+                log_records.append(self.format(record))
+
+        capture = Capture()
+        capture.setFormatter(logging.Formatter("%(message)s"))
+        logger.addHandler(capture)
+        try:
+            for lang in ("en", "de", "fr", "ru", "zh_CN"):
+                with self.subTest(lang=lang):
+                    self.assertEqual(i18n.init(lang), lang)
+                    logger.info("removed %s", "demo-pkg")
+                    with self.assertRaises(ValueError) as ctx:
+                        update_check._release_from_payload("not a dict")
+                    self.assertEqual(str(ctx.exception), "release payload is not an object")
+                    expected_line = {
+                        "en": "2 packages found.",
+                        "de": "2 Pakete gefunden.",
+                        "fr": "2 paquets trouvé(s).",
+                        "ru": "2 пакета найдено.",
+                        "zh_CN": "找到 2 个软件包.",
+                    }[lang]
+                    self.assertEqual(text.found_line(2, "package"), expected_line)
+        finally:
+            logger.handlers = old_handlers
+            logger.setLevel(old_level)
+            logger.propagate = old_propagate
+        self.assertEqual(log_records, ["removed demo-pkg"] * 5)
+
+    def test_real_catalogs_fall_back_for_untranslated_gui_ids(self):
+        for lang in ("de", "fr", "ru", "zh_CN"):
+            with self.subTest(lang=lang):
+                self.assertEqual(i18n.init(lang), lang)
+                self.assertEqual(i18n._("Remove packages and purge leftovers"), "Remove packages and purge leftovers")
+                self.assertEqual(i18n._("Totally unknown GUI string"), "Totally unknown GUI string")
+
+    def test_journal_files_are_identical_under_all_locales(self):
+        entry = {
+            "action": "delete",
+            "mode": "permanent",
+            "packages": ["demo"],
+            "snapshot": None,
+            "dry_run": False,
+            "paths": [{"path": "/tmp/demo", "kind": "leftover", "size": 1}],
+            "timestamp": "2026-12-21T00:00:00+00:00",
+        }
+        snapshots: dict[str, bytes] = {}
+        for lang in ("en", "de", "fr", "ru", "zh_CN"):
+            with self.subTest(lang=lang):
+                i18n.init(lang)
+                path = journal.journal_path()
+                if path.exists():
+                    path.unlink()
+                journal.append_entry(dict(entry))
+                snapshots[lang] = path.read_bytes()
+        for lang in ("de", "fr", "ru", "zh_CN"):
+            self.assertEqual(snapshots[lang], snapshots["en"])
+
+    def test_cli_main_forces_english_in_process(self):
+        from package_purger import cli
+
+        i18n.init("de")
+        self.assertEqual(i18n._("Settings"), "Einstellungen")
+        os.environ["PACKAGE_PURGER_LANG"] = "de"
+        os.environ["PACKAGE_PURGER_LOCALE_DIR"] = str(self.poison)
+        os.environ["LANG"] = "de_DE.UTF-8"
+        with self.assertRaises(SystemExit) as ctx:
+            cli.main(["--help"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertEqual(i18n.current_language(), "en")
+        self.assertEqual(i18n._("Settings"), "Settings")
+
+
 class ScriptGateTests(unittest.TestCase):
+    def test_gui_only_locale_catalog_check_passes(self):
+        script = ROOT / "scripts" / "check_locale_catalogs.py"
+        result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_string_lint_passes(self):
         script = ROOT / "scripts" / "check_i18n_lint.py"
         result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
@@ -555,6 +880,50 @@ class LanguageRowTests(_FixtureMixin, unittest.TestCase):
         row = self.window.settings_language_row
         strings = self._strings(row)
         self.assertEqual(strings[row.get_selected()], "Français")
+
+
+@unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
+class BundledLanguageRowTests(unittest.TestCase):
+    def setUp(self):
+        self._saved = {key: os.environ.get(key) for key in _ENV_KEYS}
+        self.tmp = tempfile.TemporaryDirectory(prefix="pp-i18n-bundled-")
+        for key in _ENV_KEYS:
+            os.environ.pop(key, None)
+        os.environ["PACKAGE_PURGER_CONFIG"] = str(Path(self.tmp.name) / "config.json")
+        os.environ["LANG"] = "C"
+        self.window = PackagePurgerWindow()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        i18n.init("en")
+
+    def _strings(self, row):
+        model = row.get_model()
+        return [model.get_string(i) for i in range(model.get_n_items())]
+
+    def test_language_row_lists_all_shipped_languages(self):
+        strings = self._strings(self.window.settings_language_row)
+        self.assertEqual(strings[0], "Auto (System)")
+        for name in ("English", "Deutsch", "Français", "Русский", "简体中文"):
+            self.assertIn(name, strings)
+
+    def test_selecting_shipped_language_saves_and_notifies(self):
+        row = self.window.settings_language_row
+        strings = self._strings(row)
+        notices = []
+        original = self.window._show_restart_notice
+        self.window._show_restart_notice = lambda: notices.append(True)
+        try:
+            row.set_selected(strings.index("Русский"))
+        finally:
+            self.window._show_restart_notice = original
+        self.assertEqual(config.gui_settings()["language"], "ru")
+        self.assertTrue(notices)
 
 
 if __name__ == "__main__":

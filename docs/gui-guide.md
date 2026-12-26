@@ -140,19 +140,21 @@ wordings and treat `applied: false` as not changed.
 **Settings → Appearance → Language** defaults to **Auto (System)**. Auto
 reads `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, and `LANG`, strips encoding and
 modifier suffixes (`de_DE.UTF-8` → `de_DE`), matches an available catalog by
-exact code or language prefix, and falls back to English.
+exact code or language prefix, and falls back to English. `de_DE`, `fr_FR`,
+`ru_RU`, and `zh_CN` select their matching catalogs.
 
-The list always includes **Auto (System)** and **English**, plus each
-installed catalog by its endonym (`Deutsch`, `Español`, ...). Package Purger
-1.0.3 ships English source text only, so no translated catalog is listed by
-default. Changing the language saves the setting and shows
+The list always includes **Auto (System)** and **English**, plus the shipped
+GUI catalogs by endonym: **Deutsch**, **Français**, **Русский**, and
+**简体中文**. Changing the language saves the setting and shows
 `Language changed. Restart to apply.` with a **Restart now** action; the new
 language applies after restart.
 
-The CLI resolves the language the same way. Set `PACKAGE_PURGER_LANG` to force
-a language code for tests or debugging. Set `PACKAGE_PURGER_LOCALE_DIR` to
-point the loader at a different catalog directory. Logs, journal entries,
-exception messages, and `--json` output stay in English.
+Translations are GUI-only. The CLI always uses English regardless of system
+locale, saved GUI language, `PACKAGE_PURGER_LANG`, or
+`PACKAGE_PURGER_LOCALE_DIR`. Logs, journal entries, exception messages, and
+`--json` output stay in English. `PACKAGE_PURGER_LANG` and
+`PACKAGE_PURGER_LOCALE_DIR` affect GUI catalog selection and are useful for
+tests or debugging.
 
 ## Themes
 

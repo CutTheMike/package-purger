@@ -649,7 +649,7 @@ msgstr "snapshot id to restore from"
 msgid "max entries for --list"
 msgstr "max entries for --list"
 
-#: package_purger/cli.py:1074
+#: package_purger/cli.py:1065
 msgid ""
 "package-purger: unsupported operating system; supported: Arch (pacman), "
 "Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk)."
@@ -1594,7 +1594,7 @@ msgstr "Allow destructive MCP tasks"
 
 #: package_purger/gui/tabs/settings.py:304
 msgid "Real changes still require dry_run=false and yes=true"
-msgstr ""
+msgstr "Real changes still require dry_run=false and yes=true"
 
 #: package_purger/gui/tabs/settings.py:321
 msgid "MCP server command copied."
@@ -2868,6 +2868,3 @@ msgstr "%(count)s %(verb)s"
 #, python-format
 msgid "%(base)s | %(extra)s"
 msgstr "%(base)s | %(extra)s"
-
-msgid "Real deletions still require dry_run=false and yes=true"
-msgstr "Real deletions still require dry_run=false and yes=true"
