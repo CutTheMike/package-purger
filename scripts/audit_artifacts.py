@@ -8,7 +8,8 @@ When DIR is omitted, the newest dist/release/v* directory is used. The audit
 checks that every update-flow artifact name returned by update_check.py exists
 in DIR, that SHA256SUMS covers the shipped artifacts, and that every format
 contains the compiled gettext catalog
-``package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo``.
+``package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo`` and the
+standalone MCP server module ``package_purger/mcp.py``.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ if str(ROOT) not in sys.path:
 from package_purger import update_check  # noqa: E402
 
 _LOCALE_MO_RE = re.compile(r"(?:^|/)package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo$")
+_MCP_MODULE_RE = re.compile(r"(?:^|/)package_purger/mcp\.py$")
 _TAR_SUFFIXES = (
     ".tar.gz",
     ".tgz",
@@ -171,8 +173,12 @@ def has_locale_catalog(entries: list[str]) -> bool:
     return any(_LOCALE_MO_RE.search(entry) for entry in entries)
 
 
+def has_mcp_module(entries: list[str]) -> bool:
+    return any(_MCP_MODULE_RE.search(entry) for entry in entries)
+
+
 def audit_artifact(path: Path) -> tuple[bool, str]:
-    """Return (ok, detail) for one artifact's compiled locale catalog."""
+    """Return (ok, detail) for one artifact's locale catalog and MCP module."""
     if not path.is_file():
         return False, "missing"
     try:
@@ -181,9 +187,14 @@ def audit_artifact(path: Path) -> tuple[bool, str]:
         return False, f"could not list artifact: {exc}"
     if not entries:
         return False, "empty artifact listing"
+    missing = []
     if not has_locale_catalog(entries):
-        return False, "no package_purger/locale/*/LC_MESSAGES/package-purger.mo"
-    return True, f"compiled locale catalog present ({len(entries)} entries)"
+        missing.append("package_purger/locale/*/LC_MESSAGES/package-purger.mo")
+    if not has_mcp_module(entries):
+        missing.append("package_purger/mcp.py")
+    if missing:
+        return False, "no " + ", no ".join(missing)
+    return True, f"compiled locale catalog and MCP module present ({len(entries)} entries)"
 
 
 def _parse_sums(path: Path) -> set[str]:

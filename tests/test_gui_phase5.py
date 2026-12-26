@@ -153,11 +153,6 @@ class GUISettingsTests(unittest.TestCase):
                 self.assertEqual(pkgman.other_owner("/tmp/x"), "foo")
         self.assertEqual(run.call_count, 1)
 
-    def test_mtp_watchdog(self):
-        from package_purger.mtp import MTPController
-
-        controller = MTPController()
-        self.assertTrue(controller.watchdog())
 
 
 if __name__ == "__main__":

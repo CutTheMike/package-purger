@@ -30,6 +30,8 @@ command-line tool.
 - **Localization**: gettext UI with **Auto (System)** language detection.
 - **Updates**: optional GitHub Releases check with checksum-verified downloads
   for AppImage self-update and native install guidance.
+- **Agent Integration**: standalone stdio MCP server (`package-purger-mcp`),
+  no GUI or network port required, dry-run by default.
 
 ## Installation
 
@@ -183,6 +185,38 @@ python3 -m package_purger scan                             # find leftovers
 python3 -m package_purger orphans --dry-run                # orphaned packages
 python3 -m package_purger --help                           # full help
 ```
+
+## Agent integration (MCP)
+
+Package Purger includes a standalone stdio Model Context Protocol server:
+
+```bash
+package-purger-mcp                         # installed console script
+python3 -m package_purger.mcp              # module launch (no GUI needed)
+./package-purger-gui-1.0.3-*.AppImage --mcp  # AppImage forwarder
+```
+
+It speaks newline-delimited JSON-RPC 2.0 on stdin/stdout; logs go to stderr.
+Tools cover the app's main workflows:
+
+- Cleanup tasks: `scan_leftovers`, `purge_orphans`, `purge_leftovers`,
+  `purge_appimage`, `remove_packages`.
+- Trash and recovery: `list_trash`, `restore_trash`, `empty_trash`,
+  `list_recovery`, `recover`.
+- Snapshots: `list_snapshots`, `snapshot_status`, `create_snapshot`.
+- Settings and inspection: `get_settings`, `update_settings`, `list_tasks`,
+  `get_logs`.
+
+Operations that change files, packages, snapshots, or config dry-run by
+default. A real run requires `dry_run=false`, `yes=true`, and
+**Settings → Agent Integration → Allow destructive MCP tasks** enabled (off by
+default). Real MCP runs escalate with `pkexec` (desktop polkit prompt).
+`update_settings` accepts known GUI settings but cannot change
+`mcp_allow_destructive`, so agents cannot grant themselves destructive
+permission; `get_settings` omits secret-like fields. Each result includes an
+`actions` list with the app wording per item; agents should relay those
+wordings and honor `applied` (`false` = no change). No HTTP port, network
+listener, or GUI process is required.
 
 ## Uninstalling Package Purger
 

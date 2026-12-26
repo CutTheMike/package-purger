@@ -784,7 +784,7 @@ def remove_package(
 ) -> tuple[bool, str]:
     pm = _pm()
     # C8: refuse critical system packages unless explicitly forced; no caller
-    # (CLI/GUI/orphans/MTP) can bypass this guard.
+    # (CLI/GUI/orphans/MCP) can bypass this guard.
     if name in _critical_for(pm) and not force_system:
         return False, f"refusing to remove critical package {name!r}; pass force_system to override"
     if dry_run:

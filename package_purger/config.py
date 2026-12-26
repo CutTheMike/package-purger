@@ -1,9 +1,7 @@
-"""Application configuration and MTP credentials."""
+"""Application configuration."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import os
 from pathlib import Path
@@ -11,10 +9,6 @@ from typing import Any
 
 APP_DIR = "package-purger"
 CONFIG_FILENAME = "config.json"
-DEFAULT_MTP_PORT = 8080
-DEFAULT_MTP_USER = "admin"
-PBKDF2_ITERATIONS = 200_000
-
 DEFAULT_GUI_SETTINGS = {
     "window_width": 1180,
     "window_height": 760,
@@ -60,9 +54,7 @@ DEFAULT_GUI_SETTINGS = {
     "notify_on_finish": True,
     "toast_duration": "short",
     "log_level": "info",
-    "mtp_start_on_launch": False,
-    "mtp_allow_destructive": False,
-    "mtp_log_size": 50,
+    "mcp_allow_destructive": False,
     "check_updates": True,
     "update_dismissed_version": "",
 }
@@ -127,13 +119,9 @@ GUI_SETTING_GROUPS = {
         "restore_system_paths": "restore_system_paths",
         "trash_auto_empty_days": "trash_auto_empty_days",
     },
-    "mtp": {
-        "start_on_launch": "mtp_start_on_launch",
-        "mtp_start_on_launch": "mtp_start_on_launch",
-        "allow_destructive": "mtp_allow_destructive",
-        "mtp_allow_destructive": "mtp_allow_destructive",
-        "log_size": "mtp_log_size",
-        "mtp_log_size": "mtp_log_size",
+    "mcp": {
+        "allow_destructive": "mcp_allow_destructive",
+        "mcp_allow_destructive": "mcp_allow_destructive",
     },
     "notifications": {
         "on_finish": "notify_on_finish",
@@ -231,52 +219,6 @@ def save_config(data: dict[str, Any]) -> None:
         pass
 
 
-def _mtp_section(data: dict[str, Any] | None = None) -> dict[str, Any]:
-    source = data if data is not None else load_config()
-    section = source.get("mtp")
-    gui = source.get("gui")
-    nested = gui.get("mtp") if isinstance(gui, dict) else None
-    merged = dict(nested) if isinstance(nested, dict) else {}
-    if isinstance(section, dict):
-        merged.update(section)  # explicit top-level mtp wins on conflicts
-    return merged
-
-
-def mtp_settings(data: dict[str, Any] | None = None) -> dict[str, Any]:
-    section = _mtp_section(data)
-    try:
-        port = int(section.get("port", DEFAULT_MTP_PORT))
-    except (TypeError, ValueError):
-        port = DEFAULT_MTP_PORT
-    if not 1024 <= port <= 65535:
-        port = DEFAULT_MTP_PORT
-    username = str(section.get("username") or DEFAULT_MTP_USER)
-    return {
-        "port": port,
-        "username": username,
-        "password_hash": str(section.get("password_hash") or ""),
-    }
-
-
-def hash_password(password: str, *, iterations: int = PBKDF2_ITERATIONS) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
-
-
-def verify_password(password: str, stored: str) -> bool:
-    try:
-        scheme, iterations, salt_hex, digest_hex = stored.split("$")
-        if scheme != "pbkdf2_sha256":
-            return False
-        salt = bytes.fromhex(salt_hex)
-        expected = bytes.fromhex(digest_hex)
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, int(iterations))
-    except (ValueError, TypeError, OverflowError):
-        return False
-    return hmac.compare_digest(digest, expected)
-
-
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     result = dict(base)
     for key, value in (override or {}).items():
@@ -341,8 +283,7 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         "auto_refresh_after_delete",
         "toast_on_error",
         "show_output_on_error",
-        "mtp_start_on_launch",
-        "mtp_allow_destructive",
+        "mcp_allow_destructive",
         "remember_window",
         "remember_last_tab",
         "remember_last_settings_tab",
@@ -363,7 +304,6 @@ def _clamp_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
         ("max_results", 20, 2000),
         ("max_depth", 1, 10),
         ("journal_retention", 50, 1000),
-        ("mtp_log_size", 10, 500),
         ("trash_auto_empty_days", 0, 36500),
     ):
         try:
@@ -467,28 +407,3 @@ def save_gui_settings(settings: dict[str, Any]) -> dict[str, Any]:
     data["gui"] = _with_nested_groups(clamped)
     save_config(data)
     return clamped
-
-
-def verify_credentials(username: str, password: str, data: dict[str, Any] | None = None) -> bool:
-    settings = mtp_settings(data)
-    if not settings["password_hash"]:
-        return False
-    user_ok = hmac.compare_digest(username.encode("utf-8"), settings["username"].encode("utf-8"))
-    return user_ok and verify_password(password, settings["password_hash"])
-
-
-def save_mtp_settings(
-    port: int,
-    username: str,
-    password: str | None = None,
-) -> dict[str, Any]:
-    """Persist MTP settings. A blank password keeps the existing hash."""
-    data = load_config()
-    section = _mtp_section(data)
-    section["port"] = int(port)
-    section["username"] = username
-    if password:
-        section["password_hash"] = hash_password(password)
-    data["mtp"] = section
-    save_config(data)
-    return mtp_settings(data)

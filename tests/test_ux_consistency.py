@@ -48,7 +48,6 @@ class UxConsistencyTests(unittest.TestCase):
         self.window = PackagePurgerWindow()
 
     def tearDown(self):
-        self.window.mtp.stop()
         if self.old_config is None:
             os.environ.pop("PACKAGE_PURGER_CONFIG", None)
         else:

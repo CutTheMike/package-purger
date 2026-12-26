@@ -6,7 +6,7 @@ import os
 import threading
 from pathlib import Path
 
-from .. import i18n, mtp, paths, snapshots
+from .. import i18n, paths, snapshots
 from .. import config as app_config
 from ..i18n import _
 from ..log_setup import get_logger
@@ -75,8 +75,6 @@ class PackagePurgerWindow(
         self._stop_event = threading.Event()
         self._active_scan_btn = None
         self._output_has_content = False
-        self.mtp = mtp.MTPController()
-        self._mtp_toggling = False
         self.run_buttons: list[Gtk.Button] = []
 
         self.toast_overlay = Adw.ToastOverlay()
@@ -767,17 +765,6 @@ class PackagePurgerWindow(
 
 
 
-    def _mtp_watchdog_tick(self):
-        if self._mtp_toggling or not self.mtp_enable.get_active():
-            self._stop_mtp_watchdog()
-            return False
-        if not self.mtp.watchdog():
-            self._set_mtp_switch(False)
-            self._set_mtp_status(_("Stopped: server thread exited"))
-            self._stop_mtp_watchdog()
-            return False
-        return True
-
     def _on_close(self, *_args):
         if self.running:
             dialog = Adw.AlertDialog(
@@ -789,7 +776,6 @@ class PackagePurgerWindow(
             dialog.set_close_response("ok")
             dialog.present(self)
             return True
-        self.mtp.stop()
         return False
 
 

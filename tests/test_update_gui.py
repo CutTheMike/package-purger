@@ -141,7 +141,6 @@ class UpdateGuiTests(unittest.TestCase):
         self.window = PackagePurgerWindow()
 
     def tearDown(self):
-        self.window.mtp.stop()
         for key, old in (
             ("PACKAGE_PURGER_CONFIG", self.old_config),
             ("XDG_CACHE_HOME", self.old_cache),

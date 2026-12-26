@@ -534,6 +534,9 @@ audit_minimal() { # artifact [binary]
     if ! grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo' <<<"$listing"; then
         err "audit FAILED no compiled locale catalog (.mo) in $base"; return 1
     fi
+    if ! grep -Eq 'package_purger/mcp\.py' <<<"$listing"; then
+        err "audit FAILED no standalone MCP module in $base"; return 1
+    fi
     if [ "$binary" = "1" ]; then
         local t; t="$(grep -E '(^|/)tests(/|$)' <<<"$listing" || true)"
         if [ -n "$t" ]; then err "audit FAILED tests/ inside binary payload $base:"; printf '%s\n' "$t" | head >&2; return 1; fi

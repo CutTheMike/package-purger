@@ -627,21 +627,15 @@ class CloseWhileRunningTests(unittest.TestCase):
 
     def test_close_blocked_while_running(self):
         self.window.running = True
-        with (
-            mock.patch.object(self.window.mtp, "stop") as stop,
-            mock.patch("package_purger.gui.Adw.AlertDialog") as dialog_cls,
-        ):
+        with mock.patch("package_purger.gui.Adw.AlertDialog") as dialog_cls:
             result = self.window._on_close()
         self.assertTrue(result)
-        stop.assert_not_called()
         dialog_cls.return_value.present.assert_called_once_with(self.window)
 
     def test_close_allowed_when_idle(self):
         self.window.running = False
-        with mock.patch.object(self.window.mtp, "stop") as stop:
-            result = self.window._on_close()
+        result = self.window._on_close()
         self.assertFalse(result)
-        stop.assert_called_once()
 
 
 @unittest.skipUnless(GUI_AVAILABLE, "GTK/Adw not available")
@@ -688,7 +682,6 @@ class ForceSystemWarningTests(unittest.TestCase):
         self.window = PackagePurgerWindow()
 
     def tearDown(self):
-        self.window.mtp.stop()
         if self._old_config is None:
             os.environ.pop("PACKAGE_PURGER_CONFIG", None)
         else:

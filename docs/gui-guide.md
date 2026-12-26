@@ -98,23 +98,42 @@ Left sidebar with **Search settings**. Subtabs:
 - **Backup & Recovery** — snapshot manager, create snapshot now, restore
   overwrite policy (**Ask** / **Never** / **Always**), show system paths in
   restore, auto-empty trash, open trash/journal, clear journal.
-- **Remote Control** — local HTTP API for scripts; see below.
+- **Agent Integration** — local stdio MCP server for agents; see below.
 - **Notifications**, **Diagnostics**, **System Info**.
 - **About** — app info, environment, **Updates** (automatic check switch,
   **Check now**, status, download/verify/install actions), **Danger zone →
   Uninstall Package Purger…**. Update checks contact `api.github.com`; see
   [Safety](safety.md#network-access-update-checks).
 
-## Remote Control (MTP)
+## Agent Integration (MCP)
 
-**Settings → Remote Control → Remote Control (MTP)**: a small local HTTP
-server for local scripts and tools. **Off by default.** Set username, password,
-port; listens on `127.0.0.1` only. Credentials are stored as a PBKDF2 hash in
-`~/.config/package-purger/config.json` (mode `0600`); the password is never
-written in plain text. Every request needs HTTP basic auth. Tasks
-(`scan_leftovers`, `purge_orphans`, `purge_leftovers`, `purge_appimage`,
-`remove_packages`) map to a fixed whitelist; **dry run defaults to true**; a
-real run must send `"dry_run": false` and `"yes": true`.
+**Settings → Agent Integration**: Package Purger ships a standalone stdio
+Model Context Protocol (MCP) server. It runs as a local child process started
+by an agent; it has no HTTP port, network listener, authentication, or
+start/stop button in the GUI, and the GUI does not need to be running.
+
+Server command: `package-purger-mcp` (or `python3 -m package_purger.mcp`).
+The AppImage accepts `--mcp` as its first argument. Transport is
+newline-delimited JSON-RPC 2.0 over stdin/stdout; logs go to stderr. It
+supports `initialize`, `notifications/initialized`, `ping`, `tools/list`, and
+`tools/call`. Tools cover cleanup tasks (`scan_leftovers`, `purge_orphans`,
+`purge_leftovers`, `purge_appimage`, `remove_packages`), trash and recovery
+(`list_trash`, `restore_trash`, `empty_trash`, `list_recovery`, `recover`),
+snapshots (`list_snapshots`, `snapshot_status`, `create_snapshot`), settings
+(`get_settings`, `update_settings`), and inspection (`list_tasks`, `get_logs`).
+
+**Safety:** `Allow destructive MCP tasks` is **off by default**. Read-only
+tools never change state. Every mutating tool defaults to dry-run, and a real
+run requires `"dry_run": false`, `"yes": true`, and the Settings switch
+enabled. Real runs escalate with `pkexec`; the desktop polkit agent asks for
+authorization. Tools validate package names, paths, identifiers, and settings
+keys and keep the single-run lock, 900-second timeout, output truncation, and
+in-memory run history returned by `get_logs`. `update_settings` cannot change
+`mcp_allow_destructive`; only the GUI switch controls that permission.
+`get_settings` omits secret-like fields. Results include an `actions` list with
+`kind`, `target`, `action`, `applied`, and app `wording` (for example
+`remove rar: removed` or `/path: moved to trash …`). Agents should report those
+wordings and treat `applied: false` as not changed.
 
 ## Language
 

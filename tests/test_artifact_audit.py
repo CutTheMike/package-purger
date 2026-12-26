@@ -44,6 +44,7 @@ class ArtifactAuditTests(unittest.TestCase):
             good = base / "good.zip"
             with zipfile.ZipFile(good, "w") as archive:
                 archive.writestr("package_purger/locale/en/LC_MESSAGES/package-purger.mo", b"mo")
+                archive.writestr("package_purger/mcp.py", b"")
             bad = base / "bad.zip"
             with zipfile.ZipFile(bad, "w") as archive:
                 archive.writestr("package_purger/__init__.py", b"")
@@ -52,6 +53,12 @@ class ArtifactAuditTests(unittest.TestCase):
             ok, detail = audit.audit_artifact(bad)
             self.assertFalse(ok)
             self.assertIn("package-purger.mo", detail)
+            missing_mcp = base / "missing-mcp.zip"
+            with zipfile.ZipFile(missing_mcp, "w") as archive:
+                archive.writestr("package_purger/locale/en/LC_MESSAGES/package-purger.mo", b"mo")
+            ok, detail = audit.audit_artifact(missing_mcp)
+            self.assertFalse(ok)
+            self.assertIn("package_purger/mcp.py", detail)
 
     def test_directory_audit_reports_missing_release_artifacts(self):
         with tempfile.TemporaryDirectory(prefix="pp-artifact-dir-") as tmp:

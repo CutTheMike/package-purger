@@ -59,6 +59,8 @@ package_purger = ["data/icons/hicolor/*/apps/*", "data/icons/hicolor/scalable/*/
 [project.scripts]
 # Refresh Freedesktop launcher and icon caches after desktop/icon files are installed.
 package-purger-gui-refresh-desktop-caches = "package_purger.icons:refresh_desktop_caches_main"
+# Standalone stdio Model Context Protocol (MCP) server; no GUI required.
+package-purger-mcp = "package_purger.mcp:main"
 
 [project.gui-scripts]
 # GUI-only `package-purger-gui`; no separate `package-purger` CLI-only artifact.

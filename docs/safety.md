@@ -97,8 +97,19 @@ configurable; app-owned data is removed on self-uninstall last.
 All actions and errors go to a rotating log (default
 `~/.local/share/package-purger/logs/package-purger.log`). System changes use
 `sudo` / root; `SUDO_ASKPASS` is scrubbed from child processes; no shell is
-used for Flatpak calls. Remote Control (MTP) is off by default, local-only,
-authenticated, dry-run by default.
+used for Flatpak calls. Agent integration uses a standalone stdio MCP server
+(`package-purger-mcp` or `python3 -m package_purger.mcp`) with no network
+listener. MCP covers cleanup tasks plus trash/recovery, snapshots, and
+settings. Read-only list/status tools never change state. Mutating tools
+dry-run by default; real destructive or system-changing runs require
+`dry_run=false`, `yes=true`, and the **Allow destructive MCP tasks** setting
+enabled (off by default). MCP real runs request elevation through `pkexec` so
+the desktop polkit agent can prompt; the MCP server never reads passwords or
+uses `sudo` askpass. `update_settings` cannot change `mcp_allow_destructive`,
+and `get_settings` omits secret-like fields. MCP results include structured
+`actions` with app `wording` and an `applied` flag, so agents can report
+exactly what was removed, trashed, restored, created, changed, or only
+previewed.
 
 ## Uninstalling Package Purger itself
 

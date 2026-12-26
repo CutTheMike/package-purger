@@ -37,6 +37,7 @@ def test_gui_script_and_desktop_cache_hook_are_registered():
     assert _assignment(console_scripts, "package-purger-gui-refresh-desktop-caches") == (
         "package_purger.icons:refresh_desktop_caches_main"
     )
+    assert _assignment(console_scripts, "package-purger-mcp") == "package_purger.mcp:main"
 
 
 def test_package_discovery_license_and_desktop_data_remain_configured():

@@ -38,6 +38,7 @@ _LOGGER = get_logger("privilege")
 
 ASKPASS_PREFIX = "package-purger-askpass-"
 PRIVATE_TMP_PREFIX = "package-purger-priv-"
+ELEVATION_ENV = "PACKAGE_PURGER_ELEVATION"
 
 # Single process-wide lock serializing every privileged() block.
 _LOCK = threading.RLock()
@@ -274,11 +275,17 @@ def privileged(password: str | None):
 def sudo_prefix() -> list[str]:
     """Privilege-escalation prefix for the current host.
 
-    Root needs none. With an askpass helper, keep ``sudo -A``. Otherwise use
-    ``sudo`` when present, then ``doas``, then ``pkexec`` (XD-7 fallback).
+    Root needs none. When callers request a desktop polkit prompt via
+    ``PACKAGE_PURGER_ELEVATION=pkexec`` (the MCP server), prefer ``pkexec``
+    with its internal terminal agent disabled. Otherwise use an askpass
+    helper with ``sudo -A``, ``sudo``, ``doas``, then ``pkexec`` (XD-7
+    fallback).
     """
     if os.geteuid() == 0:
         return []
+    preferred = os.environ.get(ELEVATION_ENV, "").strip().lower()
+    if preferred == "pkexec" and shutil.which("pkexec"):
+        return ["pkexec", "--disable-internal-agent"]
     if os.environ.get("SUDO_ASKPASS") and shutil.which("sudo"):
         return ["sudo", "-A"]
     if shutil.which("sudo"):

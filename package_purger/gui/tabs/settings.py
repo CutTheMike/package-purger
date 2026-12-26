@@ -20,11 +20,13 @@ from ..constants import (
     THEME_SYSTEM_LABEL,
     _ABOUT_HEADER_CSS,
 )
-from ..gtk import Adw, Gdk, GLib, Gtk
+from ..gtk import Adw, Gdk, Gtk
 from ..helpers import _open_first_existing, _open_uri
 from ..icons import _asset_path
 from ..themes import _clean_theme_name, _coerce_text_scale
 from ..widgets.buttons import settings_action_button
+
+MCP_COMMAND = "package-purger-mcp"
 
 def _add_settings_subtab(stack, child, name, title, icon=None):
     """Add a subtab to the Settings stack (or append if not a stack).
@@ -104,7 +106,6 @@ class SettingsTabMixin:
         self.settings_view_stack = view_stack
         self._build_preferences_pages(settings, view_stack)
         view_stack.connect("notify::visible-child-name", self._on_settings_tab_changed)
-        # NOTE: MTP `_build_mtp_group` -> Remote Control inside `_build_preferences_pages`.
 
         # LEFT: vertical sidebar, scrolls only if groups don't fit
         switcher = Gtk.StackSidebar()
@@ -275,251 +276,49 @@ class SettingsTabMixin:
         self.system_info_box = page
         return page
 
-    def _build_mtp_group(self, page):
-        settings = app_config.mtp_settings()
+    def _build_mcp_group(self, page):
+        settings = app_config.gui_settings()
         group = Adw.PreferencesGroup(
-            title=_("Remote Control (MTP)"),
-            description=_("Local HTTP API for scripts and tools. Listens on 127.0.0.1 only."),
+            title=_("Agent Integration (MCP)"),
+            description=_(
+                "Local stdio MCP server for agents. No HTTP port or authentication. "
+                "An agent starts package-purger-mcp or python3 -m package_purger.mcp; "
+                "the GUI does not need to be running."
+            ),
         )
         if hasattr(page, "add"):
             page.add(group)
         else:
             page.append(group)
 
-        self.mtp_enable = Adw.SwitchRow(title=_("Enable server"), subtitle=_("Requires the username and password below"))
-        self.mtp_enable.connect("notify::active", self._on_mtp_toggle)
-        group.add(self.mtp_enable)
+        command_row = Adw.ActionRow(title=_("Server command"), subtitle=MCP_COMMAND)
+        if hasattr(command_row, "set_subtitle_selectable"):
+            command_row.set_subtitle_selectable(True)
+        command_button = settings_action_button(_("Copy"), self._copy_mcp_command)
+        command_row.add_suffix(command_button)
+        group.add(command_row)
+        self.mcp_command_row = command_row
 
-        adjustment = Gtk.Adjustment(
-            value=settings["port"],
-            lower=1024,
-            upper=65535,
-            step_increment=1,
-            page_increment=10,
+        destructive_row = Adw.SwitchRow(
+            title=_("Allow destructive MCP tasks"),
+            subtitle=_("Real changes still require dry_run=false and yes=true"),
         )
-        self.mtp_port = Adw.SpinRow(title=_("Port"), adjustment=adjustment, digits=0)
-        group.add(self.mtp_port)
-        self.mtp_port.connect("notify::value", self._on_mtp_port_changed)
-
-        self.mtp_user = Adw.EntryRow(title=_("Username"))
-        self.mtp_user.set_text(settings["username"])
-        self.mtp_user.connect("notify::text", self._on_mtp_user_changed)
-        group.add(self.mtp_user)
-
-        self.mtp_password = Gtk.PasswordEntry()
-        self.mtp_password.set_show_peek_icon(True)
-        self.mtp_password.set_hexpand(True)
-        self.mtp_password.set_property("placeholder-text", _("Leave blank to keep current"))
-        password_row = Adw.ActionRow(title=_("Password"))
-        password_row.add_suffix(self.mtp_password)
-        self.mtp_password.connect("activate", self._on_mtp_password)
-        group.add(password_row)
-
-        self.mtp_status = Adw.ActionRow(title=_("Status"), subtitle=_("Stopped"))
-        group.add(self.mtp_status)
-
-        curl_row = Adw.ActionRow(title=_("Example request"))
-        curl_row.set_subtitle(_("curl -u user:pass http://127.0.0.1:8080/list_tasks"))
-        self.mtp_curl_row = curl_row
-        group.add(curl_row)
-        curl_button = settings_action_button(_("Copy curl example"), self._copy_curl_example)
-        curl_row.add_suffix(curl_button)
-        self._refresh_mtp_curl()
-
-        gui = app_config.gui_settings()
-        start_row = Adw.SwitchRow(title=_("Start on launch"), subtitle=_("Requires stored credentials"))
-        start_row.set_active(bool(gui.get("mtp_start_on_launch", False)))
-        start_row.connect(
-            "notify::active", lambda row, pspec: self._save_gui_setting("mtp_start_on_launch", row.get_active())
-        )
-        group.add(start_row)
-        self.mtp_start_row = start_row
-
-        destructive_row = Adw.SwitchRow(title=_("Allow destructive tasks"), subtitle=_("Read-only tasks always allowed"))
-        destructive_row.set_active(bool(gui.get("mtp_allow_destructive", False)))
+        destructive_row.set_active(bool(settings.get("mcp_allow_destructive", False)))
         destructive_row.connect(
-            "notify::active", lambda row, pspec: self._save_gui_setting("mtp_allow_destructive", row.get_active())
+            "notify::active", lambda row, pspec: self._save_gui_setting("mcp_allow_destructive", row.get_active())
         )
         group.add(destructive_row)
-        self.mtp_allow_destructive_row = destructive_row
+        self.mcp_allow_destructive_row = destructive_row
+        self.settings_mcp_allow_destructive_row = destructive_row
 
-        log_size_adjustment = Gtk.Adjustment(
-            value=int(gui.get("mtp_log_size", 50)), lower=10, upper=500, step_increment=10, page_increment=50
-        )
-        log_size_row = Adw.SpinRow(title=_("Request log size"), adjustment=log_size_adjustment, digits=0)
-        log_size_row.connect(
-            "notify::value", lambda row, pspec: self._save_gui_setting("mtp_log_size", int(row.get_value()))
-        )
-        group.add(log_size_row)
-        self.mtp_log_size_row = log_size_row
-
-    def _apply_mtp(self, start_on_launch=None):
-        """Synchronize MTP widgets and apply start-on-launch safely."""
-        if not hasattr(self, "mtp"):
-            return
-        settings = app_config.mtp_settings()
-        gui = app_config.gui_settings()
-        self._mtp_syncing = True
+    def _copy_mcp_command(self, *_args):
         try:
-            if hasattr(self, "mtp_port"):
-                self.mtp_port.set_value(settings["port"])
-            if hasattr(self, "mtp_user"):
-                self.mtp_user.set_text(settings["username"])
-            if hasattr(self, "mtp_enable") and self.mtp_enable.get_active() != self.mtp.running:
-                self._set_mtp_switch(self.mtp.running)
-            self._refresh_mtp_curl()
-        finally:
-            self._mtp_syncing = False
-        if start_on_launch is None:
-            start_on_launch = bool(gui.get("mtp_start_on_launch", False))
-        if start_on_launch and not self.mtp.running:
-            # Never start without stored credentials.
-            if settings.get("username") and settings.get("password_hash"):
-                try:
-                    bound = self.mtp.start(int(settings["port"]))
-                    if hasattr(self, "mtp_enable"):
-                        self._set_mtp_switch(True)
-                    self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound})
-                    self._start_mtp_watchdog()
-                except Exception as exc:
-                    if hasattr(self, "mtp_enable"):
-                        self._set_mtp_switch(False)
-                    self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
-            else:
-                self._set_mtp_status(_("Stopped: configure username and password first"))
-        elif hasattr(self, "mtp_status"):
-            self._set_mtp_status(
-                _("Listening on http://127.0.0.1:%(port)s") % {"port": self.mtp.port}
-                if self.mtp.running
-                else _("Stopped")
-            )
-
-    def _refresh_mtp_curl(self):
-        if not hasattr(self, "mtp_curl_row"):
-            return
-        try:
-            settings = app_config.mtp_settings()
-            port = int(self.mtp_port.get_value()) if hasattr(self, "mtp_port") else settings["port"]
-            username = self.mtp_user.get_text() if hasattr(self, "mtp_user") else settings["username"]
-        except Exception:
-            port, username = app_config.DEFAULT_MTP_PORT, app_config.DEFAULT_MTP_USER
-        self.mtp_curl_row.set_subtitle(
-            f'curl -u {username or "user"}:"$MTP_PASSWORD" http://127.0.0.1:{port}/list_tasks'
-        )
-
-    def _copy_curl_example(self, *_args):
-        self._refresh_mtp_curl()
-        text = self.mtp_curl_row.get_subtitle()
-        try:
-            self.get_clipboard().set_text(text, -1)
+            self.get_clipboard().set_text(MCP_COMMAND, -1)
         except Exception:
             display = Gdk.Display.get_default()
             if display is not None:
-                display.get_clipboard().set_text(text, -1)
-        self._toast(_("Curl example copied."))
-
-    def _on_mtp_user_changed(self, row, _pspec=None):
-        if getattr(self, "_mtp_syncing", False) or getattr(self, "_mtp_toggling", False):
-            return
-        try:
-            app_config.save_mtp_settings(int(self.mtp_port.get_value()), row.get_text().strip(), None)
-        except Exception:
-            return
-        self._refresh_mtp_curl()
-
-    def _on_mtp_password(self, row):
-        if getattr(self, "_mtp_syncing", False):
-            return
-        password = row.get_text()
-        if not password:
-            return  # blank keeps current hash
-        try:
-            settings = app_config.mtp_settings()
-            app_config.save_mtp_settings(settings["port"], settings["username"], password)
-        except Exception:
-            return
-        # don't leave plaintext password in the field; blank keeps current hash
-        try:
-            row.set_text("")
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_on_mtp_password", _exc)
-        self._refresh_mtp_curl()
-
-    def _set_mtp_status(self, text):
-        self.mtp_status.set_subtitle(text)
-
-    def _set_mtp_switch(self, active):
-        # The notify signal can arrive after this call; keep the guard set
-        # until the main loop has processed it.
-        self._mtp_toggling = True
-        self.mtp_enable.set_active(active)
-        GLib.idle_add(self._clear_mtp_toggling)
-
-    def _clear_mtp_toggling(self):
-        self._mtp_toggling = False
-        return False
-
-    def _on_mtp_toggle(self, row, _pspec):
-        if self._mtp_toggling:
-            return
-        if not row.get_active():
-            self.mtp.stop()
-            self._stop_mtp_watchdog()
-            self._set_mtp_status(_("Stopped"))
-            return
-        try:
-            port = int(self.mtp_port.get_value())
-            username = self.mtp_user.get_text().strip()
-            password = self.mtp_password.get_text()
-            if not username:
-                raise ValueError("username is required")
-            if not password and not app_config.mtp_settings()["password_hash"]:
-                raise ValueError("set a password first")
-            app_config.save_mtp_settings(port, username, password or None)
-            self.mtp_password.set_text("")
-            bound_port = self.mtp.start(port)
-        except Exception as exc:
-            self._set_mtp_switch(False)
-            self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
-            self.mtp_password.set_text("")
-            return
-        self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound_port})
-        self._start_mtp_watchdog()
-
-    def _on_mtp_port_changed(self, row, _pspec):
-        if self._mtp_toggling or getattr(self, "_mtp_syncing", False) or not self.mtp_enable.get_active():
-            return
-        port = int(row.get_value())
-        self.mtp.stop()
-        try:
-            bound_port = self.mtp.start(port)
-        except Exception as exc:
-            self._set_mtp_switch(False)
-            self._set_mtp_status(_("Stopped: %(error)s") % {"error": exc})
-            self.mtp_password.set_text("")
-            return
-        # persist port (and keep stored credentials) so it survives restart
-        try:
-            settings = app_config.mtp_settings()
-            app_config.save_mtp_settings(bound_port, settings["username"], None)
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_on_mtp_port_changed", _exc)
-        self._set_mtp_status(_("Listening on http://127.0.0.1:%(port)s") % {"port": bound_port})
-        self._start_mtp_watchdog()
-        self._refresh_mtp_curl()
-
-    def _start_mtp_watchdog(self):
-        if getattr(self, "_mtp_watchdog_id", None) is not None:
-            return
-        self._mtp_watchdog_id = GLib.timeout_add_seconds(2, self._mtp_watchdog_tick)
-
-    def _stop_mtp_watchdog(self):
-        if getattr(self, "_mtp_watchdog_id", None) is not None:
-            try:
-                GLib.source_remove(self._mtp_watchdog_id)
-            except Exception as _exc:
-                get_logger(__name__).debug("%s: %s", "_stop_mtp_watchdog", _exc)
-            self._mtp_watchdog_id = None
+                display.get_clipboard().set_text(MCP_COMMAND, -1)
+        self._toast(_("MCP server command copied."))
 
     def _filter_settings(self, *_args):
         """Filter Settings subtabs by title, group, row title/subtitle and text.
@@ -573,7 +372,7 @@ class SettingsTabMixin:
         """Organized Settings tab; ordered groups per docs/gui-guide.md:
 
         Appearance, Behavior, Scanning, Safety, Backup & Recovery,
-        Remote Control, Notifications, Diagnostics, System Info, About.
+        Agent Integration, Notifications, Diagnostics, System Info, About.
         """
         _save = self._save_gui_setting
 
@@ -908,12 +707,10 @@ class SettingsTabMixin:
         backup.add(backup_group)
         self._add_settings_subtab(container, backup, "backup", _(ui_text.BACKUP_RECOVERY), "document-save-symbolic")
 
-        # 6. Remote Control (MTP is on this Settings subtab)
-        remote = Adw.PreferencesPage(title=_("Remote Control"))
-        remote_group = Adw.PreferencesGroup(title=_("Remote Control"), description=_("MTP server configured below."))
-        remote.add(remote_group)
-        self._add_settings_subtab(container, remote, "remote", _("Remote Control"), "network-server-symbolic")
-        self._build_mtp_group(remote)  # Remote Control (MTP) on Settings subtab
+        # 6. Agent Integration (MCP)
+        agent = Adw.PreferencesPage(title=_("Agent Integration"))
+        self._add_settings_subtab(container, agent, "mcp", _("Agent Integration"), "network-server-symbolic")
+        self._build_mcp_group(agent)
 
         # 7. Notifications
         notifications = Adw.PreferencesPage(title=_("Notifications"))
@@ -964,7 +761,7 @@ class SettingsTabMixin:
         open_log_row.add_suffix(open_log_button)
         diagnostics_group.add(open_log_row)
 
-        reset_row = Adw.ActionRow(title=_("Reset all settings"), subtitle=_("Keeps MTP password"))
+        reset_row = Adw.ActionRow(title=_("Reset all settings"), subtitle=_("Restores defaults for all GUI settings"))
         reset_button = settings_action_button(
             _("Reset…"),
             lambda *_args: self._confirm(
@@ -1515,21 +1312,15 @@ class SettingsTabMixin:
                 switcher.set_stack(stack)
 
     def _reset_settings(self, *_args):
-        """Reset all GUI defaults, rebuild Settings, reapply effects, keep MTP password."""
+        """Reset all GUI defaults, rebuild Settings, and reapply effects."""
         app_config.save_gui_settings(dict(app_config.DEFAULT_GUI_SETTINGS))
-        # Reset non-secret MTP settings; retain stored password hash.
-        app_config.save_mtp_settings(app_config.DEFAULT_MTP_PORT, app_config.DEFAULT_MTP_USER, None)
-        if hasattr(self, "mtp"):
-            self.mtp.stop()
-            self._stop_mtp_watchdog()
         self.gui_settings = app_config.gui_settings()
         self._rebuild_settings_subtabs()
         self._apply_theme()
-        self._apply_mtp(start_on_launch=False)
         self._apply_logging()
         self._sync_extra_protected_paths()
         self._sync_relax_systemd()
-        self._toast(_("Settings reset. MTP password kept."))
+        self._toast(_("Settings reset."))
 
     def _copy_diagnostics(self, *_args):
         settings = app_config.gui_settings()
@@ -1664,7 +1455,6 @@ class SettingsTabMixin:
         self.gui_settings = app_config.save_gui_settings(gui)
         self._rebuild_settings_subtabs()
         self._apply_theme()
-        self._apply_mtp(start_on_launch=False)
         self._apply_logging()
         self._sync_extra_protected_paths()
         self._sync_relax_systemd()
@@ -1814,6 +1604,7 @@ class SettingsTabMixin:
                 "settings_toast_duration_row": ("toast_duration", "short"),
                 "settings_remember_last_tab_row": ("remember_last_tab", True),
                 "settings_check_updates_switch": ("check_updates", True),
+                "settings_mcp_allow_destructive_row": ("mcp_allow_destructive", False),
             }
             for attr, (key, default) in simple.items():
                 row = getattr(self, attr, None)
@@ -1830,10 +1621,6 @@ class SettingsTabMixin:
         # Apply side effects after releasing the re-entrancy guard.
         try:
             self._apply_theme()
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_apply_gui_settings_to_ui", _exc)
-        try:
-            self._apply_mtp()
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "_apply_gui_settings_to_ui", _exc)
         self._apply_logging()

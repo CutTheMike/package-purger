@@ -732,20 +732,17 @@ class GuiUninstallTests(unittest.TestCase):
         self.window._on_self_uninstall_finished(result)
         self.assertFalse(called["quit"])
 
-    def test_quit_after_self_uninstall_stops_mtp_and_quits(self):
-        called = {"quit": False, "mtp": False}
+    def test_quit_after_self_uninstall_quits_app(self):
+        called = {"quit": False}
         app = mock.Mock()
         app.quit = lambda: called.__setitem__("quit", True)
         self.window.get_application = lambda: app
-        self.window.mtp.stop = lambda: called.__setitem__("mtp", True)
         self.window._quit_after_self_uninstall()
         self.assertTrue(called["quit"])  # quits the Gtk application
-        self.assertTrue(called["mtp"])
 
     def test_quit_works_without_application_attr(self):
         # no `.quit` on PackagePurgerWindow; no app -> close fallback, no raise
         self.window.get_application = lambda: None
-        self.window.mtp.stop = lambda: None
         self.window._quit_after_self_uninstall()
 
 

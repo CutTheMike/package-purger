@@ -507,7 +507,6 @@ class LanguageRowTests(_FixtureMixin, unittest.TestCase):
         self.window = PackagePurgerWindow()
 
     def tearDown(self):
-        self.window.mtp.stop()
         self.tmp.cleanup()
         for key, value in self._saved.items():
             if value is None:

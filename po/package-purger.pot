@@ -335,8 +335,8 @@ msgstr ""
 msgid "%(status)s: %(path)s  %(message)s"
 msgstr ""
 
-#: package_purger/cli.py:811 package_purger/gui/tabs/settings.py:1326
-#: package_purger/gui/window.py:787
+#: package_purger/cli.py:811 package_purger/gui/tabs/settings.py:1123
+#: package_purger/gui/window.py:774
 msgid "OK"
 msgstr ""
 
@@ -727,7 +727,7 @@ msgstr ""
 
 #: package_purger/gui/tabs/appimages.py:142
 #: package_purger/gui/tabs/installed.py:173
-#: package_purger/gui/tabs/settings.py:1056
+#: package_purger/gui/tabs/settings.py:853
 msgid "Version"
 msgstr ""
 
@@ -772,8 +772,8 @@ msgstr ""
 #: package_purger/gui/tabs/appimages.py:360
 #: package_purger/gui/tabs/installed.py:342
 #: package_purger/gui/tabs/recovery.py:60
-#: package_purger/gui/tabs/settings.py:228
-#: package_purger/gui/tabs/settings.py:1061
+#: package_purger/gui/tabs/settings.py:229
+#: package_purger/gui/tabs/settings.py:858
 msgid "Unknown"
 msgstr ""
 
@@ -865,15 +865,15 @@ msgstr ""
 
 #: package_purger/gui/tabs/installed.py:414
 #: package_purger/gui/tabs/installed.py:509
-#: package_purger/gui/tabs/settings.py:247
-#: package_purger/gui/tabs/settings.py:260
+#: package_purger/gui/tabs/settings.py:248
+#: package_purger/gui/tabs/settings.py:261
 msgid "Yes"
 msgstr ""
 
 #: package_purger/gui/tabs/installed.py:414
 #: package_purger/gui/tabs/installed.py:509
-#: package_purger/gui/tabs/settings.py:247
-#: package_purger/gui/tabs/settings.py:260
+#: package_purger/gui/tabs/settings.py:248
+#: package_purger/gui/tabs/settings.py:261
 msgid "No"
 msgstr ""
 
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "Allow critical system packages"
 msgstr ""
 
-#: package_purger/gui/tabs/purge.py:189 package_purger/gui/tabs/settings.py:716
+#: package_purger/gui/tabs/purge.py:189 package_purger/gui/tabs/settings.py:515
 msgid "Move leftovers + AppImages to trash"
 msgstr ""
 
@@ -1105,7 +1105,7 @@ msgstr ""
 msgid "No snapshot manager found (timeshift/snapper)."
 msgstr ""
 
-#: package_purger/gui/tabs/purge.py:203 package_purger/gui/tabs/settings.py:721
+#: package_purger/gui/tabs/purge.py:203 package_purger/gui/tabs/settings.py:520
 msgid "Create snapshot before deleting"
 msgstr ""
 
@@ -1223,7 +1223,7 @@ msgid "Snapshot failed; nothing deleted.\n"
 msgstr ""
 
 #: package_purger/gui/tabs/purge.py:1212
-#: package_purger/gui/tabs/settings.py:1897
+#: package_purger/gui/tabs/settings.py:1684
 msgid "Snapshot created."
 msgstr ""
 
@@ -1314,21 +1314,20 @@ msgid "Entry"
 msgstr ""
 
 #: package_purger/gui/tabs/recovery.py:163
-#: package_purger/gui/tabs/settings.py:318
 msgid "Status"
 msgstr ""
 
 #: package_purger/gui/tabs/recovery.py:179
-#: package_purger/gui/tabs/settings.py:1325
+#: package_purger/gui/tabs/settings.py:1122
 #: package_purger/gui/tabs/uninstall.py:71
 #: package_purger/gui/tabs/uninstall.py:92
 #: package_purger/gui/tabs/uninstall.py:127
 #: package_purger/gui/tabs/updates.py:134
-#: package_purger/gui/tabs/updates.py:462 package_purger/gui/window.py:270
-#: package_purger/gui/window.py:284 package_purger/gui/window.py:308
-#: package_purger/gui/window.py:360 package_purger/gui/window.py:373
-#: package_purger/gui/window.py:527 package_purger/gui/window.py:538
-#: package_purger/gui/window.py:624
+#: package_purger/gui/tabs/updates.py:462 package_purger/gui/window.py:268
+#: package_purger/gui/window.py:282 package_purger/gui/window.py:306
+#: package_purger/gui/window.py:358 package_purger/gui/window.py:371
+#: package_purger/gui/window.py:525 package_purger/gui/window.py:536
+#: package_purger/gui/window.py:622
 msgid "Cancel"
 msgstr ""
 
@@ -1460,750 +1459,680 @@ msgstr ""
 msgid "Snapshot capability unknown: %(error)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:85
-#: package_purger/gui/tabs/settings.py:181
+#: package_purger/gui/tabs/settings.py:87
+#: package_purger/gui/tabs/settings.py:182
 msgid "Settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:89
+#: package_purger/gui/tabs/settings.py:91
 msgid "Application and system settings."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:134
+#: package_purger/gui/tabs/settings.py:135
 msgid "Search settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:155
+#: package_purger/gui/tabs/settings.py:156
 msgid "No settings match"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:196
-#: package_purger/gui/tabs/settings.py:1016
-#: package_purger/gui/tabs/settings.py:1022
+#: package_purger/gui/tabs/settings.py:197
+#: package_purger/gui/tabs/settings.py:813
+#: package_purger/gui/tabs/settings.py:819
 msgid "System Info"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:244
+#: package_purger/gui/tabs/settings.py:245
 msgid "Distro ID"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:245
+#: package_purger/gui/tabs/settings.py:246
 msgid "Family"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:246
+#: package_purger/gui/tabs/settings.py:247
 msgid "Package manager"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:247
+#: package_purger/gui/tabs/settings.py:248
 msgid "Package Purger support"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:250
+#: package_purger/gui/tabs/settings.py:251
 msgid "Version ID"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:251
+#: package_purger/gui/tabs/settings.py:252
 msgid "Kernel"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:252
+#: package_purger/gui/tabs/settings.py:253
 msgid "Architecture"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:260
+#: package_purger/gui/tabs/settings.py:261
 msgid "Snapshot supported"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:263
-#: package_purger/gui/tabs/settings.py:850
+#: package_purger/gui/tabs/settings.py:264
+#: package_purger/gui/tabs/settings.py:649
 msgid "Snapshot manager"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:265
+#: package_purger/gui/tabs/settings.py:266
 msgid "Snapshot type"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:281
-msgid "Remote Control (MTP)"
-msgstr ""
-
 #: package_purger/gui/tabs/settings.py:282
-msgid "Local HTTP API for scripts and tools. Listens on 127.0.0.1 only."
+msgid "Agent Integration (MCP)"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:289
-msgid "Enable server"
+#: package_purger/gui/tabs/settings.py:284
+msgid ""
+"Local stdio MCP server for agents. No HTTP port or authentication. An agent "
+"starts package-purger-mcp or python3 -m package_purger.mcp; the GUI does not "
+"need to be running."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:289
-msgid "Requires the username and password below"
+#: package_purger/gui/tabs/settings.py:294
+msgid "Server command"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:300
-msgid "Port"
+#: package_purger/gui/tabs/settings.py:297
+#: package_purger/gui/tabs/settings.py:779
+msgid "Copy"
+msgstr ""
+
+#: package_purger/gui/tabs/settings.py:303
+msgid "Allow destructive MCP tasks"
 msgstr ""
 
 #: package_purger/gui/tabs/settings.py:304
-msgid "Username"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:312
-msgid "Leave blank to keep current"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:313
-msgid "Password"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:318
-#: package_purger/gui/tabs/settings.py:394
-#: package_purger/gui/tabs/settings.py:468
-msgid "Stopped"
+msgid "Real changes still require dry_run=false and yes=true"
 msgstr ""
 
 #: package_purger/gui/tabs/settings.py:321
-msgid "Example request"
+msgid "MCP server command copied."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:322
-msgid "curl -u user:pass http://127.0.0.1:8080/list_tasks"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:325
-msgid "Copy curl example"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:330
-msgid "Start on launch"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:330
-msgid "Requires stored credentials"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:338
-msgid "Allow destructive tasks"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:338
-msgid "Read-only tasks always allowed"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:349
-msgid "Request log size"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:382
-#: package_purger/gui/tabs/settings.py:392
-#: package_purger/gui/tabs/settings.py:486
-#: package_purger/gui/tabs/settings.py:507
-#, python-format
-msgid "Listening on http://127.0.0.1:%(port)s"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:387
-#: package_purger/gui/tabs/settings.py:483
-#: package_purger/gui/tabs/settings.py:498
-#, python-format
-msgid "Stopped: %(error)s"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:389
-msgid "Stopped: configure username and password first"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:419
-msgid "Curl example copied."
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:581
-#: package_purger/gui/tabs/settings.py:709
+#: package_purger/gui/tabs/settings.py:380
+#: package_purger/gui/tabs/settings.py:508
 msgid "Appearance"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:582
-#: package_purger/gui/tabs/settings.py:587
+#: package_purger/gui/tabs/settings.py:381
+#: package_purger/gui/tabs/settings.py:386
 msgid "Theme"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:583
+#: package_purger/gui/tabs/settings.py:382
 msgid "Color mode"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:584
+#: package_purger/gui/tabs/settings.py:383
 msgid "Light"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:584
+#: package_purger/gui/tabs/settings.py:383
 msgid "Dark"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:593
+#: package_purger/gui/tabs/settings.py:392
 msgid "Custom accent color"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:593
+#: package_purger/gui/tabs/settings.py:392
 msgid "Override the theme accent; app-only"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:638
-#: package_purger/gui/tabs/settings.py:639
+#: package_purger/gui/tabs/settings.py:437
+#: package_purger/gui/tabs/settings.py:438
 msgid "Language"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:651
+#: package_purger/gui/tabs/settings.py:450
 msgid "Window"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:652
+#: package_purger/gui/tabs/settings.py:451
 msgid "Remember window size"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:658
+#: package_purger/gui/tabs/settings.py:457
 msgid "Remember last tab"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:666
+#: package_purger/gui/tabs/settings.py:465
 msgid "Remember last Settings subtab"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:675
+#: package_purger/gui/tabs/settings.py:474
 msgid "Accessibility"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:676
+#: package_purger/gui/tabs/settings.py:475
 msgid "Compact density"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:684
+#: package_purger/gui/tabs/settings.py:483
 msgid "Reduce motion"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:686
+#: package_purger/gui/tabs/settings.py:485
 msgid "On"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:686
+#: package_purger/gui/tabs/settings.py:485
 msgid "Off"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:696
+#: package_purger/gui/tabs/settings.py:495
 msgid "Text scale"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:713
-#: package_purger/gui/tabs/settings.py:714
-#: package_purger/gui/tabs/settings.py:747
+#: package_purger/gui/tabs/settings.py:512
+#: package_purger/gui/tabs/settings.py:513
+#: package_purger/gui/tabs/settings.py:546
 msgid "Behavior"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:717
+#: package_purger/gui/tabs/settings.py:516
 msgid ""
 "Leftovers + AppImages only; package uninstall permanent; Flatpak `--delete-"
 "data` permanent"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:725
+#: package_purger/gui/tabs/settings.py:524
 msgid "Ask before deleting"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:731
+#: package_purger/gui/tabs/settings.py:530
 msgid "Include system roots"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:734
+#: package_purger/gui/tabs/settings.py:533
 msgid "Default deep search"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:737
+#: package_purger/gui/tabs/settings.py:536
 msgid "Show unknown entries"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:740
+#: package_purger/gui/tabs/settings.py:539
 msgid "Preselect scan results"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:743
+#: package_purger/gui/tabs/settings.py:542
 msgid "Auto-refresh lists after delete"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:750
-#: package_purger/gui/tabs/settings.py:751
-#: package_purger/gui/tabs/settings.py:765
+#: package_purger/gui/tabs/settings.py:549
+#: package_purger/gui/tabs/settings.py:550
+#: package_purger/gui/tabs/settings.py:564
 msgid "Scanning"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:755
+#: package_purger/gui/tabs/settings.py:554
 msgid ""
 "Per package; caps leftovers found, not packages removed; scan shows limit "
 "reached"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:761
+#: package_purger/gui/tabs/settings.py:560
 msgid ""
 "Deep-search recursion depth per user root; no effect unless Deep search is on"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:768
-#: package_purger/gui/tabs/settings.py:769
-#: package_purger/gui/tabs/settings.py:843
+#: package_purger/gui/tabs/settings.py:567
+#: package_purger/gui/tabs/settings.py:568
+#: package_purger/gui/tabs/settings.py:642
 msgid "Safety"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:771
+#: package_purger/gui/tabs/settings.py:570
 msgid "Snapshot failure policy"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:773
+#: package_purger/gui/tabs/settings.py:572
 msgid "Abort"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:773 package_purger/gui/window.py:271
-#: package_purger/gui/window.py:625
+#: package_purger/gui/tabs/settings.py:572 package_purger/gui/window.py:269
+#: package_purger/gui/window.py:623
 msgid "Continue"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:787
+#: package_purger/gui/tabs/settings.py:586
 msgid "Journal retention"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:793
+#: package_purger/gui/tabs/settings.py:592
 msgid "Warn about critical packages"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:803
+#: package_purger/gui/tabs/settings.py:602
 msgid "Relax systemd unit cleanup"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:804
+#: package_purger/gui/tabs/settings.py:603
 msgid ""
 "Allow purging orphaned unit files in /etc/systemd/system; systemd roots, "
 "*.wants/*.requires/*.masked and *.d stay protected."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:815
+#: package_purger/gui/tabs/settings.py:614
 msgid "Your protected paths"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:816
+#: package_purger/gui/tabs/settings.py:615
 msgid ""
 "Paths you add here are never deleted, together with everything inside them."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:820
+#: package_purger/gui/tabs/settings.py:619
 msgid "Add a protected path"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:824
+#: package_purger/gui/tabs/settings.py:623
 msgid "Add"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:830
+#: package_purger/gui/tabs/settings.py:629
 msgid "Choose a folder"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:839
+#: package_purger/gui/tabs/settings.py:638
 msgid "Protected paths"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:839
+#: package_purger/gui/tabs/settings.py:638
 msgid "Built-in; always protected"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:851
+#: package_purger/gui/tabs/settings.py:650
 msgid "Auto"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:859
+#: package_purger/gui/tabs/settings.py:658
 msgid "Create snapshot now"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:859
+#: package_purger/gui/tabs/settings.py:658
 msgid "Uses selected manager; requires system snapshot support"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:861
+#: package_purger/gui/tabs/settings.py:660
 msgid "Create"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:867
+#: package_purger/gui/tabs/settings.py:666
 msgid "Restore overwrite policy"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:869
+#: package_purger/gui/tabs/settings.py:668
 msgid "Ask"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:869
+#: package_purger/gui/tabs/settings.py:668
 msgid "Never"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:869
+#: package_purger/gui/tabs/settings.py:668
 msgid "Always"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:876
+#: package_purger/gui/tabs/settings.py:675
 msgid "Show system paths in restore"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:887
+#: package_purger/gui/tabs/settings.py:686
 msgid "Auto-empty trash after (days; 0 off)"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:894
+#: package_purger/gui/tabs/settings.py:693
 msgid "Open trash folder"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:894
+#: package_purger/gui/tabs/settings.py:693
 msgid "User trash only"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:895
-#: package_purger/gui/tabs/settings.py:900
-#: package_purger/gui/tabs/settings.py:963
-#: package_purger/gui/tabs/settings.py:987
+#: package_purger/gui/tabs/settings.py:694
+#: package_purger/gui/tabs/settings.py:699
+#: package_purger/gui/tabs/settings.py:760
+#: package_purger/gui/tabs/settings.py:784
 msgid "Open"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:899
+#: package_purger/gui/tabs/settings.py:698
 msgid "Open journal"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:904
+#: package_purger/gui/tabs/settings.py:703
 msgid "Clear journal"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:904
+#: package_purger/gui/tabs/settings.py:703
 msgid "Destructive; confirmation required"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:905
+#: package_purger/gui/tabs/settings.py:704
 msgid "Clear…"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:912
-#: package_purger/gui/tabs/settings.py:913
-#: package_purger/gui/tabs/settings.py:915
-msgid "Remote Control"
+#: package_purger/gui/tabs/settings.py:711
+#: package_purger/gui/tabs/settings.py:712
+msgid "Agent Integration"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:913
-msgid "MTP server configured below."
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:919
-#: package_purger/gui/tabs/settings.py:920
-#: package_purger/gui/tabs/settings.py:947
+#: package_purger/gui/tabs/settings.py:716
+#: package_purger/gui/tabs/settings.py:717
+#: package_purger/gui/tabs/settings.py:744
 msgid "Notifications"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:922
+#: package_purger/gui/tabs/settings.py:719
 msgid "Notify when an operation finishes"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:922
+#: package_purger/gui/tabs/settings.py:719
 msgid "Desktop notification when unfocused"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:931
+#: package_purger/gui/tabs/settings.py:728
 msgid "Toast duration"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:933
+#: package_purger/gui/tabs/settings.py:730
 msgid "Short"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:933
+#: package_purger/gui/tabs/settings.py:730
 msgid "Long"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:940
+#: package_purger/gui/tabs/settings.py:737
 msgid "Show toasts on error"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:943
+#: package_purger/gui/tabs/settings.py:740
 msgid "Show output on error"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:950
-#: package_purger/gui/tabs/settings.py:951
-#: package_purger/gui/tabs/settings.py:1012
+#: package_purger/gui/tabs/settings.py:747
+#: package_purger/gui/tabs/settings.py:748
+#: package_purger/gui/tabs/settings.py:809
 msgid "Diagnostics"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:953
+#: package_purger/gui/tabs/settings.py:750
 msgid "Log level"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:955
+#: package_purger/gui/tabs/settings.py:752
 msgid "Debug"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:955
+#: package_purger/gui/tabs/settings.py:752
 msgid "Info"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:955
+#: package_purger/gui/tabs/settings.py:752
 msgid "Warning"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:955
+#: package_purger/gui/tabs/settings.py:752
 msgid "Error"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:962
+#: package_purger/gui/tabs/settings.py:759
 msgid "Open log file"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:967
+#: package_purger/gui/tabs/settings.py:764
 msgid "Reset all settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:967
-msgid "Keeps MTP password"
+#: package_purger/gui/tabs/settings.py:764
+msgid "Restores defaults for all GUI settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:969
+#: package_purger/gui/tabs/settings.py:766
 msgid "Reset…"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:971
+#: package_purger/gui/tabs/settings.py:768
 msgid "Reset all settings? This cannot be undone."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:981
+#: package_purger/gui/tabs/settings.py:778
 msgid "Copy diagnostics"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:982
-msgid "Copy"
-msgstr ""
-
-#: package_purger/gui/tabs/settings.py:986
+#: package_purger/gui/tabs/settings.py:783
 msgid "Open log folder"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:991
+#: package_purger/gui/tabs/settings.py:788
 msgid "Config path"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:992
+#: package_purger/gui/tabs/settings.py:789
 #: package_purger/gui/tabs/updates.py:101
 msgid "Open folder"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:993
+#: package_purger/gui/tabs/settings.py:790
 msgid "Copy path"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1001
-#: package_purger/gui/tabs/settings.py:1621
+#: package_purger/gui/tabs/settings.py:798
+#: package_purger/gui/tabs/settings.py:1412
 msgid "Export settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1001
+#: package_purger/gui/tabs/settings.py:798
 msgid "JSON; no secrets"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1002
+#: package_purger/gui/tabs/settings.py:799
 msgid "Export"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1006
-#: package_purger/gui/tabs/settings.py:1682
+#: package_purger/gui/tabs/settings.py:803
+#: package_purger/gui/tabs/settings.py:1472
 msgid "Import settings"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1006
+#: package_purger/gui/tabs/settings.py:803
 msgid "Validate before applying"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1007
+#: package_purger/gui/tabs/settings.py:804
 msgid "Import"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1025
-#: package_purger/gui/tabs/settings.py:1118
-#: package_purger/gui/tabs/settings.py:1256 package_purger/gui/window.py:110
+#: package_purger/gui/tabs/settings.py:822
+#: package_purger/gui/tabs/settings.py:915
+#: package_purger/gui/tabs/settings.py:1053 package_purger/gui/window.py:108
 msgid "About"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1043
+#: package_purger/gui/tabs/settings.py:840
 msgid "Package Purger on GitHub"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1055
+#: package_purger/gui/tabs/settings.py:852
 msgid "Application"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1064
+#: package_purger/gui/tabs/settings.py:861
 msgid "Installed via"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1069
+#: package_purger/gui/tabs/settings.py:866
 msgid "License"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1069
+#: package_purger/gui/tabs/settings.py:866
 msgid "GPL-2.0-only"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1071
+#: package_purger/gui/tabs/settings.py:868
 msgid "Open LICENSE"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1092
+#: package_purger/gui/tabs/settings.py:889
 msgid "Environment"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1093
+#: package_purger/gui/tabs/settings.py:890
 msgid "GTK"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1095
+#: package_purger/gui/tabs/settings.py:892
 msgid "libadwaita"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1212
-#: package_purger/gui/tabs/settings.py:1214
-#: package_purger/gui/tabs/settings.py:1226
-#: package_purger/gui/tabs/settings.py:1228
+#: package_purger/gui/tabs/settings.py:1009
+#: package_purger/gui/tabs/settings.py:1011
+#: package_purger/gui/tabs/settings.py:1023
+#: package_purger/gui/tabs/settings.py:1025
 msgid "Support me on Ko-fi"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1239
+#: package_purger/gui/tabs/settings.py:1036
 #, python-format
 msgid "Could not open %(url)s\n"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1240
+#: package_purger/gui/tabs/settings.py:1037
 #, python-format
 msgid "Could not open %(url)s."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1246
+#: package_purger/gui/tabs/settings.py:1043
 msgid "Could not open file\n"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1247
+#: package_purger/gui/tabs/settings.py:1044
 msgid "Could not open file."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1317
+#: package_purger/gui/tabs/settings.py:1114
 msgid "Relax systemd unit cleanup?"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1319
+#: package_purger/gui/tabs/settings.py:1116
 msgid ""
 "Allows purging orphaned unit files in `/etc/systemd/system`. `/etc/systemd`, "
 "`/etc/systemd/system`, `*.wants`, `*.requires`, `*.masked`, and `*.d` stay "
 "protected. May require `systemctl daemon-reload`. No snapshot is guaranteed."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1385
+#: package_purger/gui/tabs/settings.py:1182
 #, python-format
 msgid "Protected: %(path)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1391
+#: package_purger/gui/tabs/settings.py:1188
 msgid "Removed protected path."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1417
+#: package_purger/gui/tabs/settings.py:1214
 msgid "Remove from protected paths"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1423
+#: package_purger/gui/tabs/settings.py:1220
 msgid "No extra protected paths"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1423
+#: package_purger/gui/tabs/settings.py:1220
 msgid "Add a folder or file below."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1433
+#: package_purger/gui/tabs/settings.py:1230
 msgid "Choose a folder to protect"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1462
+#: package_purger/gui/tabs/settings.py:1259
 #, python-format
 msgid ""
 "Auto-empty trash older than %(days)s days? This permanently deletes trashed "
 "items."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1469
+#: package_purger/gui/tabs/settings.py:1266
 #, python-format
 msgid "Auto-empty trash older than %(days)s days: %(message)s\n"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1471
+#: package_purger/gui/tabs/settings.py:1268
 #, python-format
 msgid "Trash auto-emptied (>%(days)s days)."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1532
-msgid "Settings reset. MTP password kept."
+#: package_purger/gui/tabs/settings.py:1323
+msgid "Settings reset."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1564
+#: package_purger/gui/tabs/settings.py:1355
 msgid "Diagnostics copied."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1588
+#: package_purger/gui/tabs/settings.py:1379
 msgid "Config path copied."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1613
+#: package_purger/gui/tabs/settings.py:1404
 msgid "Settings exported without secrets."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1631
+#: package_purger/gui/tabs/settings.py:1422
 #, python-format
 msgid "Export failed: %(error)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1671
+#: package_purger/gui/tabs/settings.py:1461
 msgid "Settings imported."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1678
-#: package_purger/gui/tabs/settings.py:1691
-#: package_purger/gui/tabs/settings.py:1695
+#: package_purger/gui/tabs/settings.py:1468
+#: package_purger/gui/tabs/settings.py:1481
+#: package_purger/gui/tabs/settings.py:1485
 #, python-format
 msgid "Import failed: %(error)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1899
-#: package_purger/gui/tabs/settings.py:1901
+#: package_purger/gui/tabs/settings.py:1686
+#: package_purger/gui/tabs/settings.py:1688
 #, python-format
 msgid "Snapshot failed: %(error)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1921
+#: package_purger/gui/tabs/settings.py:1708
 msgid "Journal cleared."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1927
+#: package_purger/gui/tabs/settings.py:1714
 #, python-format
 msgid "Could not clear journal: %(error)s"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1929
+#: package_purger/gui/tabs/settings.py:1716
 msgid "Clear journal? This cannot be undone."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1944
+#: package_purger/gui/tabs/settings.py:1731
 msgid "Language changed. Restart to apply."
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1947
+#: package_purger/gui/tabs/settings.py:1734
 #: package_purger/gui/tabs/updates.py:102
 msgid "Restart now"
 msgstr ""
 
-#: package_purger/gui/tabs/settings.py:1970
+#: package_purger/gui/tabs/settings.py:1757
 #: package_purger/gui/tabs/updates.py:732
 msgid "Could not restart automatically."
 msgstr ""
@@ -2334,18 +2263,18 @@ msgid ""
 "Uninstall errors:\n"
 msgstr ""
 
-#: package_purger/gui/tabs/uninstall.py:213
+#: package_purger/gui/tabs/uninstall.py:209
 msgid "Uninstall complete"
 msgstr ""
 
-#: package_purger/gui/tabs/uninstall.py:215
+#: package_purger/gui/tabs/uninstall.py:211
 #, python-format
 msgid ""
 "Package Purger was uninstalled (%(kind)s). Removed %(packages)s package(s), "
 "%(leftovers)s leftover path(s), %(appdata)s app-data path(s). Closing."
 msgstr ""
 
-#: package_purger/gui/tabs/uninstall.py:227
+#: package_purger/gui/tabs/uninstall.py:223
 msgid "Close"
 msgstr ""
 
@@ -2561,119 +2490,115 @@ msgstr ""
 msgid "freed"
 msgstr ""
 
-#: package_purger/gui/window.py:87
+#: package_purger/gui/window.py:85
 msgid "Ready"
 msgstr ""
 
-#: package_purger/gui/window.py:256
+#: package_purger/gui/window.py:254
 msgid "Operation finished."
 msgstr ""
 
-#: package_purger/gui/window.py:269
+#: package_purger/gui/window.py:267
 msgid "Confirm"
 msgstr ""
 
-#: package_purger/gui/window.py:280
+#: package_purger/gui/window.py:278
 msgid "Deep search warning"
 msgstr ""
 
-#: package_purger/gui/window.py:281
+#: package_purger/gui/window.py:279
 msgid ""
 "Deep search is for advanced users. It can match folders that belong to "
 "another app. Review every result before deleting."
 msgstr ""
 
-#: package_purger/gui/window.py:285 package_purger/gui/window.py:309
+#: package_purger/gui/window.py:283 package_purger/gui/window.py:307
 msgid "I understand"
 msgstr ""
 
-#: package_purger/gui/window.py:304
+#: package_purger/gui/window.py:302
 msgid "Force system warning"
 msgstr ""
 
-#: package_purger/gui/window.py:305
+#: package_purger/gui/window.py:303
 msgid ""
 "Force system allows deleting critical packages. The system may stop working. "
 "Only continue if you know what you are doing."
 msgstr ""
 
-#: package_purger/gui/window.py:356
+#: package_purger/gui/window.py:354
 msgid "Purge files?"
 msgstr ""
 
-#: package_purger/gui/window.py:357
+#: package_purger/gui/window.py:355
 msgid ""
 "You are about to delete files. Verify the selection before continuing.\n"
 "No backup is created automatically before deletion."
 msgstr ""
 
-#: package_purger/gui/window.py:361
+#: package_purger/gui/window.py:359
 msgid "Delete"
 msgstr ""
 
-#: package_purger/gui/window.py:370
+#: package_purger/gui/window.py:368
 msgid "Backup before deleting?"
 msgstr ""
 
-#: package_purger/gui/window.py:371
+#: package_purger/gui/window.py:369
 msgid ""
 "Create a system snapshot first? A snapshot can restore system files if "
 "something breaks."
 msgstr ""
 
-#: package_purger/gui/window.py:374
+#: package_purger/gui/window.py:372
 msgid "Delete without snapshot"
 msgstr ""
 
-#: package_purger/gui/window.py:375
+#: package_purger/gui/window.py:373
 msgid "Create snapshot and delete"
 msgstr ""
 
-#: package_purger/gui/window.py:561 package_purger/gui/window.py:572
+#: package_purger/gui/window.py:559 package_purger/gui/window.py:570
 msgid "Stopping after the current step…\n"
 msgstr ""
 
-#: package_purger/gui/window.py:578
+#: package_purger/gui/window.py:576
 #, python-format
 msgid ""
 "\n"
 "ERROR: %(error)s\n"
 msgstr ""
 
-#: package_purger/gui/window.py:579
+#: package_purger/gui/window.py:577
 #, python-format
 msgid "Error: %(error)s"
 msgstr ""
 
-#: package_purger/gui/window.py:623
+#: package_purger/gui/window.py:621
 msgid "Authentication required"
 msgstr ""
 
-#: package_purger/gui/window.py:623
+#: package_purger/gui/window.py:621
 msgid "Enter your sudo password to continue."
 msgstr ""
 
-#: package_purger/gui/window.py:632
+#: package_purger/gui/window.py:630
 msgid "sudo password"
 msgstr ""
 
-#: package_purger/gui/window.py:776
-msgid "Stopped: server thread exited"
-msgstr ""
-
-#: package_purger/gui/window.py:784
+#: package_purger/gui/window.py:771
 msgid "An operation is running"
 msgstr ""
 
-#: package_purger/gui/window.py:785
+#: package_purger/gui/window.py:772
 msgid "Wait for it to finish, or cancel the scan first."
 msgstr ""
 
-#: package_purger/gui/window.py:839
+#: package_purger/gui/window.py:825
 msgid "Cleared purge results."
 msgstr ""
 
-#: package_purger/gui/window.py:845
+#: package_purger/gui/window.py:831
 msgid "Cleared installed results."
 msgstr ""
 

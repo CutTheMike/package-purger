@@ -59,6 +59,7 @@ find "%{buildroot}" -name '*.py[co]' -delete 2>/dev/null || true
 %doc docs/gui-guide.md
 %{_bindir}/package-purger-gui
 %{_bindir}/package-purger-gui-refresh-desktop-caches
+%{_bindir}/package-purger-mcp
 %{_prefix}/lib*/python3*/site-packages/package_purger/
 %{_prefix}/lib*/python3*/site-packages/package_purger-*.dist-info
 %{_datadir}/applications/com.packagepurger.Gui.desktop

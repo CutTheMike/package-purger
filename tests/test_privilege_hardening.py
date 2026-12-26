@@ -110,6 +110,36 @@ class ChildEnvTests(unittest.TestCase):
         self.assertFalse(privilege._is_sudo(["pacman", "-Q"]))
         self.assertFalse(privilege._is_sudo([]))
 
+    def test_preferred_pkexec_for_mcp_child(self):
+        from unittest import mock
+
+        env = {"PACKAGE_PURGER_ELEVATION": "pkexec"}
+        with (
+            mock.patch.object(privilege.os, "geteuid", return_value=1000),
+            mock.patch.dict(os.environ, env, clear=False),
+            mock.patch.object(
+                privilege.shutil,
+                "which",
+                side_effect=lambda name: f"/usr/bin/{name}" if name in ("pkexec", "sudo") else None,
+            ),
+        ):
+            os.environ.pop("SUDO_ASKPASS", None)
+            self.assertEqual(
+                privilege.sudo_prefix(),
+                ["pkexec", "--disable-internal-agent"],
+            )
+        with (
+            mock.patch.object(privilege.os, "geteuid", return_value=1000),
+            mock.patch.dict(os.environ, env, clear=False),
+            mock.patch.object(
+                privilege.shutil,
+                "which",
+                side_effect=lambda name: "/usr/bin/sudo" if name == "sudo" else None,
+            ),
+        ):
+            os.environ.pop("SUDO_ASKPASS", None)
+            self.assertEqual(privilege.sudo_prefix(), ["sudo"])
+
 
 class LoggingRedactionTests(unittest.TestCase):
     def test_log_calls_redacts_sensitive_kwargs(self):
@@ -131,7 +161,7 @@ class LoggingRedactionTests(unittest.TestCase):
 
 
 class SaveConfigPermsTests(unittest.TestCase):
-    def test_save_config_0600_and_no_plaintext_sudo(self):
+    def test_save_config_0600_and_private_file(self):
         import tempfile
 
         d = tempfile.mkdtemp()
@@ -139,10 +169,10 @@ class SaveConfigPermsTests(unittest.TestCase):
         old = os.environ.get("PACKAGE_PURGER_CONFIG")
         os.environ["PACKAGE_PURGER_CONFIG"] = str(cfg)
         try:
-            config.save_config({"mtp": {"username": "u", "password_hash": "x"}})
+            config.save_config({"gui": {"log_level": "info"}})
             self.assertEqual(cfg.stat().st_mode & 0o777, 0o600)
             data = json.loads(cfg.read_text())
-            self.assertNotIn("password", data["mtp"])  # only password_hash
+            self.assertEqual(data["gui"]["log_level"], "info")
             # no leftover tmp
             self.assertFalse((Path(d) / "config.json.tmp").exists())
         finally:

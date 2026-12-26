@@ -205,10 +205,6 @@ class UninstallTabMixin:
             self._append(_("\nUninstall errors:\n") + "\n".join(result.errors) + "\n")
             return False  # keep app open
         # success confirmation popup, then close
-        try:
-            self.mtp.stop()
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_on_self_uninstall_finished", _exc)
         dialog = Adw.AlertDialog(
             heading=_("Uninstall complete"),
             body=_(
@@ -232,10 +228,6 @@ class UninstallTabMixin:
         return False
 
     def _quit_after_self_uninstall(self):
-        try:
-            self.mtp.stop()
-        except Exception as _exc:
-            get_logger(__name__).debug("%s: %s", "_quit_after_self_uninstall", _exc)
         # `PackagePurgerWindow` has no `quit`; quit the Gtk application.
         app = None
         try:

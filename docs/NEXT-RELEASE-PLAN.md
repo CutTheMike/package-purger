@@ -1,14 +1,16 @@
 # Next Release Plan (after v1.0.2)
 
-- **Status:** Phase 0 closed (2026-12-21) — decisions Q1–Q8 resolved; plan
-  approved for implementation.
-- **Date:** 2026-12-21
+- **Status:** Phase 0 closed (2026-12-21). Phase 6 is reopened by the
+  2026-12-25 addendum (Section 14): replace MTP with a standalone stdio MCP
+  server and ship GUI-only translations for four languages.
+- **Date:** 2026-12-21 (addendum 2026-12-25)
 - **Repository:** `package-purger`
 - **Branch at planning time:** `main` (work stays on `main`, maintainer decision)
 - **Working version:** `v1.0.3` (patch) — confirmed in Phase 0.
-- **Primary focus:** multi-language pipeline with automatic system language
-  detection, compact Settings option-row buttons, GitHub Releases update
-  flow, and fixes from the v1.0.2 post-release audit.
+- **Primary focus:** multi-language GUI translations with automatic system
+  language detection, compact Settings option-row buttons, GitHub Releases
+  update flow, standalone stdio MCP server, and fixes from the v1.0.2
+  post-release audit.
 - **Related documents:** `docs/release-checklist.md`, `docs/TEST-MATRIX.md`,
   `docs/gui-guide.md`, `docs/safety.md`, `docs/distribution/plan.md`,
   `docs/RELEASE-1.0.2.md`.
@@ -106,8 +108,9 @@ Recorded on the maintainer host on 2026-12-21:
   `Config path` row.
 - CLI check: `.venv/bin/python -m package_purger --version` fails with
   `error: the following arguments are required: command` (AUD-6).
-- No network calls exist in the codebase today. The only server is the local
-  MTP HTTP server on `127.0.0.1` with basic auth.
+- No background network calls existed at audit time. The only local server
+  was the MTP HTTP server on `127.0.0.1` with basic auth; Section 14 replaced
+  it with a standalone stdio MCP server for AI agents.
 
 Audit covered: `package_purger/*.py`, `package_purger/gui/**`,
 `pyproject.toml`, `MANIFEST.in`, `scripts/set-version.sh`,
@@ -134,7 +137,7 @@ All decisions accepted on 2026-12-21.
 | D12 | Update check runs at most once per 24 h unless the user clicks `Check for updates`. Failures are silent in the background. | Accepted |
 | D13 | Import-time home directory resolution is removed in favor of lazy `paths.invoking_home()` and XDG-aware helpers. | Accepted |
 | D14 | Version target is `1.0.3` (patch). Maintainer decision even though the release adds user-visible features. | Accepted (user choice) |
-| D15 | 1.0.3 ships the gettext pipeline, `Auto (System)` detection, and the English identity catalog (`po/en.po` compiled to `package_purger/locale/en/LC_MESSAGES/package-purger.mo`). No translated catalog ships in 1.0.3; reviewed catalogs can be added later without code changes. | Accepted (user choice) |
+| D15 | 1.0.3 ships the gettext pipeline, `Auto (System)` detection, and the English identity catalog (`po/en.po` compiled to `package_purger/locale/en/LC_MESSAGES/package-purger.mo`). No translated catalog ships in 1.0.3; reviewed catalogs can be added later without code changes. | Superseded by D21 (2026-12-25) |
 | D16 | A language change applies after restart. The UI saves the setting and shows a persistent notice with a `Restart now` action. Live rebuild of all tabs is P2. | Accepted (user choice) |
 
 ### Open questions
@@ -142,8 +145,8 @@ All decisions accepted on 2026-12-21.
 | ID | Question | Recommendation | Resolution |
 | --- | --- | --- | --- |
 | Q1 | Ship as `1.1.0` or `1.0.3`? | `1.1.0`: new language setting and update feature are minor features. | Resolved: `1.0.3` (user choice). |
-| Q2 | Which languages ship in 1.0.3? | Ship the pipeline, `Auto`, and English source. Add only catalogs that receive review (maintainer or community). Candidate set for later: `de`, `es`, `fr`, `pt_BR`, `ru`, `zh_CN`. Do not ship unreviewed machine translations as complete languages. | Resolved: pipeline + English identity catalog only in 1.0.3. |
-| Q3 | Does a language change apply live or after restart? | Restart with a `Restart now` action. Live rebuild of all tabs is P2 because tab state, worker threads, and MTP callbacks live on the window. | Resolved: restart with `Restart now`. |
+| Q2 | Which languages ship in 1.0.3? | Superseded by D21 (2026-12-25): GUI-only translations for `de`, `fr`, `ru`, and `zh_CN`, plus English source. | Resolved then superseded: pipeline + English identity catalog only in 1.0.3; replaced by four GUI translations. |
+| Q3 | Does a language change apply live or after restart? | Restart with a `Restart now` action. Live rebuild of all tabs is P2 because tab state, worker threads, and AI integration callbacks live on the window. | Resolved: restart with `Restart now`. |
 | Q4 | Is the automatic update check on by default? | On, once per 24 h, with a `Check for updates automatically` switch and a documented privacy note. No request carries user data beyond the standard HTTP request. | Resolved: on, once per 24 h. |
 | Q5 | Should native package updates run in-app? | Command + `Copy command` + `Open folder`. In-app install through `privilege.privileged()` is P2. AppImage self-replace is P1. | Resolved: command-first. |
 | Q6 | Settings button design: which buttons and what style? | The oversized buttons are the action buttons inside Settings option rows, not the sidebar subtabs or tab bar. Keep short text labels with compact styling. Remove per-group reset rows; keep the global reset in Diagnostics. | Resolved: compact text labels on option-row actions; remove per-group reset. |
@@ -415,8 +418,9 @@ subtabs, the search entry, or the main tab bar.
   - every Settings option-row action button has the compact CSS class;
   - no `Reset group` row exists in any Settings page; `_reset_settings_group`
     is gone or unused;
-  - the global `Reset all settings` button still exists and resets defaults
-    while keeping the MTP password (extend `test_reset_rebuilds_applies_and_keeps_mtp_password`);
+  - the global `Reset all settings` button still exists and resets defaults,
+    including `mcp_allow_destructive` back to off
+    (`test_reset_rebuilds_and_resets_mcp_permission`);
   - option-row buttons keep text labels (`Open`, `Copy`, `Reset`, `Clear…`,
     `Export`, `Import`, `Create`, `Add`);
   - `Config path` row has two compact buttons on one row;
@@ -905,3 +909,327 @@ validation gates run against this structure.
       GitHub upload/tag/push).
 - [ ] Confirm the update flow sees `v1.0.3` and selects the right asset on a
       v1.0.2 install (requires published release; deferred).
+
+## 14. Addendum (2026-12-25): standalone MCP server and GUI translations
+
+- **Status:** active; reopens Phase 6 (artifacts, release notes, and container
+  evidence are stale until this addendum is complete).
+- **Version:** remains `v1.0.3` (D14) unless the maintainer changes it.
+- **Supersedes:** D15 and Q2. The release now ships four translated GUI
+  catalogs.
+- **Local-only rule:** no GitHub upload, push, tag, or release publication.
+
+### 14.1 Addendum decisions
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| D17 | Remove MTP completely: module, protocol, HTTP server, Basic auth, credentials, port, start/stop controls, config keys, UI, docs, tests, and lint allowlist entries. Replace it with a standalone stdio Model Context Protocol (MCP) server for agents. | Accepted |
+| D18 | The MCP server runs as its own process over stdio. It must not require the GUI, an HTTP port, Basic auth, or any network listener. Reuse the existing task whitelist, `build_command`, `run_task`, lock, timeout, output truncation, and in-memory run logs. | Accepted |
+| D19 | Preserve safety gates: dry-run is the default; a real destructive run requires `dry_run=false`, `yes=true`, and the new config switch `mcp_allow_destructive=true` (default `false`). The GUI exposes only this permission switch and setup information for MCP; there is no server start/stop control. Old `mtp_*` keys and legacy `gui.mtp` mappings are removed, not migrated. | Accepted |
+| D20 | MCP transport is newline-delimited JSON-RPC 2.0 over stdin/stdout. Support `initialize`, `notifications/initialized`, `ping`, `tools/list`, and `tools/call`. Expose `list_tasks`, `get_logs`, and the whitelisted task tools (`scan_leftovers`, `purge_orphans`, `purge_leftovers`, `purge_appimage`, `remove_packages`). stdout carries protocol messages only; logs go to stderr. No resources, prompts, sampling, HTTP, or SSE. | Accepted |
+| D21 | Translation is GUI-only. English remains the source language. Ship translated GUI catalogs for `de` (Deutsch), `fr` (Français), `ru` (Русский), and `zh_CN` (简体中文), matching the top five Linux languages in the Steam survey. CLI output, logs, journal records, exception messages, and `--json` output stay English. The CLI must not load translated catalogs. | Accepted (user direction) |
+| D22 | Rebuild and verify signed `v1.0.3` artifacts locally after code, config, UI, locale, and documentation changes. Update local release notes with new hashes and evidence. Do not upload, push, tag, or publish. | Accepted (user direction) |
+| D23 | Extend MCP beyond cleanup tasks with trash/recovery, snapshots, and settings tools: `list_trash`, `restore_trash`, `empty_trash`, `list_recovery`, `recover`, `list_snapshots`, `snapshot_status`, `create_snapshot`, `get_settings`, `update_settings`. Read-only tools never mutate. Mutating tools keep the same dry-run default and require `dry_run=false`, `yes=true`, and `mcp_allow_destructive=true`. `get_settings` omits secret-like fields. `update_settings` accepts known GUI settings but rejects `mcp_allow_destructive` so MCP cannot grant itself destructive permission. | Accepted (user direction) |
+
+### 14.2 Addendum scope
+
+**In scope**
+
+- Full removal of MTP references from code, configuration, GUI, packaging,
+  tests, scripts, and active documentation.
+- New standalone MCP server module and stdio entry point, with protocol tests
+  and safety-gate tests.
+- MCP configuration switch and simplified Settings UI.
+- Expanded MCP coverage for trash/recovery, snapshots, and settings with the
+  same dry-run/yes/permission gates and protected `mcp_allow_destructive`.
+- GUI-only translation catalogs for `de`, `fr`, `ru`, and `zh_CN`, compiled
+  into the bundled locale tree.
+- Tests proving GUI localization works and CLI/log/journal/JSON output stays
+  English.
+- Updated release docs, rebuilt local artifacts, artifact audit, checksum
+  and signature verification, and container matrix rerun.
+
+**Out of scope**
+
+- HTTP, WebSocket, SSE, or network-accessible MCP transports.
+- MCP authentication, ports, tokens, or remote exposure.
+- MCP resources, prompts, sampling, or roots.
+- Translating CLI output, logs, journal entries, exception messages, or
+  `--json` output.
+- Adding languages outside the four translated catalogs.
+- arm64 claims without an actual arm64 run.
+- Publishing to GitHub, creating tags, pushing commits, or creating a
+  GitHub release.
+
+### 14.3 WS-7: MTP removal and standalone stdio MCP server (P0)
+
+**Goal:** agents can run Package Purger tasks through a standard stdio MCP
+server without starting or connecting to the GUI, while all existing safety
+limits remain enforced.
+
+**Remove MTP**
+
+- Delete `package_purger/mtp.py` and `tests/test_mtp.py` (replace tests with
+  `tests/test_mcp.py`).
+- Remove `mtp` imports, `MTPController` creation, watchdog, and shutdown hooks
+  from `package_purger/gui/window.py` and uninstall/quit paths.
+- Remove `DEFAULT_MTP_PORT`, `DEFAULT_MTP_USER`, `PBKDF2_ITERATIONS`,
+  `hash_password`, `verify_password`, `mtp_settings`, `save_mtp_settings`,
+  `verify_credentials`, `mtp_start_on_launch`, `mtp_allow_destructive`,
+  `mtp_log_size`, and the `gui.mtp` legacy mapping from `config.py`.
+- Remove MTP settings widgets, password generation/display, start/stop
+  handlers, curl example, and reset/show wiring from
+  `package_purger/gui/tabs/settings.py`.
+- Remove MTP mentions from `README.md`, `docs/gui-guide.md`,
+  `docs/safety.md`, `docs/release-checklist.md`, `CHANGELOG.md`,
+  `docs/RELEASE-1.0.3.md`, scripts, and comments. Add a check that no active
+  MTP references remain outside historical release notes.
+- Remove MTP entries from `scripts/check_i18n_lint.py` allowlist and update
+  tests that assert settings reset or page contents.
+
+**New MCP server**
+
+- Add `package_purger/mcp.py` (stdlib only, no GTK import) and a module entry
+  point: `python3 -m package_purger.mcp`.
+- Add console script `package-purger-mcp = "package_purger.mcp:main"` in
+  `pyproject.toml`; verify every native package installs it. If packaging
+  strips console scripts, fix packaging or document and test the module
+  command. Verify each artifact has a working no-GUI launch path; add an
+  AppImage `--mcp` forwarder only if required to run the bundled module over
+  stdio without starting the GUI.
+- Transport:
+  - read one JSON-RPC 2.0 message per line from stdin; write one compact
+    JSON response per line to stdout; flush after each response;
+  - never write logs, warnings, or tracebacks to stdout; configure logging
+    for stderr and keep the log logger named `mcp`;
+  - enforce a bounded request size and return JSON-RPC parse/invalid-request
+    errors without exiting;
+  - accept notifications without a response; exit cleanly on EOF; handle
+    `KeyboardInterrupt`/`SIGTERM` without corrupting stdout;
+  - implement `initialize` with protocol version negotiation, `tools`
+    capability, and server info; `ping`; `tools/list`; `tools/call`;
+    unknown methods return JSON-RPC `-32601`; invalid params return `-32602`.
+- Tool surface:
+  - `list_tasks` returns task id, name, description, parameters, and whether
+    the task is read-only or destructive;
+  - `get_logs` returns recent in-memory runs; `limit` is an integer clamped to
+    the fixed history bound (no configurable MTP log-size key);
+  - one tool per whitelisted task: `scan_leftovers`, `purge_orphans`,
+    `purge_leftovers`, `purge_appimage`, `remove_packages`;
+  - trash/recovery tools: `list_trash`, `restore_trash`, `empty_trash`,
+    `list_recovery`, `recover`;
+  - snapshot tools: `list_snapshots`, `snapshot_status` (never `probe-create`),
+    `create_snapshot`;
+  - settings tools: `get_settings` (known GUI settings, no secret-like fields)
+    and `update_settings` (known GUI keys only, same gates, rejects
+    `mcp_allow_destructive`);
+  - each mutating/read-only tool has a JSON Schema with its parameters plus
+    `dry_run` (boolean, default `true`) and `yes` (boolean, required to be
+    `true` only for a real run). Validate package names, paths, identifiers,
+    limits, and settings values; read-only tools never mutate;
+  - `scan_leftovers` is read-only and always returns dry-run output;
+  - return a structured MCP result containing the run report (`id`, task,
+    dry-run flag, return code, summary, stdout, stderr, duration, command)
+    and set `isError: true` for task validation, lock, permission, timeout,
+    or nonzero-exit failures instead of crashing the server;
+  - expose parsed JSON payloads (`entries`, `status`, `results`) and
+    action wording for trash/recovery/snapshot/settings operations.
+- Safety and execution:
+  - `run_task` keeps the single non-blocking run lock, subprocess timeout
+    (`RUN_TIMEOUT`), `child_env()`, privilege lock, output truncation, and
+    bounded in-memory run history;
+  - real destructive/system-changing runs fail unless `dry_run=false`,
+    `yes=true`, and `mcp_allow_destructive` is `true` in config; config is
+    re-read per task;
+  - dry-run remains the default for every request; no implicit destructive
+    behavior; MCP cannot change `mcp_allow_destructive` itself;
+  - no HTTP server, socket bind, basic-auth code, password handling, or
+    network dependency; no GUI import.
+
+**Configuration and GUI**
+
+- Add `mcp_allow_destructive: False` to `DEFAULT_GUI_SETTINGS` and
+  nested/flat config round-trip support. Remove all MTP keys and aliases.
+- Replace the Settings Remote Control MTP page with an Agent Integration
+  (MCP) page/group containing:
+  - a short explanation that MCP runs locally over stdio when an agent starts
+    `package-purger-mcp` (or `python -m package_purger.mcp`);
+  - a step copy field or selectable example command;
+  - the `Allow destructive MCP tasks` switch, default off, with a warning
+    that real deletions still require explicit `dry_run=false` and `yes=true`;
+  - no start/stop server buttons, port, username, password, or auth fields.
+- Keep the page reachable from Settings navigation and search; update
+  `tests/test_settings_implementation.py`, `tests/test_settings_buttons.py`,
+  and any UX consistency tests.
+
+**Tests (`tests/test_mcp.py` and updated config/GUI tests)**
+
+- Config: new `mcp_allow_destructive` defaults to `false`; saves and reloads;
+  old MTP keys are absent from defaults and ignored/not exposed; no password
+  hashing helpers remain.
+- Protocol: initialize/negotiated version, initialized notification with no
+  response, ping, tools/list schemas, unknown method, malformed JSON,
+  invalid request, unknown tool, invalid arguments, oversized line, EOF.
+- Stdout purity: run with fake stdin/stdout streams; assert every stdout line
+  is valid JSON-RPC and no log text appears there; logs go to stderr.
+- Tool calls: `list_tasks`, `get_logs`, and each task tool; dry-run default;
+  real run denied without `yes`; real run denied with config switch off;
+  real run allowed only with all three gates; read-only scan cannot become
+  destructive; lock contention; timeout; nonzero exit; output truncation;
+  name validation; no network or socket calls.
+- No-GUI launch: `python -m package_purger.mcp` imports and handles
+  initialize/tools/list without importing GTK or creating a window.
+- MTP removal: import fails for `package_purger.mtp`; no `mtp` references in
+  code/config/UI active docs; settings page exposes no MTP controls.
+- Packaging/audit: MCP module is present in source zip and native packages;
+  documented no-GUI launch path works in artifact checks.
+
+### 14.4 WS-8: GUI-only translations (P1)
+
+**Goal:** GUI users can select English, German, French, Russian, or Simplified
+Chinese; all translated strings are GUI strings, while CLI and logs stay
+English.
+
+**Catalogs and extraction**
+
+- Keep `po/en.po` as the English identity catalog and add:
+  - `po/de.po` — German, 2 plural forms;
+  - `po/fr.po` — French, 2 plural forms;
+  - `po/ru.po` — Russian, 3 plural forms;
+  - `po/zh_CN.po` — Simplified Chinese, 1 plural form.
+- Translate GUI-owned strings only: strings rendered by `package_purger/gui/**`
+  and shared text helpers used by the GUI (`text.py`, `constants.py` where
+  rendered in the GUI). Keep CLI-only msgids untranslated in shipped catalogs
+  (empty `msgstr` -> English fallback). Do not translate log messages,
+  journal text, exception strings, or `--json` keys.
+- Keep `po/package-purger.pot` complete for source tracking, or add an explicit
+  GUI-only extraction mode if needed; either way, add a check that shipped
+  `.po` files contain translations only for GUI msgids. Preserve gettext
+  headers, `Language`, plural forms, `msgctxt`, and placeholder names.
+- Compile with `scripts/compile-locales.sh` into
+  `package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo` and commit the
+  compiled catalogs alongside the sources, matching the existing `en` layout.
+  Update the script comment that claims 1.0.3 ships English only.
+- Ensure `available_languages()` lists English plus `de`, `fr`, `ru`, and
+  `zh_CN` with endonyms (`English`, `Deutsch`, `Français`, `Русский`,
+  `简体中文`), and `Auto (System)` remains first in the Settings Language row.
+- `i18n.py` language matching must handle `de_DE`, `fr_FR`, `ru_RU`, and
+  `zh_CN`/`zh_CN.UTF-8`; unknown locales fall back to English.
+
+**CLI and non-GUI English rule**
+
+- Remove translated-catalog loading from the CLI path: CLI output must stay
+  English regardless of `LANG` or `PACKAGE_PURGER_LANG`. If the CLI calls the
+  shared i18n helpers, initialize/force English so catalogs cannot translate
+  CLI text.
+- Verify logs, journal records, exception messages, and JSON output are
+  byte-identical under English and translated locales.
+- GUI-only strings change with the selected language; untranslated or missing
+  GUI strings fall back to English without traceback.
+
+**Tests and checks**
+
+- Update `tests/test_i18n.py`:
+  - language discovery includes the five catalogs and endonyms;
+  - `LANG=de_DE.UTF-8`, `LANG=fr_FR.UTF-8`, `LANG=ru_RU.UTF-8`, and
+    `LANG=zh_CN.UTF-8` resolve to the right catalog;
+  - each catalog loads and translates representative GUI labels, dialogs,
+    toasts, and counts;
+  - placeholders are preserved and plural forms work for Russian, German,
+    French, and Chinese;
+  - untranslated GUI strings fall back to English; missing/broken catalogs
+    fall back safely;
+  - GUI-only check finds no non-GUI translated msgids;
+  - CLI output, logs, journal entries, exceptions, and `--json` stay English
+    with each catalog;
+  - compiled `.mo` files match `.po` sources (freshness check).
+- Update i18n lint allowlist to remove MTP entries and cover new MCP GUI
+  strings.
+- Run `msgfmt --check` and `scripts/compile-locales.sh`; POT freshness and
+  i18n lint must pass.
+- GUI Xvfb smoke with each language: language row lists all five languages,
+  selecting one shows the restart notice, and launching with each locale has
+  no traceback.
+
+### 14.5 Addendum execution phases
+
+| Phase | Work | Priority | Exit gate |
+| --- | --- | --- | --- |
+| 7 | WS-7 remove MTP; implement stdio MCP server, config switch, UI, entry point | P0 | MCP/removal tests green; no active MTP references; no-GUI stdio smoke passes |
+| 8 | WS-8 add four GUI catalogs, compile `.mo`, enforce CLI English, update i18n tests/checks | P1 | `msgfmt`/compile/POT/lint pass; GUI locale smoke passes; CLI/log/journal/JSON English proven |
+| 9 | Validation and local artifact rebuild | P0 | full gates, artifact audit, checksum/GPG, container matrix, updated local release notes |
+| 10 | Local commit only | P0 | clean tree; no push/tag/release |
+
+### 14.6 Addendum task checklist
+
+#### Phase 7 - MTP removal and MCP
+
+- [x] Delete `package_purger/mtp.py`, `tests/test_mtp.py`, and MTP GUI hooks.
+- [x] Remove all MTP config keys, credential helpers, legacy mapping, and UI.
+- [x] Implement standalone stdio MCP server module and entry point.
+- [x] Implement initialize, ping, tools/list, tools/call, and error handling.
+- [x] Expose task tools and list/get logs with JSON Schemas.
+- [x] Keep dry-run default and require `dry_run=false` + `yes=true` +
+      `mcp_allow_destructive=true` for real destructive runs.
+- [x] Add Agent Integration (MCP) Settings page with destructive switch only.
+- [x] Replace MTP tests with MCP protocol, safety, stdout-purity, and launch
+      tests; add no-MTP-reference gate.
+- [x] Expand MCP with trash/recovery, snapshots, and settings tools.
+- [x] Enforce dry-run/yes/config gates on every mutating tool and forbid
+      changing `mcp_allow_destructive` through MCP.
+- [x] Add structured payload/action parsing and tests/docs for expanded tools.
+- [ ] Verify packaging launch path for all artifacts without starting GUI.
+
+#### Phase 8 - GUI translations
+
+- [ ] Add `po/de.po`, `po/fr.po`, `po/ru.po`, and `po/zh_CN.po`.
+- [ ] Translate GUI strings only; keep non-GUI msgids untranslated.
+- [ ] Compile all five `.mo` catalogs and update locale build comments.
+- [ ] Verify language list endonyms and Auto detection for all four locales.
+- [ ] Force CLI output and logs/journal/exceptions/JSON to stay English.
+- [ ] Update i18n tests, GUI-only catalog check, lint allowlist, and POT/compile
+      checks.
+- [ ] Run GUI Xvfb smoke per language.
+
+#### Phase 9 - Validation and local release rebuild
+
+- [ ] Run targeted MCP/i18n tests with `PACKAGE_PURGER_NO_NETWORK=1` and
+      `.venv/bin/python`.
+- [ ] Run full fast gate and full pytest; record warnings and skips honestly.
+- [ ] Run ruff, pyflakes, mypy, compileall, POT check, locale compile, and
+      i18n lint.
+- [ ] Run GUI Xvfb smoke and stdio MCP handshake/tool smoke.
+- [ ] Rebuild signed `1.0.3` artifacts locally into `dist/release/v1.0.3`.
+- [ ] Run artifact audit, `sha256sum -c`, GPG verification, and container
+      matrix; confirm four translated `.mo` files and MCP module/entry point
+      are present in each artifact where expected.
+- [ ] Update `docs/RELEASE-1.0.3.md`, `CHANGELOG.md`, and release checklist
+      with new hashes and evidence.
+- [ ] Commit locally only; do not push, tag, or publish.
+
+### 14.7 Addendum acceptance criteria
+
+- No MTP code, config keys, UI, docs, tests, or lint references remain.
+- `package-purger-mcp` / `python -m package_purger.mcp` is a working stdio
+  MCP server with no GUI, HTTP port, Basic auth, or network listener.
+- MCP initialize/tools work across cleanup, trash/recovery, snapshots, and
+  settings; dry-run is default; real mutating tasks require all three gates;
+  MCP cannot change `mcp_allow_destructive`; lock, timeout, logs, and
+  validation remain intact.
+- GUI language picker lists English, Deutsch, Français, Русский, and
+  简体中文; each translated catalog renders GUI strings correctly.
+- CLI output, logs, journal entries, exceptions, and `--json` stay English.
+- All automated gates and artifact/container checks pass with reported skips.
+- Local signed `v1.0.3` artifacts and release notes are rebuilt and verified;
+  nothing is pushed or published.
+
+### 14.8 Addendum risks
+
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| R15 | Destructive MCP tool runs without intent | Dry-run default, `dry_run=false` + `yes=true` + config switch, default-off switch, tests for every gate; no auth bypass via direct run helper |
+| R16 | MCP server writes logs or tracebacks to stdout, breaking JSON-RPC | Logs to stderr only; fake-stream test asserts every stdout line is valid JSON-RPC |
+| R17 | Translation breaks placeholders, plural forms, or markup | `msgfmt --check`, placeholder/plural tests per locale, GUI-only catalog check, English fallback |
+| R18 | CLI or logs become translated despite GUI-only rule | CLI forces English; explicit tests for CLI/log/journal/exception/JSON stability under translated locales |
+| R19 | Old release artifacts still contain MTP or English-only GUI | Rebuild and audit artifacts after changes; verify four `.mo` files and MCP entry point; update hashes/evidence |
+| R20 | MCP settings tool grants itself destructive permission or leaks secrets | Reject `mcp_allow_destructive` in `update_settings`; `get_settings` filters known non-secret keys; tests cover rejection and omission |

@@ -19,7 +19,6 @@ UI_ATTRS = {
     "set_tooltip_markup", "set_markup",
     "set_placeholder_text", "set_text", "set_heading", "set_body",
     "_toast", "_confirm", "_on_error", "_show_banner", "_append",
-    "_set_mtp_status",
 }
 UI_KWS = {
     "title", "subtitle", "label", "tooltip_text", "placeholder_text",
@@ -34,10 +33,6 @@ UI_CTORS = {
 
 # (path, literal or "<f-string>") -> reason. Keep small; wrap real UI text.
 ALLOWLIST: set[tuple[str, str]] = {
-    (
-        "package_purger/gui/tabs/settings.py",
-        """f'curl -u {username or "user"}:"$MTP_PASSWORD" http://127.0.0.1:{port}/list_tasks'""",
-    ),
     # Command exit marker in the activity log (technical status, D4).
     ("package_purger/gui/tabs/purge.py", 'f"\\n[exit {rc}]\\n"'),
     # Human-readable journal listing: technical key=value fields (D4).

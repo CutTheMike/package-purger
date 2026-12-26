@@ -163,6 +163,11 @@ export PYTHONPATH="\$APP_SITE\${PYTHONPATH:+:\$PYTHONPATH}"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONNOUSERSITE=1
 export PATH="\$APPDIR/usr/bin\${PATH:+:\$PATH}"
+# Standalone stdio MCP server; no GUI display or GTK initialization.
+if [ "\${1:-}" = "--mcp" ]; then
+    shift
+    exec "\$APPDIR/usr/bin/python$PY_VERSION" -m package_purger.mcp "\$@"
+fi
 # Bundle libadwaita/GTK4 + Adwaita stylesheets + icons + typelibs. linuxdeploy
 # (gtk plugin) drops hooks in apprun-hooks; source them. Prefer bundled over host.
 for _hook in "\$APPDIR"/apprun-hooks/*.sh; do
@@ -279,7 +284,7 @@ fi
 rm -f "$APP_LIB/girepository-1.0/Gtk-3.0.typelib"
 
 # Use the bundled dynamic loader for every Python launch, including the
-# sys.executable helper invoked by package_purger.mtp. The wrapper name passed
+# sys.executable helper invoked by package_purger.mcp. The wrapper name passed
 # as argv[0] is the public sys.executable value, not the underlying ELF name.
 cp -L "$LD_SO" "$APP_LIB/$LD_SO_NAME"
 cp -L "$LIBC_PATH" "$APP_LIB/libc.so.6"

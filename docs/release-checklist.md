@@ -35,7 +35,10 @@ Use this checklist for each release. It references the scripts in `scripts/`.
 5. Smoke-test built artifacts (`--help`, `--version`, GUI launch) per
    `docs/getting-started.md`. `python3 -m package_purger` provides CLI; GUI is
    launched with `package-purger-gui`. Verify `python3 -m package_purger
-   --version` prints X.Y.Z.
+   --version` prints X.Y.Z. Smoketest the stdio MCP server without a GUI:
+   pipe `initialize` and `tools/list` JSON-RPC lines to `package-purger-mcp`
+   (or `python3 -m package_purger.mcp`) and confirm valid JSON on stdout and
+   logs only on stderr.
 6. Tag `git tag -a vX.Y.Z -m "vX.Y.Z"`; push tag + artifacts. Re-run version
    consistency with `RELEASE_TAG=vX.Y.Z`.
 7. Create checksums: `scripts/sha256sums.sh [artifact-dir]` (default `dist`).

@@ -52,7 +52,7 @@ class NestedSettingsTests(unittest.TestCase):
                                 "appearance": {"mode": "dark", "text_scale": 125},
                                 "safety": {"snapshot_failure": "continue"},
                                 "notifications": {"on_finish": False, "output_on_error": False},
-                                "mtp": {"allow_destructive": True, "log_size": 100},
+                                "mcp": {"allow_destructive": True},
                                 "unknown": {"kept": True},
                             }
                         }
@@ -65,8 +65,7 @@ class NestedSettingsTests(unittest.TestCase):
                 self.assertEqual(settings["snapshot_failure_policy"], "continue")
                 self.assertFalse(settings["notify_on_finish"])
                 self.assertFalse(settings["show_output_on_error"])
-                self.assertTrue(settings["mtp_allow_destructive"])
-                self.assertEqual(settings["mtp_log_size"], 100)
+                self.assertTrue(settings["mcp_allow_destructive"])
                 self.assertEqual(settings["unknown"], {"kept": True})
 
                 config.save_gui_settings({"theme_mode": "light"})
@@ -90,7 +89,6 @@ class SettingsImplementationTests(unittest.TestCase):
         self.window = PackagePurgerWindow()
 
     def tearDown(self):
-        self.window.mtp.stop()
         if self.old_config is None:
             os.environ.pop("PACKAGE_PURGER_CONFIG", None)
         else:
@@ -126,10 +124,8 @@ class SettingsImplementationTests(unittest.TestCase):
             self.window._snapshot_failed(lambda: called.append(True))
         self.assertEqual(called, [True])
 
-    def test_reset_rebuilds_applies_and_keeps_mtp_password(self):
-        config.save_mtp_settings(8099, "user", "secret")
-        before = config.mtp_settings()["password_hash"]
-        config.save_gui_settings({"theme_mode": "dark", "mtp_allow_destructive": True, "mtp_log_size": 100})
+    def test_reset_rebuilds_and_resets_mcp_permission(self):
+        config.save_gui_settings({"theme_mode": "dark", "mcp_allow_destructive": True})
         reset_button = self.window.settings_reset_button
         self.assertEqual(reset_button.get_label(), "Reset…")
         self.assertTrue(reset_button.has_css_class("compact-action"))
@@ -137,11 +133,8 @@ class SettingsImplementationTests(unittest.TestCase):
         self.window._reset_settings()
         settings = config.gui_settings()
         self.assertEqual(settings["theme_mode"], "auto")
-        self.assertFalse(settings["mtp_allow_destructive"])
-        self.assertEqual(settings["mtp_log_size"], 50)
-        self.assertEqual(config.mtp_settings()["password_hash"], before)
-        self.assertEqual(config.mtp_settings()["port"], 8080)
-        self.assertEqual(config.mtp_settings()["username"], "admin")
+        self.assertFalse(settings["mcp_allow_destructive"])
+        self.assertFalse(self.window.mcp_allow_destructive_row.get_active())
         self.assertTrue(hasattr(self.window, "settings_mode_row"))
         self.assertEqual(self.window.settings_mode_row.get_selected(), 0)
 
@@ -174,10 +167,10 @@ class SettingsImplementationTests(unittest.TestCase):
         self.assertIsNotNone(self.window._settings_sidebar_css_display)
 
     def test_settings_export_has_no_secrets(self):
-        config.save_mtp_settings(8099, "user", "secret")
+        config.save_gui_settings({"theme_mode": "dark"})
         payload = self.window._export_settings_payload()
         encoded = json.dumps(payload)
-        self.assertNotIn("secret", encoded)
+        self.assertIn("theme_mode", encoded)
         self.assertNotIn("password_hash", encoded)
 
     def _settings_pages(self):
