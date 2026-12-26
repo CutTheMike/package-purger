@@ -29,6 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Keep the `package_purger.gui` compatibility facade while using real imports and module state.
 
 ### Packaging
+- Harden release artifact audits to require all seven compiled gettext catalogs, `package_purger/mcp.py`, and the MCP entry point where expected; reject removed legacy protocol files, test payloads in binary artifacts, and build junk.
 - Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
 
 ## [1.0.2] - 2026-12-19

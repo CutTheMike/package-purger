@@ -33,7 +33,11 @@ Use this checklist for each release. It references the scripts in `scripts/`.
    `scripts/build-appimage.sh` + packaging scripts (see `packaging/README.md`).
    Build from a clean checkout and inspect generated artifacts. Run
    `python3 scripts/audit_artifacts.py <artifact-dir> --version X.Y.Z` and
-   confirm the compiled `.mo` catalog and update asset names are present.
+   confirm all seven compiled `.mo` catalogs, `package_purger/mcp.py`, and the
+   MCP entry point where expected (native `package-purger-mcp` console script,
+   AppImage `--mcp` AppRun forwarder, source-zip `pyproject.toml` script) are
+   present, update asset names match, and binary artifacts contain no tests,
+   removed legacy protocol files, or build junk.
 5. Smoke-test built artifacts (`--help`, `--version`, GUI launch) per
    `docs/getting-started.md`. `python3 -m package_purger` provides CLI; GUI is
    launched with `package-purger-gui`. Verify `python3 -m package_purger

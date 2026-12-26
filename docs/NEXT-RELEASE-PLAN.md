@@ -1198,19 +1198,19 @@ strings, while CLI and logs stay English.
 
 #### Phase 9 - Validation and local release rebuild
 
-- [ ] Run targeted MCP/i18n tests with `PACKAGE_PURGER_NO_NETWORK=1` and
+- [x] Run targeted MCP/i18n tests with `PACKAGE_PURGER_NO_NETWORK=1` and
       `.venv/bin/python`.
-- [ ] Run full fast gate and full pytest; record warnings and skips honestly.
-- [ ] Run ruff, pyflakes, mypy, compileall, POT check, locale compile, and
+- [x] Run full fast gate and full pytest; record warnings and skips honestly.
+- [x] Run ruff, pyflakes, mypy, compileall, POT check, locale compile, and
       i18n lint.
-- [ ] Run GUI Xvfb smoke and stdio MCP handshake/tool smoke.
-- [ ] Rebuild signed `1.0.3` artifacts locally into `dist/release/v1.0.3`.
-- [ ] Run artifact audit, `sha256sum -c`, GPG verification, and container
+- [x] Run GUI Xvfb smoke and stdio MCP handshake/tool smoke.
+- [x] Rebuild signed `1.0.3` artifacts locally into `dist/release/v1.0.3`.
+- [x] Run artifact audit, `sha256sum -c`, GPG verification, and container
       matrix; confirm six translated `.mo` files and MCP module/entry point
       are present in each artifact where expected.
-- [ ] Update `docs/RELEASE-1.0.3.md`, `CHANGELOG.md`, and release checklist
+- [x] Update `docs/RELEASE-1.0.3.md`, `CHANGELOG.md`, and release checklist
       with new hashes and evidence.
-- [ ] Commit locally only; do not push, tag, or publish.
+- [x] Commit locally only; do not push, tag, or publish.
 
 ### 14.7 Addendum acceptance criteria
 
