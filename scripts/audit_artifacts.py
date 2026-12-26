@@ -5,11 +5,12 @@ Usage:
     scripts/audit_artifacts.py [DIR] [--version X.Y.Z]
 
 When DIR is omitted, the newest dist/release/v* directory is used. The audit
-checks that every update-flow artifact name returned by update_check.py exists
-in DIR, that SHA256SUMS covers the shipped artifacts, and that every format
-contains the compiled gettext catalog
-``package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo`` and the
-standalone MCP server module ``package_purger/mcp.py``.
+Every artifact must contain all seven compiled gettext
+catalogs (``en``, ``de``, ``fr``, ``pt``, ``pt_BR``, ``ru``, ``zh_CN``), the
+standalone MCP module ``package_purger/mcp.py``, and the MCP entry point where
+expected (native package console script, AppImage ``--mcp`` AppRun forwarder,
+or source-zip ``pyproject.toml`` script). Removed legacy-protocol files, test
+payloads in binary artifacts, and build junk are rejected.
 """
 
 from __future__ import annotations
@@ -29,8 +30,21 @@ if str(ROOT) not in sys.path:
 
 from package_purger import update_check  # noqa: E402
 
-_LOCALE_MO_RE = re.compile(r"(?:^|/)package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo$")
+EXPECTED_LOCALES = ("en", "de", "fr", "pt", "pt_BR", "ru", "zh_CN")
+_LOCALE_MO_RE = re.compile(r"(?:^|/)package_purger/locale/([^/]+)/LC_MESSAGES/package-purger\.mo$")
 _MCP_MODULE_RE = re.compile(r"(?:^|/)package_purger/mcp\.py$")
+_MCP_ENTRYPOINT_RE = re.compile(r"(?:^|/)package-purger-mcp$")
+_APPRUN_RE = re.compile(r"(?:^|/)AppRun$")
+_MCP_PYPROJECT_RE = re.compile(r'(?m)^package-purger-mcp\s*=\s*"package_purger\.mcp:main"\s*$')
+_RETIRED_PROTOCOL = "mt" + "p"
+_RETIRED_FILE_RE = re.compile(
+    rf"(?:^|/)(?:package_purger/{_RETIRED_PROTOCOL}\.py|tests/test_{_RETIRED_PROTOCOL}\.py)$"
+)
+_BINARY_TESTS_RE = re.compile(r"(?:^|/)tests/")
+_JUNK_RE = re.compile(
+    r"(?:^|/)(?:__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.git|\.hg|\.svn)(?:/|$)"
+    r"|\.py[cod]$|\.pyo$|\.egg-info(?:/|$)|\.DS_Store$|Thumbs\.db$"
+)
 _TAR_SUFFIXES = (
     ".tar.gz",
     ".tgz",
@@ -132,14 +146,19 @@ def _listing_from_rpm(path: Path) -> list[str]:
     return [line for line in _run(["rpm", "-qpl", str(path)]).splitlines() if line]
 
 
+def _appimage_offset(path: Path) -> str | None:
+    if not path.stat().st_mode & 0o111:
+        return None
+    proc = subprocess.run([str(path), "--appimage-offset"], capture_output=True, check=False, timeout=30)
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.decode("utf-8", errors="replace").strip() or None
+
+
 def _listing_from_appimage(path: Path) -> list[str]:
     if not shutil.which("unsquashfs"):
         raise RuntimeError("unsquashfs is not available")
-    offset: str | None = None
-    if path.stat().st_mode & 0o111:
-        proc = subprocess.run([str(path), "--appimage-offset"], capture_output=True, check=False, timeout=30)
-        if proc.returncode == 0:
-            offset = proc.stdout.decode("utf-8", errors="replace").strip()
+    offset = _appimage_offset(path)
     args = ["unsquashfs"]
     if offset:
         args.extend(["-o", offset])
@@ -152,6 +171,26 @@ def _listing_from_appimage(path: Path) -> list[str]:
         lines = _run(["unsquashfs", "-l", str(path)]).splitlines()
     # unsquashfs prints a banner line first.
     return lines[1:] if lines else []
+
+
+def _appimage_apprun(path: Path) -> str | None:
+    if not shutil.which("unsquashfs"):
+        return None
+    offset = _appimage_offset(path)
+    contents: list[str] = []
+    for member in ("AppRun.wrapped", "AppRun"):
+        args = ["unsquashfs"]
+        if offset:
+            args.extend(["-o", offset])
+        args.extend(["-cat", str(path), member])
+        proc = subprocess.run(args, capture_output=True, check=False, timeout=120)
+        if proc.returncode != 0:
+            continue
+        text = proc.stdout.decode("utf-8", errors="replace")
+        contents.append(text)
+        if "--mcp" in text and "package_purger.mcp" in text:
+            return text
+    return "\n".join(contents) if contents else None
 
 
 def artifact_listing(path: Path) -> list[str]:
@@ -169,32 +208,117 @@ def artifact_listing(path: Path) -> list[str]:
     raise RuntimeError(f"unknown artifact format: {name}")
 
 
+def _source_pyproject_text(path: Path) -> str | None:
+    if not path.name.endswith((".zip", ".whl")):
+        return None
+    try:
+        with zipfile.ZipFile(path) as archive:
+            for name in archive.namelist():
+                if name.rstrip("/") == "pyproject.toml" or name.endswith("/pyproject.toml"):
+                    return archive.read(name).decode("utf-8", errors="replace")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+    return None
+
+
+def _is_binary_artifact(name: str) -> bool:
+    return not name.endswith((".zip", ".whl"))
+
+
+def present_locale_catalogs(entries: list[str]) -> set[str]:
+    present: set[str] = set()
+    for entry in entries:
+        match = _LOCALE_MO_RE.search(entry)
+        if match:
+            present.add(match.group(1))
+    return present
+
+
+def missing_locale_catalogs(entries: list[str]) -> list[str]:
+    present = present_locale_catalogs(entries)
+    return [lang for lang in EXPECTED_LOCALES if lang not in present]
+
+
 def has_locale_catalog(entries: list[str]) -> bool:
-    return any(_LOCALE_MO_RE.search(entry) for entry in entries)
+    return not missing_locale_catalogs(entries)
 
 
 def has_mcp_module(entries: list[str]) -> bool:
     return any(_MCP_MODULE_RE.search(entry) for entry in entries)
 
 
+def has_mcp_entrypoint(
+    entries: list[str],
+    name: str,
+    *,
+    pyproject_text: str | None = None,
+    apprun_text: str | None = None,
+) -> bool:
+    if name.endswith(".AppImage"):
+        has_apprun = any(_APPRUN_RE.search(entry) for entry in entries)
+        return bool(
+            has_apprun
+            and apprun_text
+            and "--mcp" in apprun_text
+            and "package_purger.mcp" in apprun_text
+        )
+    if name.endswith((".zip", ".whl")):
+        return bool(pyproject_text and _MCP_PYPROJECT_RE.search(pyproject_text))
+    return any(_MCP_ENTRYPOINT_RE.search(entry) for entry in entries)
+
+
+def audit_entries(
+    entries: list[str],
+    name: str,
+    *,
+    pyproject_text: str | None = None,
+    apprun_text: str | None = None,
+) -> tuple[bool, str]:
+    """Audit a listed artifact's contents (pure helper for tests)."""
+    if not entries:
+        return False, "empty artifact listing"
+    problems: list[str] = []
+    missing_locales = missing_locale_catalogs(entries)
+    if missing_locales:
+        problems.append(
+            "missing compiled locale catalogs: "
+            + ", ".join(f"package_purger/locale/{lang}/LC_MESSAGES/package-purger.mo" for lang in missing_locales)
+        )
+    if not has_mcp_module(entries):
+        problems.append("no package_purger/mcp.py")
+    if not has_mcp_entrypoint(entries, name, pyproject_text=pyproject_text, apprun_text=apprun_text):
+        if name.endswith(".AppImage"):
+            problems.append("no MCP entry point (AppRun --mcp forwarder)")
+        elif name.endswith((".zip", ".whl")):
+            problems.append('no MCP entry point (pyproject.toml package-purger-mcp = "package_purger.mcp:main")')
+        else:
+            problems.append("no MCP entry point (package-purger-mcp console script)")
+    forbidden = sorted(entry for entry in entries if _RETIRED_FILE_RE.search(entry))
+    if forbidden:
+        problems.append("removed legacy-protocol file present: " + ", ".join(forbidden[:3]))
+    if _is_binary_artifact(name):
+        tests = sorted(entry for entry in entries if _BINARY_TESTS_RE.search(entry))
+        if tests:
+            problems.append("tests/ inside binary payload: " + ", ".join(tests[:3]))
+    junk = sorted(entry for entry in entries if _JUNK_RE.search(entry))
+    if junk:
+        problems.append("build junk present: " + ", ".join(junk[:3]))
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"all 7 compiled locale catalogs, MCP module and entry point present ({len(entries)} entries)"
+
+
 def audit_artifact(path: Path) -> tuple[bool, str]:
-    """Return (ok, detail) for one artifact's locale catalog and MCP module."""
+    """Return (ok, detail) for one artifact's catalogs, MCP, and hygiene."""
     if not path.is_file():
         return False, "missing"
     try:
         entries = artifact_listing(path)
     except Exception as exc:
         return False, f"could not list artifact: {exc}"
-    if not entries:
-        return False, "empty artifact listing"
-    missing = []
-    if not has_locale_catalog(entries):
-        missing.append("package_purger/locale/*/LC_MESSAGES/package-purger.mo")
-    if not has_mcp_module(entries):
-        missing.append("package_purger/mcp.py")
-    if missing:
-        return False, "no " + ", no ".join(missing)
-    return True, f"compiled locale catalog and MCP module present ({len(entries)} entries)"
+    pyproject_text = _source_pyproject_text(path)
+    apprun_text = _appimage_apprun(path) if path.name.endswith(".AppImage") else None
+    return audit_entries(entries, path.name, pyproject_text=pyproject_text, apprun_text=apprun_text)
 
 
 def _parse_sums(path: Path) -> set[str]:

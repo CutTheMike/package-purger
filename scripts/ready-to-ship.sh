@@ -530,18 +530,36 @@ audit_minimal() { # artifact [binary]
     if [ -z "$listing" ]; then note "audit NOT VERIFIED (empty listing): $base"; return 0; fi
     hits="$(printf '%s\n' "$listing" | grep -E "$JUNK_RE" || true)"
     if [ -n "$hits" ]; then err "audit FAILED junk in $base:"; printf '%s\n' "$hits" | head >&2; return 1; fi
-    # Translation catalogs audit: every format must contain compiled gettext
-    # catalogs, including the English source catalog and GUI translations.
-    if ! grep -Eq 'package_purger/locale/[^/]+/LC_MESSAGES/package-purger\.mo' <<<"$listing"; then
-        err "audit FAILED no compiled locale catalog (.mo) in $base"; return 1
-    fi
+    # Translation catalogs audit: every format must contain all seven compiled
+    # gettext catalogs (English + six GUI translations).
+    local lang
+    for lang in en de fr pt pt_BR ru zh_CN; do
+        if ! grep -Eq "package_purger/locale/${lang}/LC_MESSAGES/package-purger\\.mo" <<<"$listing"; then
+            err "audit FAILED missing compiled locale catalog for $lang in $base"; return 1
+        fi
+    done
     if ! grep -Eq 'package_purger/mcp\.py' <<<"$listing"; then
         err "audit FAILED no standalone MCP module in $base"; return 1
+    fi
+    legacy="mt""p"
+    if grep -Eq "(^|/)package_purger/${legacy}\\.py\$|(^|/)tests/test_${legacy}\\.py\$" <<<"$listing"; then
+        err "audit FAILED removed legacy protocol file in $base"; return 1
     fi
     if [ "$binary" = "1" ]; then
         local t; t="$(grep -E '(^|/)tests(/|$)' <<<"$listing" || true)"
         if [ -n "$t" ]; then err "audit FAILED tests/ inside binary payload $base:"; printf '%s\n' "$t" | head >&2; return 1; fi
     fi
+    case "$base" in
+        *.AppImage)
+            if ! grep -Eq '(^|/)AppRun$' <<<"$listing"; then
+                err "audit FAILED no MCP-capable AppRun entry in $base"; return 1
+            fi;;
+        *.zip) ;;
+        *)
+            if ! grep -Eq '(^|/)package-purger-mcp$' <<<"$listing"; then
+                err "audit FAILED no package-purger-mcp entry point in $base"; return 1
+            fi;;
+    esac
 }
 
 # GUI-only self-contained audit: name package-purger-gui; no CLI-only package-purger;
