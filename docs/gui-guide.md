@@ -141,11 +141,12 @@ wordings and treat `applied: false` as not changed.
 reads `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, and `LANG`, strips encoding and
 modifier suffixes (`de_DE.UTF-8` → `de_DE`), matches an available catalog by
 exact code or language prefix, and falls back to English. `de_DE`, `fr_FR`,
-`ru_RU`, and `zh_CN` select their matching catalogs.
+`pt_PT`, `pt_BR`, `ru_RU`, and `zh_CN` select their matching catalogs.
 
 The list always includes **Auto (System)** and **English**, plus the shipped
-GUI catalogs by endonym: **Deutsch**, **Français**, **Русский**, and
-**简体中文**. Changing the language saves the setting and shows
+GUI catalogs by endonym: **Deutsch**, **Français**, **Português**,
+**Português (Brasil)**, **Русский**, and **简体中文**. Changing the language
+saves the setting and shows
 `Language changed. Restart to apply.` with a **Restart now** action; the new
 language applies after restart.
 

@@ -390,7 +390,7 @@ run_checks() {
         export PYTHONPATH="$tree${PYTHONPATH:+:$PYTHONPATH}"
         bash -n scripts/ready-to-ship.sh
         # locale catalogs: POT freshness + compile; 1.0.3 ships GUI catalogs
-        # for en, de, fr, ru, and zh_CN, compiled into the package locale tree.
+        # for en, de, fr, pt, pt_BR, ru, and zh_CN, compiled into the package locale tree.
         bash scripts/update-pot.sh --check
         bash scripts/compile-locales.sh
         "$PY" scripts/check_locale_catalogs.py

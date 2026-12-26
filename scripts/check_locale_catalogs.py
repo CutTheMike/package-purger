@@ -2,8 +2,8 @@
 """Validate shipped gettext catalogs against the GUI-only translation rule.
 
 Checks:
-- expected catalogs exist (en, de, fr, ru, zh_CN) with valid headers and
-  plural forms;
+- expected catalogs exist (en, de, fr, pt, pt_BR, ru, zh_CN) with valid
+  headers and plural forms;
 - every catalog has the same msgids as ``po/package-purger.pot``;
 - ``po/en.po`` is an identity catalog;
 - translated catalogs translate only GUI-owned msgids (references under
@@ -40,6 +40,14 @@ EXPECTED_CATALOGS = {
     "fr": {
         "language": "fr",
         "plural": "nplurals=2; plural=(n > 1);",
+    },
+    "pt": {
+        "language": "pt",
+        "plural": "nplurals=2; plural=(n != 1);",
+    },
+    "pt_BR": {
+        "language": "pt_BR",
+        "plural": "nplurals=2; plural=(n != 1);",
     },
     "ru": {
         "language": "ru",

@@ -27,7 +27,7 @@ command-line tool.
 - **Recovery**: restore anything Package Purger deleted, or roll back a snapshot.
 - **Safe by default**: dry-run, confirmation, trash, snapshots, protected paths.
 - **Themes**: built-in light + dark schemes and custom CSS themes.
-- **Localization**: GUI translations for English, Deutsch, Français, Русский, and 简体中文 with **Auto (System)** language detection. CLI output, logs, journal entries, exceptions, and JSON stay English.
+- **Localization**: GUI translations for English, Deutsch, Français, Português, Português (Brasil), Русский, and 简体中文 with **Auto (System)** language detection. CLI output, logs, journal entries, exceptions, and JSON stay English.
 - **Updates**: optional GitHub Releases check with checksum-verified downloads
   for AppImage self-update and native install guidance.
 - **Agent Integration**: standalone stdio MCP server (`package-purger-mcp`),

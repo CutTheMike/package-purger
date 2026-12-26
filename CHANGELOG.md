@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Add standalone stdio MCP server (`package-purger-mcp` / `python3 -m package_purger.mcp`) with JSON-RPC 2.0 tools for whitelisted tasks, trash/recovery, snapshots, settings, and recent run logs. Mutating tools dry-run by default and require explicit destructive-run permission in Settings → Agent Integration; MCP cannot change that permission switch itself. Results include structured `actions` with app wording and an `applied` flag so agents can report exactly what changed.
-- Add GUI-only gettext translations for Deutsch, Français, Русский, and 简体中文 alongside the English identity catalog, with endonym labels, `Auto (System)` language detection, and a Language row in Settings. CLI output, logs, journal entries, exception messages, and `--json` output stay English.
+- Add GUI-only gettext translations for Deutsch, Français, Português, Português (Brasil), Русский, and 简体中文 alongside the English identity catalog, with endonym labels, `Auto (System)` language detection, and a Language row in Settings. CLI output, logs, journal entries, exception messages, and `--json` output stay English.
 - Add GitHub Releases update flow in the CLI (`package-purger update check`) and GUI, with release metadata, checksum verification, optional GPG signature checks, atomic AppImage replacement, and native package-manager guidance.
 - Add `--version` CLI flag and stable indexed/plural text helpers.
 

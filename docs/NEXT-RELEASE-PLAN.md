@@ -145,7 +145,7 @@ All decisions accepted on 2026-12-21.
 | ID | Question | Recommendation | Resolution |
 | --- | --- | --- | --- |
 | Q1 | Ship as `1.1.0` or `1.0.3`? | `1.1.0`: new language setting and update feature are minor features. | Resolved: `1.0.3` (user choice). |
-| Q2 | Which languages ship in 1.0.3? | Superseded by D21 (2026-12-25): GUI-only translations for `de`, `fr`, `ru`, and `zh_CN`, plus English source. | Resolved then superseded: pipeline + English identity catalog only in 1.0.3; replaced by four GUI translations. |
+| Q2 | Which languages ship in 1.0.3? | Superseded by D21 (2026-12-25): GUI-only translations for `de`, `fr`, `pt`, `pt_BR`, `ru`, and `zh_CN`, plus English source. | Resolved then superseded: pipeline + English identity catalog only in 1.0.3; replaced by six GUI translations. |
 | Q3 | Does a language change apply live or after restart? | Restart with a `Restart now` action. Live rebuild of all tabs is P2 because tab state, worker threads, and AI integration callbacks live on the window. | Resolved: restart with `Restart now`. |
 | Q4 | Is the automatic update check on by default? | On, once per 24 h, with a `Check for updates automatically` switch and a documented privacy note. No request carries user data beyond the standard HTTP request. | Resolved: on, once per 24 h. |
 | Q5 | Should native package updates run in-app? | Command + `Copy command` + `Open folder`. In-app install through `privilege.privileged()` is P2. AppImage self-replace is P1. | Resolved: command-first. |
@@ -233,7 +233,7 @@ environment and falls back to English.
     `LC_MESSAGES`, `LANG`.
   - Strip encoding and modifier (`de_DE.UTF-8` -> `de_DE`, `sr_RS@latin` ->
     `sr_RS`).
-  - Match exact catalog code, then language prefix (`pt_BR` -> `pt`, `de_AT`
+  - Match exact catalog code, then language prefix (`pt_PT` -> `pt`, `de_AT`
     -> `de`).
   - `C`, `POSIX`, empty, and unknown values fall back to `en`.
   - `env=None` uses `os.environ`.
@@ -915,7 +915,7 @@ validation gates run against this structure.
 - **Status:** active; reopens Phase 6 (artifacts, release notes, and container
   evidence are stale until this addendum is complete).
 - **Version:** remains `v1.0.3` (D14) unless the maintainer changes it.
-- **Supersedes:** D15 and Q2. The release now ships four translated GUI
+- **Supersedes:** D15 and Q2. The release now ships six translated GUI
   catalogs.
 - **Local-only rule:** no GitHub upload, push, tag, or release publication.
 
@@ -927,7 +927,7 @@ validation gates run against this structure.
 | D18 | The MCP server runs as its own process over stdio. It must not require the GUI, an HTTP port, Basic auth, or any network listener. Reuse the existing task whitelist, `build_command`, `run_task`, lock, timeout, output truncation, and in-memory run logs. | Accepted |
 | D19 | Preserve safety gates: dry-run is the default; a real destructive run requires `dry_run=false`, `yes=true`, and the new config switch `mcp_allow_destructive=true` (default `false`). The GUI exposes only this permission switch and setup information for MCP; there is no server start/stop control. Old `mtp_*` keys and legacy `gui.mtp` mappings are removed, not migrated. | Accepted |
 | D20 | MCP transport is newline-delimited JSON-RPC 2.0 over stdin/stdout. Support `initialize`, `notifications/initialized`, `ping`, `tools/list`, and `tools/call`. Expose `list_tasks`, `get_logs`, and the whitelisted task tools (`scan_leftovers`, `purge_orphans`, `purge_leftovers`, `purge_appimage`, `remove_packages`). stdout carries protocol messages only; logs go to stderr. No resources, prompts, sampling, HTTP, or SSE. | Accepted |
-| D21 | Translation is GUI-only. English remains the source language. Ship translated GUI catalogs for `de` (Deutsch), `fr` (Français), `ru` (Русский), and `zh_CN` (简体中文), matching the top five Linux languages in the Steam survey. CLI output, logs, journal records, exception messages, and `--json` output stay English. The CLI must not load translated catalogs. | Accepted (user direction) |
+| D21 | Translation is GUI-only. English remains the source language. Ship translated GUI catalogs for `de` (Deutsch), `fr` (Français), `pt` (Português), `pt_BR` (Português (Brasil)), `ru` (Русский), and `zh_CN` (简体中文). CLI output, logs, journal records, exception messages, and `--json` output stay English. The CLI must not load translated catalogs. | Accepted (user direction) |
 | D22 | Rebuild and verify signed `v1.0.3` artifacts locally after code, config, UI, locale, and documentation changes. Update local release notes with new hashes and evidence. Do not upload, push, tag, or publish. | Accepted (user direction) |
 | D23 | Extend MCP beyond cleanup tasks with trash/recovery, snapshots, and settings tools: `list_trash`, `restore_trash`, `empty_trash`, `list_recovery`, `recover`, `list_snapshots`, `snapshot_status`, `create_snapshot`, `get_settings`, `update_settings`. Read-only tools never mutate. Mutating tools keep the same dry-run default and require `dry_run=false`, `yes=true`, and `mcp_allow_destructive=true`. `get_settings` omits secret-like fields. `update_settings` accepts known GUI settings but rejects `mcp_allow_destructive` so MCP cannot grant itself destructive permission. | Accepted (user direction) |
 
@@ -942,8 +942,8 @@ validation gates run against this structure.
 - MCP configuration switch and simplified Settings UI.
 - Expanded MCP coverage for trash/recovery, snapshots, and settings with the
   same dry-run/yes/permission gates and protected `mcp_allow_destructive`.
-- GUI-only translation catalogs for `de`, `fr`, `ru`, and `zh_CN`, compiled
-  into the bundled locale tree.
+- GUI-only translation catalogs for `de`, `fr`, `pt`, `pt_BR`, `ru`, and
+  `zh_CN`, compiled into the bundled locale tree.
 - Tests proving GUI localization works and CLI/log/journal/JSON output stays
   English.
 - Updated release docs, rebuilt local artifacts, artifact audit, checksum
@@ -956,7 +956,7 @@ validation gates run against this structure.
 - MCP resources, prompts, sampling, or roots.
 - Translating CLI output, logs, journal entries, exception messages, or
   `--json` output.
-- Adding languages outside the four translated catalogs.
+- Adding languages outside the six translated catalogs.
 - arm64 claims without an actual arm64 run.
 - Publishing to GitHub, creating tags, pushing commits, or creating a
   GitHub release.
@@ -1086,15 +1086,17 @@ limits remain enforced.
 
 ### 14.4 WS-8: GUI-only translations (P1)
 
-**Goal:** GUI users can select English, German, French, Russian, or Simplified
-Chinese; all translated strings are GUI strings, while CLI and logs stay
-English.
+**Goal:** GUI users can select English, German, French, Portuguese, Brazilian
+Portuguese, Russian, or Simplified Chinese; all translated strings are GUI
+strings, while CLI and logs stay English.
 
 **Catalogs and extraction**
 
 - Keep `po/en.po` as the English identity catalog and add:
   - `po/de.po` — German, 2 plural forms;
   - `po/fr.po` — French, 2 plural forms;
+  - `po/pt.po` — Portuguese, 2 plural forms;
+  - `po/pt_BR.po` — Brazilian Portuguese, 2 plural forms;
   - `po/ru.po` — Russian, 3 plural forms;
   - `po/zh_CN.po` — Simplified Chinese, 1 plural form.
 - Translate GUI-owned strings only: strings rendered by `package_purger/gui/**`
@@ -1110,11 +1112,12 @@ English.
   `package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo` and commit the
   compiled catalogs alongside the sources, matching the existing `en` layout.
   Update the script comment that claims 1.0.3 ships English only.
-- Ensure `available_languages()` lists English plus `de`, `fr`, `ru`, and
-  `zh_CN` with endonyms (`English`, `Deutsch`, `Français`, `Русский`,
-  `简体中文`), and `Auto (System)` remains first in the Settings Language row.
-- `i18n.py` language matching must handle `de_DE`, `fr_FR`, `ru_RU`, and
-  `zh_CN`/`zh_CN.UTF-8`; unknown locales fall back to English.
+- Ensure `available_languages()` lists English plus `de`, `fr`, `pt`,
+  `pt_BR`, `ru`, and `zh_CN` with endonyms (`English`, `Deutsch`, `Français`,
+  `Português`, `Português (Brasil)`, `Русский`, `简体中文`), and `Auto (System)`
+  remains first in the Settings Language row.
+- `i18n.py` language matching must handle `de_DE`, `fr_FR`, `pt_PT`, `pt_BR`,
+  `ru_RU`, and `zh_CN`/`zh_CN.UTF-8`; unknown locales fall back to English.
 
 **CLI and non-GUI English rule**
 
@@ -1130,13 +1133,14 @@ English.
 **Tests and checks**
 
 - Update `tests/test_i18n.py`:
-  - language discovery includes the five catalogs and endonyms;
-  - `LANG=de_DE.UTF-8`, `LANG=fr_FR.UTF-8`, `LANG=ru_RU.UTF-8`, and
-    `LANG=zh_CN.UTF-8` resolve to the right catalog;
+  - language discovery includes the seven catalogs and endonyms;
+  - `LANG=de_DE.UTF-8`, `LANG=fr_FR.UTF-8`, `LANG=pt_PT.UTF-8`,
+    `LANG=pt_BR.UTF-8`, `LANG=ru_RU.UTF-8`, and `LANG=zh_CN.UTF-8` resolve to
+    the right catalog;
   - each catalog loads and translates representative GUI labels, dialogs,
     toasts, and counts;
-  - placeholders are preserved and plural forms work for Russian, German,
-    French, and Chinese;
+  - placeholders are preserved and plural forms work for German, French,
+    Portuguese, Russian, and Chinese;
   - untranslated GUI strings fall back to English; missing/broken catalogs
     fall back safely;
   - GUI-only check finds no non-GUI translated msgids;
@@ -1147,7 +1151,7 @@ English.
   strings.
 - Run `msgfmt --check` and `scripts/compile-locales.sh`; POT freshness and
   i18n lint must pass.
-- GUI Xvfb smoke with each language: language row lists all five languages,
+- GUI Xvfb smoke with each language: language row lists all seven languages,
   selecting one shows the restart notice, and launching with each locale has
   no traceback.
 
@@ -1156,7 +1160,7 @@ English.
 | Phase | Work | Priority | Exit gate |
 | --- | --- | --- | --- |
 | 7 | WS-7 remove MTP; implement stdio MCP server, config switch, UI, entry point | P0 | MCP/removal tests green; no active MTP references; no-GUI stdio smoke passes |
-| 8 | WS-8 add four GUI catalogs, compile `.mo`, enforce CLI English, update i18n tests/checks | P1 | `msgfmt`/compile/POT/lint pass; GUI locale smoke passes; CLI/log/journal/JSON English proven |
+| 8 | WS-8 add six GUI catalogs, compile `.mo`, enforce CLI English, update i18n tests/checks | P1 | `msgfmt`/compile/POT/lint pass; GUI locale smoke passes; CLI/log/journal/JSON English proven |
 | 9 | Validation and local artifact rebuild | P0 | full gates, artifact audit, checksum/GPG, container matrix, updated local release notes |
 | 10 | Local commit only | P0 | clean tree; no push/tag/release |
 
@@ -1182,10 +1186,11 @@ English.
 
 #### Phase 8 - GUI translations
 
-- [x] Add `po/de.po`, `po/fr.po`, `po/ru.po`, and `po/zh_CN.po`.
+- [x] Add `po/de.po`, `po/fr.po`, `po/pt.po`, `po/pt_BR.po`, `po/ru.po`, and
+      `po/zh_CN.po`.
 - [x] Translate GUI strings only; keep non-GUI msgids untranslated.
-- [x] Compile all five `.mo` catalogs and update locale build comments.
-- [x] Verify language list endonyms and Auto detection for all four locales.
+- [x] Compile all seven `.mo` catalogs and update locale build comments.
+- [x] Verify language list endonyms and Auto detection for all shipped locales.
 - [x] Force CLI output and logs/journal/exceptions/JSON to stay English.
 - [x] Update i18n tests, GUI-only catalog check, lint allowlist, and POT/compile
       checks.
@@ -1201,7 +1206,7 @@ English.
 - [ ] Run GUI Xvfb smoke and stdio MCP handshake/tool smoke.
 - [ ] Rebuild signed `1.0.3` artifacts locally into `dist/release/v1.0.3`.
 - [ ] Run artifact audit, `sha256sum -c`, GPG verification, and container
-      matrix; confirm four translated `.mo` files and MCP module/entry point
+      matrix; confirm six translated `.mo` files and MCP module/entry point
       are present in each artifact where expected.
 - [ ] Update `docs/RELEASE-1.0.3.md`, `CHANGELOG.md`, and release checklist
       with new hashes and evidence.
@@ -1216,8 +1221,9 @@ English.
   settings; dry-run is default; real mutating tasks require all three gates;
   MCP cannot change `mcp_allow_destructive`; lock, timeout, logs, and
   validation remain intact.
-- GUI language picker lists English, Deutsch, Français, Русский, and
-  简体中文; each translated catalog renders GUI strings correctly.
+- GUI language picker lists English, Deutsch, Français, Português,
+  Português (Brasil), Русский, and 简体中文; each translated catalog renders GUI
+  strings correctly.
 - CLI output, logs, journal entries, exceptions, and `--json` stay English.
 - All automated gates and artifact/container checks pass with reported skips.
 - Local signed `v1.0.3` artifacts and release notes are rebuilt and verified;
@@ -1231,5 +1237,5 @@ English.
 | R16 | MCP server writes logs or tracebacks to stdout, breaking JSON-RPC | Logs to stderr only; fake-stream test asserts every stdout line is valid JSON-RPC |
 | R17 | Translation breaks placeholders, plural forms, or markup | `msgfmt --check`, placeholder/plural tests per locale, GUI-only catalog check, English fallback |
 | R18 | CLI or logs become translated despite GUI-only rule | CLI forces English; explicit tests for CLI/log/journal/exception/JSON stability under translated locales |
-| R19 | Old release artifacts still contain MTP or English-only GUI | Rebuild and audit artifacts after changes; verify four `.mo` files and MCP entry point; update hashes/evidence |
+| R19 | Old release artifacts still contain MTP or English-only GUI | Rebuild and audit artifacts after changes; verify six translated `.mo` files and MCP entry point; update hashes/evidence |
 | R20 | MCP settings tool grants itself destructive permission or leaks secrets | Reject `mcp_allow_destructive` in `update_settings`; `get_settings` filters known non-secret keys; tests cover rejection and omission |

@@ -194,7 +194,7 @@ class AutoDetectionTests(unittest.TestCase):
 
 
 class RealCatalogTests(unittest.TestCase):
-    """Bundled GUI catalogs (English, German, French, Russian, Chinese)."""
+    """Bundled GUI catalogs (English, German, French, Portuguese, Russian, Chinese)."""
 
     def setUp(self):
         self._saved = {key: os.environ.get(key) for key in _ENV_KEYS}
@@ -212,10 +212,10 @@ class RealCatalogTests(unittest.TestCase):
 
     def test_bundled_catalogs_and_endonyms(self):
         langs = i18n.available_languages()
-        self.assertEqual([lang.code for lang in langs], ["en", "de", "fr", "ru", "zh_CN"])
+        self.assertEqual([lang.code for lang in langs], ["en", "de", "fr", "pt", "pt_BR", "ru", "zh_CN"])
         self.assertEqual(
             [lang.name for lang in langs],
-            ["English", "Deutsch", "Français", "Русский", "简体中文"],
+            ["English", "Deutsch", "Français", "Português", "Português (Brasil)", "Русский", "简体中文"],
         )
         for lang in langs:
             self.assertFalse(lang.rtl)
@@ -224,6 +224,10 @@ class RealCatalogTests(unittest.TestCase):
         cases = [
             ({"LANG": "de_DE.UTF-8"}, "de"),
             ({"LANG": "fr_FR.UTF-8"}, "fr"),
+            ({"LANG": "pt_PT.UTF-8"}, "pt"),
+            ({"LANG": "pt_BR.UTF-8"}, "pt_BR"),
+            ({"LANG": "pt_BR"}, "pt_BR"),
+            ({"LANG": "pt"}, "pt"),
             ({"LANG": "ru_RU.UTF-8"}, "ru"),
             ({"LANG": "zh_CN.UTF-8"}, "zh_CN"),
             ({"LANG": "zh_CN"}, "zh_CN"),
@@ -251,6 +255,18 @@ class RealCatalogTests(unittest.TestCase):
                 "dialog": ("Purge files?", "Purger les fichiers ?"),
                 "toast": ("Snapshot created.", "Instantané créé."),
                 "notice": ("Language changed. Restart to apply.", "Langue modifiée. Redémarrez pour appliquer."),
+            },
+            "pt": {
+                "label": ("Settings", "Definições"),
+                "dialog": ("Purge files?", "Limpar ficheiros?"),
+                "toast": ("Snapshot created.", "Instantâneo criado."),
+                "notice": ("Language changed. Restart to apply.", "Idioma alterado. Reinicie para aplicar."),
+            },
+            "pt_BR": {
+                "label": ("Settings", "Configurações"),
+                "dialog": ("Purge files?", "Limpar arquivos?"),
+                "toast": ("Snapshot created.", "Snapshot criado."),
+                "notice": ("Language changed. Restart to apply.", "Idioma alterado. Reinicie para aplicar."),
             },
             "ru": {
                 "label": ("Settings", "Настройки"),
@@ -289,6 +305,16 @@ class RealCatalogTests(unittest.TestCase):
                 "dialog": "Supprimer 2 paquets et 3 chemins résiduels ?",
                 "added": "2 éléments ajouté(s) à l’onglet Purger",
             },
+            "pt": {
+                "package": ("1 pacote", "2 pacotes", "0 pacotes", "21 pacotes"),
+                "dialog": "Eliminar 2 pacotes e 3 caminhos residuais?",
+                "added": "Adicionado(s) 2 itens ao separador Limpar",
+            },
+            "pt_BR": {
+                "package": ("1 pacote", "2 pacotes", "0 pacotes", "21 pacotes"),
+                "dialog": "Remover 2 pacotes e 3 caminhos residuais?",
+                "added": "2 itens adicionado(s) à aba Limpar",
+            },
             "ru": {
                 "package": ("1 пакет", "2 пакета", "0 пакетов", "21 пакет"),
                 "dialog": "Удалить 2 пакета и 3 пути остатков?",
@@ -319,6 +345,8 @@ class RealCatalogTests(unittest.TestCase):
         cases = {
             "de": (1, 2, "1 Paket", "2 Pakete"),
             "fr": (1, 2, "1 paquet", "2 paquets"),
+            "pt": (1, 2, "1 pacote", "2 pacotes"),
+            "pt_BR": (1, 2, "1 pacote", "2 pacotes"),
             "ru": (1, 2, "1 пакет", "2 пакета"),
             "zh_CN": (1, 2, "1 个软件包", "2 个软件包"),
         }
@@ -653,7 +681,7 @@ class EnglishEnforcementTests(unittest.TestCase):
         self.assertEqual(base_help.returncode, 0, base_help.stderr)
         self.assertEqual(base_json.returncode, 0, base_json.stderr)
         self.assertIn('"packages": [', base_json.stdout)
-        for lang in ("de", "fr", "ru", "zh_CN"):
+        for lang in ("de", "fr", "pt", "pt_BR", "ru", "zh_CN"):
             with self.subTest(lang=lang):
                 config.save_gui_settings({"language": lang})
                 env = self._cli_env(
@@ -691,7 +719,7 @@ class EnglishEnforcementTests(unittest.TestCase):
         capture.setFormatter(logging.Formatter("%(message)s"))
         logger.addHandler(capture)
         try:
-            for lang in ("en", "de", "fr", "ru", "zh_CN"):
+            for lang in ("en", "de", "fr", "pt", "pt_BR", "ru", "zh_CN"):
                 with self.subTest(lang=lang):
                     self.assertEqual(i18n.init(lang), lang)
                     logger.info("removed %s", "demo-pkg")
@@ -702,6 +730,8 @@ class EnglishEnforcementTests(unittest.TestCase):
                         "en": "2 packages found.",
                         "de": "2 Pakete gefunden.",
                         "fr": "2 paquets trouvé(s).",
+                        "pt": "2 pacotes encontrado(s).",
+                        "pt_BR": "2 pacotes encontrado(s).",
                         "ru": "2 пакета найдено.",
                         "zh_CN": "找到 2 个软件包.",
                     }[lang]
@@ -710,10 +740,10 @@ class EnglishEnforcementTests(unittest.TestCase):
             logger.handlers = old_handlers
             logger.setLevel(old_level)
             logger.propagate = old_propagate
-        self.assertEqual(log_records, ["removed demo-pkg"] * 5)
+        self.assertEqual(log_records, ["removed demo-pkg"] * 7)
 
     def test_real_catalogs_fall_back_for_untranslated_gui_ids(self):
-        for lang in ("de", "fr", "ru", "zh_CN"):
+        for lang in ("de", "fr", "pt", "pt_BR", "ru", "zh_CN"):
             with self.subTest(lang=lang):
                 self.assertEqual(i18n.init(lang), lang)
                 self.assertEqual(i18n._("Remove packages and purge leftovers"), "Remove packages and purge leftovers")
@@ -730,7 +760,7 @@ class EnglishEnforcementTests(unittest.TestCase):
             "timestamp": "2026-12-21T00:00:00+00:00",
         }
         snapshots: dict[str, bytes] = {}
-        for lang in ("en", "de", "fr", "ru", "zh_CN"):
+        for lang in ("en", "de", "fr", "pt", "pt_BR", "ru", "zh_CN"):
             with self.subTest(lang=lang):
                 i18n.init(lang)
                 path = journal.journal_path()
@@ -738,7 +768,7 @@ class EnglishEnforcementTests(unittest.TestCase):
                     path.unlink()
                 journal.append_entry(dict(entry))
                 snapshots[lang] = path.read_bytes()
-        for lang in ("de", "fr", "ru", "zh_CN"):
+        for lang in ("de", "fr", "pt", "pt_BR", "ru", "zh_CN"):
             self.assertEqual(snapshots[lang], snapshots["en"])
 
     def test_cli_main_forces_english_in_process(self):
@@ -909,7 +939,15 @@ class BundledLanguageRowTests(unittest.TestCase):
     def test_language_row_lists_all_shipped_languages(self):
         strings = self._strings(self.window.settings_language_row)
         self.assertEqual(strings[0], "Auto (System)")
-        for name in ("English", "Deutsch", "Français", "Русский", "简体中文"):
+        for name in (
+            "English",
+            "Deutsch",
+            "Français",
+            "Português",
+            "Português (Brasil)",
+            "Русский",
+            "简体中文",
+        ):
             self.assertIn(name, strings)
 
     def test_selecting_shipped_language_saves_and_notifies(self):
