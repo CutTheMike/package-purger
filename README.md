@@ -89,19 +89,24 @@ zypper, and apk** package managers, plus **Flatpak** apps.
 
 | System | Native package | AppImage |
 | --- | --- | --- |
-| Arch Linux | Yes (`pacman`) | - |
-| Debian stable / Ubuntu 24.04 / Pop!_OS 24.04 | Yes (`apt`) | - |
-| Fedora | Yes (`dnf`) | - |
-| openSUSE Tumbleweed | Yes (`zypper`) | - |
-| Alpine Linux | Yes (`apk`) | - |
-| Rocky Linux 10 | Yes (`dnf`) | - |
+| Arch Linux | Yes (`pacman`) | Yes |
+| Debian stable / Ubuntu 24.04 / Pop!_OS 24.04 | Yes (`apt`) | Yes |
+| Fedora | Yes (`dnf`) | Yes |
+| openSUSE Tumbleweed | Yes (`zypper`) | Yes |
+| Alpine Linux | Yes (`apk`) | Not tested |
+| Rocky Linux 10 | Yes (`dnf`) | Yes |
 | Debian 12 / Ubuntu 22.04 / Pop!_OS 22.04 | - | Yes |
 | openSUSE Leap 15.6 | - | Yes |
 | Rocky Linux 9 | - | Yes |
 
+The **AppImage** is a portable glibc build and can run on any glibc-based
+system in the table, including systems with native packages. It needs FUSE, or
+you can run it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+
 Older releases need the **AppImage** because they fall below the native
 GTK/libadwaita requirement. Native packages are `noarch` pure Python; arm64
-testing is not claimed for release 1.0.3. See the
+testing is not claimed for release 1.0.3. The AppImage smoke tests in the
+1.0.3 matrix ran on the older releases listed above. See the
 [1.0.3 release notes](docs/RELEASE-1.0.3.md) for the full test matrix.
 
 ## Safety
