@@ -82,6 +82,28 @@ python3 -m package_purger --help
 
 See [Getting started](docs/getting-started.md) for full setup details.
 
+## Supported systems
+
+Package Purger runs on **Linux** and supports the **pacman, apt, dnf/yum,
+zypper, and apk** package managers, plus **Flatpak** apps.
+
+| System | Native package | AppImage |
+| --- | --- | --- |
+| Arch Linux | Yes (`pacman`) | - |
+| Debian stable / Ubuntu 24.04 / Pop!_OS 24.04 | Yes (`apt`) | - |
+| Fedora | Yes (`dnf`) | - |
+| openSUSE Tumbleweed | Yes (`zypper`) | - |
+| Alpine Linux | Yes (`apk`) | - |
+| Rocky Linux 10 | Yes (`dnf`) | - |
+| Debian 12 / Ubuntu 22.04 / Pop!_OS 22.04 | - | Yes |
+| openSUSE Leap 15.6 | - | Yes |
+| Rocky Linux 9 | - | Yes |
+
+Older releases need the **AppImage** because they fall below the native
+GTK/libadwaita requirement. Native packages are `noarch` pure Python; arm64
+testing is not claimed for release 1.0.3. See the
+[1.0.3 release notes](docs/RELEASE-1.0.3.md) for the full test matrix.
+
 ## Safety
 
 - **Dry-run** previews every action without changing files.
