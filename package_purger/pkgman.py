@@ -1182,7 +1182,8 @@ def prefetch_owner_cache(path_list: Iterable[str | Path]) -> None:
                 if owner:
                     _OWNER_CACHE[path] = owner
         elif pm == "apk":
+            # apk has no batch ownership query; resolve each path individually.
             for p in ps:
-                _OWNER_CACHE.setdefault(p, None)
+                _OWNER_CACHE[p] = _other_owner_uncached(p)
     except FileNotFoundError:
         pass

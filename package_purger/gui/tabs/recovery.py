@@ -751,8 +751,14 @@ class RecoveryTabMixin:
                     replace_p = self._confirm_threadsafe(_("Overwrite existing %(path)s?") % {"path": p})
                 else:
                     replace_p = replace
+                tinfo = e.get("trash") or {}
                 ok, msg = trash.restore_trashed(
-                    p, replace=replace_p, dry_run=dry_run,
+                    p,
+                    replace=replace_p,
+                    dry_run=dry_run,
+                    location=tinfo.get("location"),
+                    op_id=tinfo.get("op_id"),
+                    kind=tinfo.get("kind"),
                     should_stop=lambda: (
                         (getattr(self, "_restore_cancel", None) is not None and self._restore_cancel.is_set())
                         or (getattr(self, "_stop_event", None) is not None and self._stop_event.is_set())

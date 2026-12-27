@@ -1380,75 +1380,75 @@ msgstr ""
 msgid "Overwrite existing %(path)s?"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:763
+#: package_purger/gui/tabs/recovery.py:769
 msgid "No snapshot recorded."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:765
+#: package_purger/gui/tabs/recovery.py:771
 #, python-format
 msgid "Restore %(path)s: %(message)s\n"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:803
+#: package_purger/gui/tabs/recovery.py:809
 msgid "Restore complete."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:803
+#: package_purger/gui/tabs/recovery.py:809
 msgid "Restore had failures."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:815
+#: package_purger/gui/tabs/recovery.py:821
 msgid "No entries selected."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:826
+#: package_purger/gui/tabs/recovery.py:832
 msgid "Nothing to restore (no paths in scope)."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:828
+#: package_purger/gui/tabs/recovery.py:834
 #, python-format
 msgid "Restore %(paths)s from %(entries)s?"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:841
+#: package_purger/gui/tabs/recovery.py:847
 msgid "Restore cancelled.\n"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:851
+#: package_purger/gui/tabs/recovery.py:857
 msgid "Restore already running."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:869
+#: package_purger/gui/tabs/recovery.py:875
 #, python-format
 msgid "Restore failed: %(error)s\n"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:897
+#: package_purger/gui/tabs/recovery.py:903
 msgid "Cancelling restore…"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:912
+#: package_purger/gui/tabs/recovery.py:918
 msgid "ready"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:913
+#: package_purger/gui/tabs/recovery.py:919
 msgid "not ready"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:915
+#: package_purger/gui/tabs/recovery.py:921
 #, python-format
 msgid ""
 "Snapshot: %(manager)s; fs=%(fs)s; configured=%(configured)s; "
 "privileged=%(privileged)s; create=%(create)s; restore=%(restore)s"
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:926
+#: package_purger/gui/tabs/recovery.py:932
 msgid ""
 "No snapshot manager found (timeshift/snapper); trash + journal still "
 "recoverable."
 msgstr ""
 
-#: package_purger/gui/tabs/recovery.py:929
+#: package_purger/gui/tabs/recovery.py:935
 #, python-format
 msgid "Snapshot capability unknown: %(error)s"
 msgstr ""

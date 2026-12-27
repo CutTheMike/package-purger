@@ -242,3 +242,80 @@ class TrashRestoreSafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuiRecoveryTrashTests(unittest.TestCase):
+    def _home(self):
+        tmp = tempfile.TemporaryDirectory(prefix="pp-audit-gui-")
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name) / "home"
+        home.mkdir()
+        patcher = mock.patch.dict(
+            os.environ,
+            {"HOME": str(home), "XDG_DATA_HOME": str(home / ".local" / "share")},
+            clear=False,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return home
+
+    def test_restore_entry_uses_journaled_trash_location(self):
+        from package_purger.gui.tabs.recovery import RecoveryTabMixin
+
+        home = self._home()
+        src = home / ".config" / "dup"
+        src.parent.mkdir(parents=True)
+        src.write_text("first")
+        self.assertTrue(trash.move_one(src)[0])
+        src.write_text("second")
+        self.assertTrue(trash.move_one(src)[0])
+        entries = [e for e in trash.list_user_trash() if e["original"] == str(src)]
+        self.assertEqual(len(entries), 2)
+        target = next(e for e in entries if Path(e["location"]).read_text() == "second")
+        entry = {
+            "mode": "trash",
+            "paths": [{"path": str(src)}],
+            "trash": {"location": target["location"], "kind": target["kind"]},
+        }
+        class DummyRecovery(RecoveryTabMixin):
+            def __init__(self):
+                self._recovery_paths_by_key = {}
+                self._recovery_path_store = None
+
+            def _append(self, *_args):
+                pass
+
+            def _toast(self, *_args):
+                pass
+
+        fake = DummyRecovery()
+        with (
+            mock.patch("package_purger.journal.record_restore"),
+            mock.patch(
+                "package_purger.gui.app_config.gui_settings",
+                return_value={"restore_overwrite": "always", "restore_system_paths": True},
+            ),
+        ):
+            fake._restore_entry(entry, paths=[str(src)])
+        self.assertTrue(src.exists())
+        self.assertEqual(src.read_text(), "second")
+
+
+class OwnerCacheTests(unittest.TestCase):
+    def tearDown(self):
+        from package_purger import pkgman
+
+        pkgman.clear_owner_cache()
+
+    def test_apk_prefetch_populates_owner_cache(self):
+        from package_purger import pkgman
+
+        pkgman.clear_owner_cache()
+        cp = mock.Mock(returncode=0, stdout="/usr/bin/foo: owned by foo-pkg")
+        with (
+            mock.patch.object(pkgman, "_pm", return_value="apk"),
+            mock.patch.object(pkgman, "run", return_value=cp) as run,
+        ):
+            pkgman.prefetch_owner_cache(["/usr/bin/foo"])
+            self.assertEqual(pkgman.other_owner("/usr/bin/foo"), "foo-pkg")
+        run.assert_called_once()
