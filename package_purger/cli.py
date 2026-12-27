@@ -54,14 +54,9 @@ def cmd_remove(args) -> int:
                 print(_("package-purger: re-run with --yes to purge %(name)r as an AppImage") % {"name": pkg}, file=sys.stderr)
                 rc = 1
                 continue
-            if not getattr(args, "appimage", False) and not args.yes and not args.dry_run:
-                if not sys.stdin.isatty():
-                    print(_("package-purger: AppImage found for %(name)r; re-run with --yes to purge it") % {"name": pkg}, file=sys.stderr)
-                    rc = 1
-                    continue
+            if not args.yes and not args.dry_run:
                 ans = input(_("AppImage found for %(name)r. Purge as AppImage? [y/N] ") % {"name": pkg}).strip().lower()
                 if not ans.startswith("y"):
-                    remaining.append(pkg)
                     continue
             # snapshot handling
             create_snapshot = args.snapshot
@@ -159,17 +154,9 @@ def cmd_purge(args) -> int:
                 print(_("package-purger: re-run with --yes to purge %(name)r as an AppImage") % {"name": name}, file=sys.stderr)
                 rc = 1
                 continue
-            if not getattr(args, "appimage", False) and not args.yes and not args.dry_run:
-                if not sys.stdin.isatty():
-                    print(
-                        _("package-purger: AppImage found for %(name)r; re-run with --yes to purge it") % {"name": name},
-                        file=sys.stderr,
-                    )
-                    rc = 1
-                    continue
+            if not args.yes and not args.dry_run:
                 ans = input(_("AppImage found for %(name)r. Purge as AppImage? [y/N] ") % {"name": name}).strip().lower()
                 if not ans.startswith("y"):
-                    remaining.append(name)
                     continue
             create_snapshot = args.snapshot
             if not args.no_snapshot and not args.dry_run and not create_snapshot and sys.stdin.isatty():
@@ -355,9 +342,12 @@ def cmd_orphans(args) -> int:
             snapshot=snapshot_journal,
         )
     if unused_flatpak:
-        if not args.yes and not sys.stdin.isatty():
-            print(_("package-purger: not a tty; re-run with --yes"), file=sys.stderr)
-            return rc or 1
+        if not args.yes:
+            if not sys.stdin.isatty():
+                print(_("package-purger: not a tty; re-run with --yes"), file=sys.stderr)
+                return rc or 1
+            if not confirm(_("Remove orphans + unused runtimes")):
+                return rc
         ok, msg = operations.flatpak.uninstall_unused(dry_run=False)
         print(_("remove unused Flatpak runtimes: %(message)s") % {"message": msg})
         if not ok:

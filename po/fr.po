@@ -26,12 +26,6 @@ msgstr ""
 msgid "package-purger: re-run with --yes to purge %(name)r as an AppImage"
 msgstr ""
 
-#: package_purger/cli.py:59 package_purger/cli.py:165
-#, python-format
-msgid ""
-"package-purger: AppImage found for %(name)r; re-run with --yes to purge it"
-msgstr ""
-
 #: package_purger/cli.py:62 package_purger/cli.py:170
 #, python-format
 msgid "AppImage found for %(name)r. Purge as AppImage? [y/N] "

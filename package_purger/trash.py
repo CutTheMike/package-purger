@@ -243,7 +243,12 @@ def _run_privileged_out(cmd: list[str]) -> str:
         full = sudo_prefix() + cmd
     try:
         cp = subprocess.run(
-            full, check=False, text=True, capture_output=True, env=child_env(keep_sudo_askpass=True)
+            full,
+            check=False,
+            text=True,
+            capture_output=True,
+            env=child_env(keep_sudo_askpass=True),
+            timeout=15,
         )
         return cp.stdout if cp.returncode == 0 else ""
     except Exception:
@@ -708,7 +713,8 @@ def restore_trashed(
         return False, f"refused (protected): {original_path}"
     # is_within_allowed recheck; allow restoring exactly to recorded original
     orig = _norm(entry.get("original") or original_path)
-    if not paths.is_within_allowed(tp, paths.all_roots(True)) and orig != tp:
+    is_quarantine = entry.get("kind") == "quarantine"
+    if not _allowed(tp) and not (is_quarantine and orig == tp):
         return False, f"refused (not within an allowed root): {original_path}"
     target_exists = _lexists(tp)
     if target_exists and not replace:
@@ -735,6 +741,7 @@ def restore_trashed(
                 pass
         except Exception as _exc:
             get_logger(__name__).debug("%s: %s", "restore_trashed", _exc)
+            return False, f"refused (backup failed): {_exc}"
     try:
         tp.parent.mkdir(parents=True, exist_ok=True)
     except OSError:

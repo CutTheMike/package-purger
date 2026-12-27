@@ -160,15 +160,6 @@ def remove_packages(
     ]
     other_pkgs = [p for p in packages if p not in appimage_pkgs]
 
-    for pkg in appimage_pkgs:
-        log(f"\n[{pkg}] AppImage detected")
-        with privileged(sudo_password):
-            r = appimage.purge(
-                pkg, dry_run=dry_run, yes=True, deep=deep, trash=trash, snapshot=snapshot, operation_id=operation_id
-            )
-        if r:
-            rc = rc or r
-
     candidate_map: dict[str, set[str]] = {}
     all_leftovers: list[Path] = []
     if leftover_paths is not None:
@@ -213,6 +204,16 @@ def remove_packages(
         return rc
 
     with privileged(sudo_password):
+        for pkg in appimage_pkgs:
+            if should_stop is not None and should_stop():
+                log("stopped")
+                return rc
+            log(f"\n[{pkg}] AppImage detected")
+            r = appimage.purge(
+                pkg, dry_run=dry_run, yes=True, deep=deep, trash=trash, snapshot=snapshot, operation_id=operation_id
+            )
+            if r:
+                rc = rc or r
         for i, pkg in enumerate(other_pkgs):
             if should_stop is not None and should_stop():
                 log("stopped")
@@ -290,11 +291,17 @@ def remove_packages(
             else:
                 log(f"Total freed space: {paths.format_size(total)}{suffix}")
         if remove_orphans:
+            if should_stop is not None and should_stop():
+                log("stopped")
+                return rc
             orph = pacman.orphans()
             if orph:
                 log(f"\nOrphaned packages: {', '.join(orph)}")
-                if not dry_run and yes:
+                if not dry_run:
                     for o in orph:
+                        if should_stop is not None and should_stop():
+                            log("stopped")
+                            return rc
                         # C8: orphan loop honors force_system + critical-package guard; no bypass.
                         if o in pacman.CRITICAL_PACKAGES and not force_system:
                             log(f"  refusing to remove critical orphan {o!r}; pass --force-system to override")
@@ -315,7 +322,7 @@ def remove_packages(
             unused = flatpak.unused_runtimes()
             if unused:
                 log("\nFlatpak unused runtimes: " + ", ".join(unused))
-                if not dry_run and yes:
+                if not dry_run and (should_stop is None or not should_stop()):
                     ok, msg = flatpak.uninstall_unused(dry_run)
                     log(f"  remove unused Flatpak runtimes: {msg}")
                     if ok and not dry_run:
@@ -408,22 +415,11 @@ def purge_names(
             return 1
     rc = 0
     operation_id = journal._op_id()
+    appimage_names = []
     remaining_names = []
     for name in names:
         if not pacman.is_installed(name) and appimage.find_appimages(name):
-            log(f"\n[{name}] AppImage detected")
-            with privileged(sudo_password):
-                r = appimage.purge(
-                    name,
-                    dry_run=dry_run,
-                    yes=True,
-                    deep=deep,
-                    trash=trash,
-                    snapshot=snapshot,
-                    operation_id=operation_id,
-                )
-            if r:
-                rc = rc or r
+            appimage_names.append(name)
             continue
         remaining_names.append(name)
     all_paths: list[Path] = []
@@ -463,9 +459,11 @@ def purge_names(
     if dry_run and all_paths:
         log(f"Total estimated space: {paths.format_size(total)}{suffix}")
     if not dry_run and not yes:
-        if confirm is None or not confirm(
-            _("Delete %(paths)s?") % {"paths": ui_text.count(len(all_paths), "leftover path")}
-        ):
+        if appimage_names:
+            prompt = _("Proceed with package removal and leftover deletion?")
+        else:
+            prompt = _("Delete %(paths)s?") % {"paths": ui_text.count(len(all_paths), "leftover path")}
+        if confirm is None or not confirm(prompt):
             log("aborted")
             return 1
     if should_stop is not None and should_stop():
@@ -473,6 +471,22 @@ def purge_names(
         return rc
     owner_pkg = remaining_names[0] if len(remaining_names) == 1 else None
     with privileged(sudo_password):
+        for name in appimage_names:
+            if should_stop is not None and should_stop():
+                log("stopped")
+                return rc
+            log(f"\n[{name}] AppImage detected")
+            r = appimage.purge(
+                name,
+                dry_run=dry_run,
+                yes=True,
+                deep=deep,
+                trash=trash,
+                snapshot=snapshot,
+                operation_id=operation_id,
+            )
+            if r:
+                rc = rc or r
         for i, p in enumerate(all_paths):
             if should_stop is not None and should_stop():
                 log("stopped")

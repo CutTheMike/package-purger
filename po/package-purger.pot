@@ -23,619 +23,617 @@ msgstr ""
 msgid "%(prompt)s [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:54 package_purger/cli.py:159
+#: package_purger/cli.py:54 package_purger/cli.py:154
 #, python-format
 msgid "package-purger: re-run with --yes to purge %(name)r as an AppImage"
 msgstr ""
 
-#: package_purger/cli.py:59 package_purger/cli.py:165
-#, python-format
-msgid ""
-"package-purger: AppImage found for %(name)r; re-run with --yes to purge it"
-msgstr ""
-
-#: package_purger/cli.py:62 package_purger/cli.py:170
+#: package_purger/cli.py:58 package_purger/cli.py:158
 #, python-format
 msgid "AppImage found for %(name)r. Purge as AppImage? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:69 package_purger/cli.py:95 package_purger/cli.py:176
-#: package_purger/cli.py:201
+#: package_purger/cli.py:64 package_purger/cli.py:90 package_purger/cli.py:163
+#: package_purger/cli.py:188
 msgid "Create a system snapshot before purging? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:75 package_purger/cli.py:182
+#: package_purger/cli.py:70 package_purger/cli.py:169
 #, python-format
 msgid "purge-package: snapshot creation failed; aborting %(name)s"
 msgstr ""
 
-#: package_purger/cli.py:101 package_purger/cli.py:207
+#: package_purger/cli.py:96 package_purger/cli.py:194
 msgid "purge-package: snapshot creation failed; aborting"
 msgstr ""
 
-#: package_purger/cli.py:143
+#: package_purger/cli.py:138
 #, python-format
 msgid ""
 "package-purger: scan stopped after %(count)s; raise --max-results to see more"
 msgstr ""
 
-#: package_purger/cli.py:247
+#: package_purger/cli.py:234
 #, python-format
 msgid ""
 "Package Purger self-uninstall; detected installation: %(kind)s%(detail)s"
 msgstr ""
 
-#: package_purger/cli.py:249
+#: package_purger/cli.py:236
 #, python-format
 msgid "Packages to remove: %(packages)s"
 msgstr ""
 
-#: package_purger/cli.py:251
+#: package_purger/cli.py:238
 msgid "AppImage file is kept unless --appimage (delete-appimage) is given."
 msgstr ""
 
-#: package_purger/cli.py:253
+#: package_purger/cli.py:240
 msgid ""
 "Source checkout: no package removal; app-owned data + optional leftovers "
 "only."
 msgstr ""
 
-#: package_purger/cli.py:255
+#: package_purger/cli.py:242
 msgid "Unknown installation type; will only clean app-owned data + leftovers."
 msgstr ""
 
-#: package_purger/cli.py:259
+#: package_purger/cli.py:246
 msgid "package-purger: re-run with --yes for non-interactive self-uninstall"
 msgstr ""
 
-#: package_purger/cli.py:261
+#: package_purger/cli.py:248
 msgid "Uninstall Package Purger completely? This cannot be undone"
 msgstr ""
 
-#: package_purger/cli.py:262 package_purger/cli.py:759
+#: package_purger/cli.py:249 package_purger/cli.py:749
 msgid "aborted"
 msgstr ""
 
-#: package_purger/cli.py:267
+#: package_purger/cli.py:254
 msgid "Also delete the AppImage file(s) you are using?"
 msgstr ""
 
-#: package_purger/cli.py:275
+#: package_purger/cli.py:262
 msgid "Also delete ALL app-owned scanner leftovers found by Package Purger?"
 msgstr ""
 
-#: package_purger/cli.py:294
+#: package_purger/cli.py:281
 #, python-format
 msgid "self-uninstall dry-run result: %(summary)s"
 msgstr ""
 
-#: package_purger/cli.py:296
+#: package_purger/cli.py:283
 #, python-format
 msgid "self-uninstall result: %(summary)s"
 msgstr ""
 
-#: package_purger/cli.py:298
+#: package_purger/cli.py:285
 #, python-format
 msgid "error: %(error)s"
 msgstr ""
 
-#: package_purger/cli.py:300
+#: package_purger/cli.py:287
 msgid ""
 "self-uninstall did not fully complete; nothing was hidden. app remains "
 "usable."
 msgstr ""
 
-#: package_purger/cli.py:303
+#: package_purger/cli.py:290
 msgid "dry-run: no changes made"
 msgstr ""
 
-#: package_purger/cli.py:305
+#: package_purger/cli.py:292
 msgid " AppImage file kept."
 msgstr ""
 
-#: package_purger/cli.py:306
+#: package_purger/cli.py:293
 msgid "Package Purger uninstalled."
 msgstr ""
 
-#: package_purger/cli.py:318
+#: package_purger/cli.py:305
 msgid "No orphaned packages."
 msgstr ""
 
-#: package_purger/cli.py:321
+#: package_purger/cli.py:308
 #, python-format
 msgid "Orphaned packages: %(packages)s"
 msgstr ""
 
-#: package_purger/cli.py:323
+#: package_purger/cli.py:310
 #, python-format
 msgid "Flatpak unused runtimes: %(runtimes)s"
 msgstr ""
 
-#: package_purger/cli.py:339
+#: package_purger/cli.py:326
 msgid "Create a system snapshot before purging orphans? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:344
+#: package_purger/cli.py:331
 msgid "purge-package: snapshot creation failed; aborting orphans"
 msgstr ""
 
-#: package_purger/cli.py:359 package_purger/cli.py:591
-#: package_purger/cli.py:756
+#: package_purger/cli.py:347 package_purger/cli.py:581
+#: package_purger/cli.py:746
 msgid "package-purger: not a tty; re-run with --yes"
 msgstr ""
 
-#: package_purger/cli.py:362
+#: package_purger/cli.py:349 package_purger/gui/tabs/purge.py:197
+msgid "Remove orphans + unused runtimes"
+msgstr ""
+
+#: package_purger/cli.py:352
 #, python-format
 msgid "remove unused Flatpak runtimes: %(message)s"
 msgstr ""
 
-#: package_purger/cli.py:375
+#: package_purger/cli.py:365
 #, python-format
 msgid "OS type: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:376
+#: package_purger/cli.py:366
 #, python-format
 msgid "OS: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:377
+#: package_purger/cli.py:367
 #, python-format
 msgid "Distro: %(name)s (%(id)s)"
 msgstr ""
 
-#: package_purger/cli.py:378
+#: package_purger/cli.py:368
 #, python-format
 msgid "Arch-based: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:379
+#: package_purger/cli.py:369
 #, python-format
 msgid "Pacman-based: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:380
+#: package_purger/cli.py:370
 #, python-format
 msgid "Package manager: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:381
+#: package_purger/cli.py:371
 #, python-format
 msgid "Supported: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:394
+#: package_purger/cli.py:384
 msgid "log cleared"
 msgstr ""
 
-#: package_purger/cli.py:436
+#: package_purger/cli.py:426
 msgid "Update checks are disabled in Settings."
 msgstr ""
 
-#: package_purger/cli.py:457
+#: package_purger/cli.py:447
 #, python-format
 msgid "Could not check for updates: %(error)s"
 msgstr ""
 
-#: package_purger/cli.py:460
+#: package_purger/cli.py:450
 #, python-format
 msgid "Up to date (v%(version)s)."
 msgstr ""
 
-#: package_purger/cli.py:462 package_purger/gui/tabs/updates.py:193
+#: package_purger/cli.py:452 package_purger/gui/tabs/updates.py:193
 #, python-format
 msgid "Update available: v%(version)s"
 msgstr ""
 
-#: package_purger/cli.py:479
+#: package_purger/cli.py:469
 #, python-format
 msgid "Install: %(hint)s"
 msgstr ""
 
-#: package_purger/cli.py:508
+#: package_purger/cli.py:498
 msgid "No snapshots found."
 msgstr ""
 
-#: package_purger/cli.py:510
+#: package_purger/cli.py:500
 msgid "Manager"
 msgstr ""
 
-#: package_purger/cli.py:510
+#: package_purger/cli.py:500
 msgid "ID"
 msgstr ""
 
-#: package_purger/cli.py:510
+#: package_purger/cli.py:500
 msgid "Timestamp"
 msgstr ""
 
-#: package_purger/cli.py:510
+#: package_purger/cli.py:500
 msgid "Description"
 msgstr ""
 
-#: package_purger/cli.py:540
+#: package_purger/cli.py:530
 #, python-format
 msgid "manager: %(manager)s  available=%(available)s  version=%(version)s"
 msgstr ""
 
-#: package_purger/cli.py:543
+#: package_purger/cli.py:533
 #, python-format
 msgid "available_managers: %(value)s"
 msgstr ""
 
-#: package_purger/cli.py:544
+#: package_purger/cli.py:534
 #, python-format
 msgid "filesystem: %(fs)s  snapshot_fs=%(snap_fs)s  fs_snapshots=%(fs_snap)s"
 msgstr ""
 
-#: package_purger/cli.py:546
+#: package_purger/cli.py:536
 #, python-format
 msgid "configured: %(configured)s  snapshot_dir=%(dir)s  writable=%(writable)s"
 msgstr ""
 
-#: package_purger/cli.py:549
+#: package_purger/cli.py:539
 #, python-format
 msgid ""
 "privileged: %(privileged)s  list_ok=%(list_ok)s  "
 "root_resolvable=%(root_resolvable)s"
 msgstr ""
 
-#: package_purger/cli.py:551
+#: package_purger/cli.py:541
 #, python-format
 msgid ""
 "create_would_succeed: %(create)s  restore_ready=%(restore)s  "
 "recommended=%(recommended)s"
 msgstr ""
 
-#: package_purger/cli.py:576
+#: package_purger/cli.py:566
 msgid "Trash is empty."
 msgstr ""
 
-#: package_purger/cli.py:578
+#: package_purger/cli.py:568
 msgid "Kind"
 msgstr ""
 
-#: package_purger/cli.py:578
+#: package_purger/cli.py:568
 msgid "Original path"
 msgstr ""
 
-#: package_purger/cli.py:593
+#: package_purger/cli.py:583
 #, python-format
 msgid "Empty %(count)s trash entries? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:664
+#: package_purger/cli.py:654
 #, python-format
 msgid "Overwrite existing %(path)s? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:696 package_purger/cli.py:719
+#: package_purger/cli.py:686 package_purger/cli.py:709
 msgid "No deletion journal entries."
 msgstr ""
 
-#: package_purger/cli.py:732
+#: package_purger/cli.py:722
 msgid "No matching journal entries."
 msgstr ""
 
-#: package_purger/cli.py:740
+#: package_purger/cli.py:730
 #, python-format
 msgid "snapshot %(snapshot)s not found"
 msgstr ""
 
-#: package_purger/cli.py:749
+#: package_purger/cli.py:739
 msgid "No paths in last journal entry."
 msgstr ""
 
-#: package_purger/cli.py:758
+#: package_purger/cli.py:748
 #, python-format
 msgid "Restore %(paths)s from journal? [y/N] "
 msgstr ""
 
-#: package_purger/cli.py:810
+#: package_purger/cli.py:800
 #, python-format
 msgid "%(status)s: %(path)s  %(message)s"
 msgstr ""
 
-#: package_purger/cli.py:811 package_purger/gui/tabs/settings.py:1123
+#: package_purger/cli.py:801 package_purger/gui/tabs/settings.py:1123
 #: package_purger/gui/window.py:774
 msgid "OK"
 msgstr ""
 
-#: package_purger/cli.py:811
+#: package_purger/cli.py:801
 msgid "FAIL"
 msgstr ""
 
-#: package_purger/cli.py:821
+#: package_purger/cli.py:811
 msgid "move leftover files to the trash (default)"
 msgstr ""
 
-#: package_purger/cli.py:822
+#: package_purger/cli.py:812
 msgid "delete leftover files permanently (opt-in)"
 msgstr ""
 
-#: package_purger/cli.py:836
+#: package_purger/cli.py:826
 msgid "logging verbosity (default: INFO)"
 msgstr ""
 
-#: package_purger/cli.py:838
+#: package_purger/cli.py:828
 msgid "path to the log file"
 msgstr ""
 
-#: package_purger/cli.py:839
+#: package_purger/cli.py:829
 msgid "directory for log files"
 msgstr ""
 
-#: package_purger/cli.py:840
+#: package_purger/cli.py:830
 msgid "also print logs to stderr"
 msgstr ""
 
-#: package_purger/cli.py:844
+#: package_purger/cli.py:834
 msgid "Remove packages and all leftovers"
 msgstr ""
 
-#: package_purger/cli.py:849
+#: package_purger/cli.py:839
 msgid "Show the version and exit"
 msgstr ""
 
-#: package_purger/cli.py:854
+#: package_purger/cli.py:844
 msgid "Remove packages and purge leftovers"
 msgstr ""
 
-#: package_purger/cli.py:858
+#: package_purger/cli.py:848
 msgid "Only user directories"
 msgstr ""
 
-#: package_purger/cli.py:860 package_purger/cli.py:885
+#: package_purger/cli.py:850 package_purger/cli.py:875
 msgid "recursively search home for additional leftovers"
 msgstr ""
 
-#: package_purger/cli.py:861 package_purger/cli.py:886
+#: package_purger/cli.py:851 package_purger/cli.py:876
 msgid "allow purging critical system packages"
 msgstr ""
 
-#: package_purger/cli.py:862 package_purger/cli.py:887
+#: package_purger/cli.py:852 package_purger/cli.py:877
 msgid "create a system snapshot before purging"
 msgstr ""
 
-#: package_purger/cli.py:863 package_purger/cli.py:888
-#: package_purger/cli.py:901
+#: package_purger/cli.py:853 package_purger/cli.py:878
+#: package_purger/cli.py:891
 msgid "do not prompt for or create a system snapshot"
 msgstr ""
 
-#: package_purger/cli.py:864 package_purger/cli.py:889
+#: package_purger/cli.py:854 package_purger/cli.py:879
 msgid "treat target as an AppImage"
 msgstr ""
 
-#: package_purger/cli.py:865 package_purger/cli.py:875
-#: package_purger/cli.py:890
+#: package_purger/cli.py:855 package_purger/cli.py:865
+#: package_purger/cli.py:880
 msgid "maximum number of leftovers to report"
 msgstr ""
 
-#: package_purger/cli.py:866 package_purger/cli.py:876
-#: package_purger/cli.py:891
+#: package_purger/cli.py:856 package_purger/cli.py:866
+#: package_purger/cli.py:881
 msgid "maximum directory depth for deep scans"
 msgstr ""
 
-#: package_purger/cli.py:871
+#: package_purger/cli.py:861
 msgid "Detect leftovers of removed packages"
 msgstr ""
 
-#: package_purger/cli.py:872 package_purger/gui/tabs/leftovers.py:65
+#: package_purger/cli.py:862 package_purger/gui/tabs/leftovers.py:65
 msgid "Also show unmatched entries"
 msgstr ""
 
-#: package_purger/cli.py:874
+#: package_purger/cli.py:864
 msgid "recursively search home"
 msgstr ""
 
-#: package_purger/cli.py:880
+#: package_purger/cli.py:870
 msgid "Purge leftovers for names without uninstalling"
 msgstr ""
 
-#: package_purger/cli.py:896
+#: package_purger/cli.py:886
 msgid "Remove orphaned packages"
 msgstr ""
 
-#: package_purger/cli.py:899
+#: package_purger/cli.py:889
 msgid "allow removing critical system packages"
 msgstr ""
 
-#: package_purger/cli.py:900
+#: package_purger/cli.py:890
 msgid "create a system snapshot before purging orphans"
 msgstr ""
 
-#: package_purger/cli.py:908
+#: package_purger/cli.py:898
 msgid ""
 "Uninstall Package Purger itself; app-owned data; optional scanner leftovers; "
 "closes on success"
 msgstr ""
 
-#: package_purger/cli.py:910
+#: package_purger/cli.py:900
 msgid "show what would happen; change nothing"
 msgstr ""
 
-#: package_purger/cli.py:911
+#: package_purger/cli.py:901
 msgid "non-interactive; required when not a TTY"
 msgstr ""
 
-#: package_purger/cli.py:918
+#: package_purger/cli.py:908
 msgid "also delete app-owned scanner leftovers found by Package Purger"
 msgstr ""
 
-#: package_purger/cli.py:920
+#: package_purger/cli.py:910
 msgid "do not delete scanner leftovers (default)"
 msgstr ""
 
-#: package_purger/cli.py:927
+#: package_purger/cli.py:917
 msgid "AppImage installs: also delete the AppImage file(s) (default: keep)"
 msgstr ""
 
-#: package_purger/cli.py:933
+#: package_purger/cli.py:923
 msgid "AppImage installs: keep the AppImage file (default)"
 msgstr ""
 
-#: package_purger/cli.py:936
+#: package_purger/cli.py:926
 msgid "also remove orphaned packages (native only)"
 msgstr ""
 
-#: package_purger/cli.py:937
+#: package_purger/cli.py:927
 msgid "only user directories for scanner leftovers"
 msgstr ""
 
-#: package_purger/cli.py:938
+#: package_purger/cli.py:928
 msgid "recursively search home for additional scanner leftovers"
 msgstr ""
 
-#: package_purger/cli.py:939
+#: package_purger/cli.py:929
 msgid "create a system snapshot before removing anything"
 msgstr ""
 
-#: package_purger/cli.py:940
+#: package_purger/cli.py:930
 msgid "maximum number of scanner leftovers to report"
 msgstr ""
 
-#: package_purger/cli.py:941
+#: package_purger/cli.py:931
 msgid "maximum directory depth for deep scanner leftovers"
 msgstr ""
 
-#: package_purger/cli.py:946 package_purger/cli.py:952
+#: package_purger/cli.py:936 package_purger/cli.py:942
 msgid "Detect the host OS and package manager"
 msgstr ""
 
-#: package_purger/cli.py:947 package_purger/cli.py:971
+#: package_purger/cli.py:937 package_purger/cli.py:961
 msgid "Output as JSON"
 msgstr ""
 
-#: package_purger/cli.py:957
+#: package_purger/cli.py:947
 msgid "Show or manage application logs"
 msgstr ""
 
-#: package_purger/cli.py:958
+#: package_purger/cli.py:948
 msgid "Print the log file path"
 msgstr ""
 
-#: package_purger/cli.py:959
+#: package_purger/cli.py:949
 msgid "Number of lines to show"
 msgstr ""
 
-#: package_purger/cli.py:960
+#: package_purger/cli.py:950
 msgid "Truncate the log file"
 msgstr ""
 
-#: package_purger/cli.py:964
+#: package_purger/cli.py:954
 msgid "Check for application updates"
 msgstr ""
 
-#: package_purger/cli.py:968
+#: package_purger/cli.py:958
 msgid "Check GitHub Releases for a newer version"
 msgstr ""
 
-#: package_purger/cli.py:969
+#: package_purger/cli.py:959
 msgid ""
 "Exit codes: 0 = check succeeded; 1 = check failed or updates are disabled."
 msgstr ""
 
-#: package_purger/cli.py:972
+#: package_purger/cli.py:962
 msgid "Ignore the throttle and check now"
 msgstr ""
 
-#: package_purger/cli.py:976
+#: package_purger/cli.py:966
 msgid "List and create system snapshots"
 msgstr ""
 
-#: package_purger/cli.py:978
+#: package_purger/cli.py:968
 msgid "List snapshots"
 msgstr ""
 
-#: package_purger/cli.py:979 package_purger/cli.py:984
-#: package_purger/cli.py:988
+#: package_purger/cli.py:969 package_purger/cli.py:974
+#: package_purger/cli.py:978
 msgid "timeshift or snapper"
 msgstr ""
 
-#: package_purger/cli.py:982
+#: package_purger/cli.py:972
 msgid "Create a system snapshot"
 msgstr ""
 
-#: package_purger/cli.py:983
+#: package_purger/cli.py:973
 msgid "package name for the snapshot comment"
 msgstr ""
 
-#: package_purger/cli.py:987
+#: package_purger/cli.py:977
 msgid "Report snapshot capability / system support"
 msgstr ""
 
-#: package_purger/cli.py:990
+#: package_purger/cli.py:980
 msgid "actually create+delete a probe snapshot"
 msgstr ""
 
-#: package_purger/cli.py:993
+#: package_purger/cli.py:983
 msgid "alias for status"
 msgstr ""
 
-#: package_purger/cli.py:997
+#: package_purger/cli.py:987
 msgid "List, restore, or empty the trash"
 msgstr ""
 
-#: package_purger/cli.py:999
+#: package_purger/cli.py:989
 msgid "List trashed entries"
 msgstr ""
 
-#: package_purger/cli.py:1002
+#: package_purger/cli.py:992
 msgid "Restore a trashed entry"
 msgstr ""
 
-#: package_purger/cli.py:1003
+#: package_purger/cli.py:993
 msgid "original path to restore"
 msgstr ""
 
-#: package_purger/cli.py:1005 package_purger/cli.py:1021
+#: package_purger/cli.py:995 package_purger/cli.py:1011
 msgid "overwrite an existing live path"
 msgstr ""
 
-#: package_purger/cli.py:1007
+#: package_purger/cli.py:997
 msgid "Empty the trash"
 msgstr ""
 
-#: package_purger/cli.py:1010
+#: package_purger/cli.py:1000
 msgid "force removal of read-only entries"
 msgstr ""
 
-#: package_purger/cli.py:1013
+#: package_purger/cli.py:1003
 msgid "Restore deleted files from the journal/snapshots"
 msgstr ""
 
-#: package_purger/cli.py:1014
+#: package_purger/cli.py:1004
 msgid "list recent deletion journal entries"
 msgstr ""
 
-#: package_purger/cli.py:1015
+#: package_purger/cli.py:1005
 msgid "restore the last whole operation (all its paths)"
 msgstr ""
 
-#: package_purger/cli.py:1017
+#: package_purger/cli.py:1007
 msgid "restore a specific operation_id"
 msgstr ""
 
-#: package_purger/cli.py:1020
+#: package_purger/cli.py:1010
 msgid "restore without confirmation"
 msgstr ""
 
-#: package_purger/cli.py:1022
+#: package_purger/cli.py:1012
 msgid "merge directories instead of exact restore"
 msgstr ""
 
-#: package_purger/cli.py:1024
+#: package_purger/cli.py:1014
 msgid "allow restoring system paths (default user-paths only)"
 msgstr ""
 
-#: package_purger/cli.py:1026
+#: package_purger/cli.py:1016
 msgid "snapshot id to restore from"
 msgstr ""
 
-#: package_purger/cli.py:1027
+#: package_purger/cli.py:1017
 msgid "max entries for --list"
 msgstr ""
 
-#: package_purger/cli.py:1065
+#: package_purger/cli.py:1055
 msgid ""
 "package-purger: unsupported operating system; supported: Arch (pacman), "
 "Debian/Ubuntu (apt), Fedora/RHEL (dnf), openSUSE (zypper), Alpine (apk)."
@@ -1084,10 +1082,6 @@ msgstr ""
 msgid ""
 "Recoverable leftovers + .AppImage only; package uninstall permanent; Flatpak "
 "`flatpak uninstall -y --delete-data` permanent"
-msgstr ""
-
-#: package_purger/gui/tabs/purge.py:197
-msgid "Remove orphans + unused runtimes"
 msgstr ""
 
 #: package_purger/gui/tabs/purge.py:198
@@ -2606,11 +2600,11 @@ msgstr ""
 msgid "Allow purging critical system packages?"
 msgstr ""
 
-#: package_purger/operations.py:207
+#: package_purger/operations.py:198 package_purger/operations.py:463
 msgid "Proceed with package removal and leftover deletion?"
 msgstr ""
 
-#: package_purger/operations.py:467 package_purger/operations.py:521
+#: package_purger/operations.py:465 package_purger/operations.py:535
 #, python-format
 msgid "Delete %(paths)s?"
 msgstr ""
