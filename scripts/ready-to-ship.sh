@@ -798,7 +798,12 @@ build_alpine() {
             [ -e "$_a" ] || continue
             audit_minimal "$_a" 1 || die "apk failed minimal audit"
             audit_gui_only "$_a" alpine || die "apk failed GUI-only self-contained audit"
-            local _dest="${_a%.apk}-noarch.apk"; mv -f "$_a" "$_dest"; _a="$_dest"
+            local _dest
+            case "$(basename "$_a")" in
+                *-noarch.apk) _dest="$_a";;
+                *) _dest="${_a%.apk}-noarch.apk"; mv -f "$_a" "$_dest";;
+            esac
+            _a="$_dest"
             record_built "$(basename "$_a")"
             _produced=1
             arm_test_one alpine "$_a"
