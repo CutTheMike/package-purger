@@ -3,26 +3,31 @@
 All notable changes to Package Purger are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.0.3] - 2026-12-25
+## [1.0.3] - 2026-12-28
 
 ### Added
 - Add standalone stdio MCP server (`package-purger-mcp` / `python3 -m package_purger.mcp`) with JSON-RPC 2.0 tools for whitelisted tasks, trash/recovery, snapshots, settings, and recent run logs. Mutating tools dry-run by default and require explicit destructive-run permission in Settings → Agent Integration; MCP cannot change that permission switch itself. Results include structured `actions` with app wording and an `applied` flag so agents can report exactly what changed.
 - Add GUI-only gettext translations for Deutsch, Français, Português, Português (Brasil), Русский, and 简体中文 alongside the English identity catalog, with endonym labels, `Auto (System)` language detection, and a Language row in Settings. CLI output, logs, journal entries, exception messages, and `--json` output stay English.
 - Add GitHub Releases update flow in the CLI (`package-purger update check`) and GUI, with release metadata, checksum verification, optional GPG signature checks, atomic AppImage replacement, and native package-manager guidance.
 - Add `--version` CLI flag and stable indexed/plural text helpers.
+- Add reproducible screenshot capture harness at `scripts/capture_screenshots.py`.
 
 ### Changed
 - Replace the local HTTP control server with the standalone stdio MCP server; remove its credentials, ports, HTTP endpoints, and GUI start/stop controls.
 - Redesign Settings option-row action buttons as compact buttons; fix Settings search to use visible stack pages and show a `No settings match` placeholder.
 - Prune heavy and hidden directories from default AppImage scans; explicit paths still work.
 - Release checklist now covers POT freshness, locale compilation, i18n lint, artifact audit, and `--version` smoke.
-- Update AppStream metainfo with release date and description from the changelog during version stamping.
+- Update AppStream metainfo during version stamping: take the release date from the matching changelog heading, accept a release description via `RELEASE_DESCRIPTION` or keep existing text, and validate the XML.
+- Refresh README with supported distributions, AppImage portability clarification, and screenshot and theme galleries.
 
 ### Fixed
 - Resolve user homes and XDG roots from the invoking user under `sudo` across AppImage scans, Flatpak data cleanup, dead-desktop scans, journal/log fallbacks, and trash fallbacks.
 - Add bounded timeouts to Flatpak queries, cache refreshes, and uninstall calls so the GUI cannot hang indefinitely.
 - Replace deprecated GTK `StyleContext` provider calls with display-level CSS and remove another silent exception handler.
 - Normalize user-visible strings, placeholders, and plural forms for translation.
+- Harden destructive confirmation gates: require confirmation for AppImage purges when `--yes` is absent, stop declined AppImage prompts from falling through to package removal, and require confirmation for orphan and unused Flatpak cleanup.
+- Harden trash restore: reject forged normal trash entries outside allowed roots, preserve quarantine restores, abort when a replace backup fails, bound privileged ownership queries with a 15-second timeout, and restore the journaled trash location, kind, and op id from GUI recovery.
+- Resolve APK file owners individually during owner-cache prefetch instead of caching unknown owners.
 
 ### Refactor
 - Complete AUD-17: remove `package_purger/gui/_legacy.py` and `_compat.py` with the `rebind()` shim; extract explicit modules and mixins for constants, GTK imports, shared helpers, window state, tabs, themes, icons, menus, and output.
@@ -31,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Packaging
 - Harden release artifact audits to require all seven compiled gettext catalogs, `package_purger/mcp.py`, and the MCP entry point where expected; reject removed legacy protocol files, test payloads in binary artifacts, and build junk.
 - Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
+- Remaster `purge`, `installed`, `appimages`, `leftovers`, `recovery`, and `themes` screenshots; add five Settings screenshots, eight individual theme screenshots, and a 2×2 theme overview. Update README with feature/settings and theme galleries.
 
 ## [1.0.2] - 2026-12-19
 

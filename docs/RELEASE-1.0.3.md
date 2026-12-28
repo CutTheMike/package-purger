@@ -1,207 +1,183 @@
 # Package Purger v1.0.3 Release Notes
 
-**Status:** local release candidate 2026-12-26; tag `v1.0.3` not created yet.
-**Built from:** commit `8175672`, clean working tree, version stamped to
-`1.0.3`, by `PACKAGE_PURGER_NO_NETWORK=1 ./scripts/ready-to-ship.sh 1.0.3 --yes`
-with overwrite confirmation `y` (rc=0; 11 built, 7 native-signed, 0 skipped).
+**Status:** release candidate 2026-12-28; tag `v1.0.3` not created yet.
+**Source:** current `main` after the screenshot, safety, and documentation
+updates since the last published release (`v1.0.2`).
+**Build:** rebuild signed artifacts from the final release commit with
+`PACKAGE_PURGER_NO_NETWORK=1 ./scripts/ready-to-ship.sh 1.0.3 --yes` and
+confirm overwrite of the older local `dist/release/v1.0.3` candidate.
 **Model:** GUI-only self-contained `package-purger-gui`, pure-Python, NOT
 sandboxed, AppImage kind (Option B), no Flatpak, no CLI-only artifact; CLI in
 module (`python3 -m package_purger`).
 **Signing:** `SHA256SUMS` + `SHA256SUMS.sig`, native package signatures, and
 detached sidecars; GPG fingerprint
 `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951`. Alpine APK carries an abuild RSA
-signature verified with shipped `builder-6b3002cd.rsa.pub`.
-**Release:** pending tag and GitHub release publication.
+signature verified with the shipped `builder-6b3002cd.rsa.pub`.
+**Release:** pending signed artifact rebuild, tag, and GitHub release
+publication.
+
+## Highlights
+
+- Standalone stdio MCP server (`package-purger-mcp`) with 17 tools covering
+  cleanup, trash and recovery, snapshots, settings, and run logs.
+- GUI translations for Deutsch, Français, Português, Português (Brasil),
+  Русский, and 简体中文, plus English, with `Auto (System)` language detection.
+- GitHub Releases update flow in the GUI and CLI with SHA-256 verification,
+  optional GPG signature checks, atomic AppImage replacement, and native
+  package-manager commands.
+- Safety fixes for confirmation gates, trash restore, and APK ownership lookup.
+- Remastered screenshots and a new README showcase for features, settings, and
+  themes.
 
 ## Changes since v1.0.2
 
-- Localization pipeline with `Auto (System)` language detection, an English
-  identity catalog (`po/en.po`), and a Settings Language row for English,
-  Deutsch, Français, Português, Português (Brasil), Русский, and 简体中文.
-- Compact Settings option-row action buttons; Settings search now uses the
-  visible stack pages and shows a `No settings match` placeholder.
-- GitHub Releases update flow in CLI and GUI: metadata check, checksum
-  verification, optional GPG signature check, atomic AppImage replacement,
-  and native package-manager commands.
-- Audit fixes: invoking-user home/XDG resolution under `sudo`, Flatpak and
-  dead-desktop scan roots, journal/log/trash fallbacks, bounded subprocess
-  timeouts, GTK deprecation cleanup, plural/named-placeholder text helpers,
-  AppImage scan pruning, and `--version`.
-- AUD-17 refactor completed: removed `gui/_legacy.py`, `gui/_compat.py`, and
-  the `rebind()` shim; explicit module/mixin layout with real imports, while
-  keeping the `package_purger.gui` compatibility facade.
-- Release checklist covers POT freshness, locale compilation, i18n lint,
-  artifact audit, and `--version` smoke. Release artifact audits now require
-  all seven compiled gettext catalogs, `package_purger/mcp.py`, and the MCP
-  entry point where expected, while rejecting removed legacy protocol files,
-  test payloads in binary packages, and build junk.
+### Added
 
-## Artifacts and SHA-256
+- Add the standalone stdio MCP server (`package-purger-mcp` /
+  `python3 -m package_purger.mcp`) with JSON-RPC 2.0 tools for whitelisted
+  tasks, trash/recovery, snapshots, settings, and recent run logs. Mutating
+  tools dry-run by default and require explicit permission in **Settings →
+  Agent Integration**; MCP cannot change that permission switch itself.
+  Results include structured `actions` with app wording and an `applied` flag.
+- Add GUI-only gettext translations for Deutsch, Français, Português,
+  Português (Brasil), Русский, and 简体中文 alongside the English identity
+  catalog, with endonym labels, `Auto (System)` language detection, and a
+  Language row in Settings. CLI output, logs, journal entries, exception
+  messages, and `--json` output stay English.
+- Add the GitHub Releases update flow in the CLI (`python3 -m package_purger
+  update check`) and GUI, with release metadata, checksum verification,
+  optional GPG signature checks, atomic AppImage replacement, and native
+  package-manager guidance.
+- Add the `--version` CLI flag and stable indexed/plural text helpers.
+- Add a reproducible screenshot capture harness at
+  `scripts/capture_screenshots.py`.
+
+### Changed
+
+- Replace the local HTTP control server with the standalone stdio MCP server;
+  remove its credentials, ports, HTTP endpoints, and GUI start/stop controls.
+- Redesign Settings option-row action buttons as compact buttons; fix Settings
+  search to use visible stack pages and show a `No settings match`
+  placeholder.
+- Prune heavy and hidden directories from default AppImage scans; explicit
+  paths still work.
+- Release checklist covers POT freshness, locale compilation, i18n lint,
+  artifact audit, and `--version` smoke.
+- Update AppStream metainfo during version stamping: take the release date
+  from the matching changelog heading, accept a release description via
+  `RELEASE_DESCRIPTION` or keep existing text, and validate the XML.
+- Refresh README with supported distributions, AppImage portability
+  clarification, and screenshot and theme galleries.
+
+### Fixed
+
+- Resolve user homes and XDG roots from the invoking user under `sudo` across
+  AppImage scans, Flatpak data cleanup, dead-desktop scans, journal/log
+  fallbacks, and trash fallbacks.
+- Add bounded timeouts to Flatpak queries, cache refreshes, and uninstall
+  calls so the GUI cannot hang indefinitely.
+- Replace deprecated GTK `StyleContext` provider calls with display-level CSS
+  and remove another silent exception handler.
+- Normalize user-visible strings, placeholders, and plural forms for
+  translation.
+- Hardened destructive confirmation gates: AppImage purge requires
+  confirmation when `--yes` is absent, declined AppImage prompts no longer
+  fall through to package removal, and orphan/unused Flatpak cleanup requires
+  confirmation.
+- Harden trash restore: reject forged normal trash entries outside allowed
+  roots, preserve quarantine restores, abort when a replace backup fails,
+  bound privileged ownership queries with a 15-second timeout, and restore the
+  journaled trash location/kind/op id from GUI recovery.
+- Resolve APK file owners individually during owner-cache prefetch instead of
+  caching unknown owners.
+
+### Refactor
+
+- Complete AUD-17: remove `package_purger/gui/_legacy.py` and `_compat.py`
+  with the `rebind()` shim; extract explicit modules and mixins for constants,
+  GTK imports, shared helpers, window state, tabs, themes, icons, menus, and
+  output. Keep the `package_purger.gui` compatibility facade with real
+  imports and module state.
+
+### Packaging and documentation
+
+- Harden release artifact audits to require all seven compiled gettext
+  catalogs, `package_purger/mcp.py`, and the MCP entry point where expected;
+  reject removed legacy protocol files, test payloads in binary artifacts, and
+  build junk.
+- Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream
+  metainfo, and distro packaging files.
+- Remaster `purge`, `installed`, `appimages`, `leftovers`, `recovery`, and
+  `themes` screenshots; add five Settings screenshots, eight individual theme
+  screenshots, and a 2×2 theme overview. Update README with feature/settings
+  and theme galleries.
+
+## Artifacts
 
 `SHA256SUMS` covers these 10 files:
 
-| Artifact | SHA-256 |
-| --- | --- |
-| `package-purger-gui-1.0.3-1-any.pkg.tar.zst` | `b27caf4eede0359e1fecf063b6f3b7e5c22bebf6e3939f62336df94f27470a31` |
-| `package-purger-gui_1.0.3-1_all.deb` | `c05d8a225e0934865d935a97008dfe51934d75eb2184ba829774594fd165bbf9` |
-| `package-purger-gui_1.0.3-1_amd64.buildinfo` | `837f82c8a0b48dc3f799e3376e6cbf16e97ccb60cc18c4c7bcbbffdea53a3505` |
-| `package-purger-gui_1.0.3-1_amd64.changes` | `88bbf44b618c0daf1c1079db5eb0e629745a835e5f79bf358321229bbd31b8a2` |
-| `package-purger-gui-1.0.3-1.fedora.noarch.rpm` | `6d0651cd12b7bb42d5dd28b552c44faaaf4dde7dbe32c86814895d33e3d7c915` |
-| `package-purger-gui-1.0.3-1.suse.noarch.rpm` | `e2dce6c2e28d2edd6925a417d53a0087c4df1353b9ebdf3a48ef702491f70d75` |
-| `package-purger-gui-1.0.3-r0-noarch.apk` | `72f010ef6530d55a514336a81dea4bad9a60b3a08c3999f97fa0f18133058170` |
-| `package-purger-gui-1.0.3-source.zip` | `dd93d25d21da48085ee5d0eb84dfecb497d61527d2d7383ed38316e3d74d1e41` |
-| `package-purger-gui-1.0.3-x86_64.AppImage` | `9b1154e9b1993b9e7096878fd0cb3766caae41cad139d468eb57e0e0c3ef2ef9` |
-| `RELEASE-NOTES.md` | `e5566efb9c348964e43e9abc58bb3cc1622e5e032f623bb615721ffda89221d2` |
+- `package-purger-gui-1.0.3-1-any.pkg.tar.zst`
+- `package-purger-gui_1.0.3-1_all.deb`
+- `package-purger-gui_1.0.3-1_amd64.buildinfo`
+- `package-purger-gui_1.0.3-1_amd64.changes`
+- `package-purger-gui-1.0.3-1.fedora.noarch.rpm`
+- `package-purger-gui-1.0.3-1.suse.noarch.rpm`
+- `package-purger-gui-1.0.3-r0-noarch.apk`
+- `package-purger-gui-1.0.3-source.zip`
+- `package-purger-gui-1.0.3-x86_64.AppImage`
+- `RELEASE-NOTES.md`
 
-Additional files in `dist/release/v1.0.3`:
+Additional files in `dist/release/v1.0.3`: `SHA256SUMS`,
+`SHA256SUMS.sig`, `builder-6b3002cd.rsa.pub`, and detached `.sig` sidecars
+for the `.deb`, `.buildinfo`, `.changes`, and Arch package.
 
-| File | SHA-256 |
-| --- | --- |
-| `SHA256SUMS` | `0517ad7620dc5ce9b0323d56c3826bdd6d486a8d6236057eb41ff79b3b0f74aa` |
-| `SHA256SUMS.sig` | `42efe0de314383bb4acd8dc26fa6194ec048e3db5b09f3b9eebbe6c7246a87b5` |
-| `builder-6b3002cd.rsa.pub` | `a2a17fb12dca4a75286742cf779c7a3683c5ff26209a458b25014fa59a006795` |
-| `package-purger-gui_1.0.3-1_all.deb.sig` | `9be2d066c567f55ecc6c23d53638d91f577bf566129f4e6c78d02fd3af2842cb` |
-| `package-purger-gui_1.0.3-1_amd64.buildinfo.sig` | `957157574c870953c75a6fa521cab4bb262a75fc5d83fb72aad3f8699933b7ee` |
-| `package-purger-gui_1.0.3-1_amd64.changes.sig` | `9af6bd5e155f4e10a72c0279a43ab551e069fa0ef783d2dcadd423f0ebe31b21` |
-| `package-purger-gui-1.0.3-1-any.pkg.tar.zst.sig` | `e010cf6fae977c7f0e02b64a14ff5daf54e2bb5e0e9dee0087807db61011564e` |
+Record the final SHA-256 values after rebuilding the signed artifacts from the
+release commit.
 
-## AppImage audit
+## Verify
 
-Clean rebuild audit after `--appimage-offset` (944632) found 2511 entries.
-Present: `AppRun`, `AppRun.wrapped` (`--mcp` forwards to
-`python3.14 -m package_purger.mcp`), bundled
-`usr/lib/python3.14/site-packages/bin/package-purger-mcp`, desktop file,
-AppStream metainfo, icons, Python 3.14 runtime, `package_purger/mcp.py`, all
-seven compiled catalogs under
-`package_purger/locale/<lang>/LC_MESSAGES/package-purger.mo`, and GTK
-4/libadwaita libraries. No removed legacy protocol files, test payloads, or
-build junk were found.
+```bash
+sha256sum -c SHA256SUMS
+gpg --verify SHA256SUMS.sig SHA256SUMS
+```
 
-## Verification
+Native package signatures: import the maintainer public key and verify RPMs
+with `rpmkeys --checksig`; verify `.sig` sidecars with GPG; verify the Alpine
+APK with the shipped `builder-6b3002cd.rsa.pub` key.
 
-All commands ran on clean commit `8175672` with `.venv/bin/python` and
-`PACKAGE_PURGER_NO_NETWORK=1` where applicable.
+## Source validation
 
-- Targeted tests:
-  `PACKAGE_PURGER_NO_NETWORK=1 xvfb-run -a .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_mcp.py tests/test_i18n.py tests/test_settings_implementation.py tests/test_settings_buttons.py tests/test_settings.py tests/test_gui.py tests/test_update_gui.py tests/test_update_check.py tests/test_artifact_audit.py tests/test_packaging_metadata.py`
-  — `268 passed, 133 subtests passed` in 21.18s, rc=0.
+Run on source commit `a692f44` and rechecked after the release-note and
+metadata updates with `.venv/bin/python` and
+`PACKAGE_PURGER_NO_NETWORK=1`:
+
 - Full fast gate:
-  `PACKAGE_PURGER_NO_NETWORK=1 bash scripts/test-all.sh --fast --run-dir dist/test-runs/phase9-fast-final`
-  — 9 checks recorded, 0 failed (rc=0): POT up to date; 7 catalogs compiled;
-  locale catalog check ok (7 catalogs); i18n lint ok; pytest
-  `922 passed, 1 skipped, 143 subtests passed in 95.24s`; ruff all checks
-  passed; pyflakes ok; mypy no issues in 51 source files; compileall ok.
-  The only pytest skip is `tests/test_version_consistency.py:44` because
-  `RELEASE_TAG` (or `GITHUB_REF_NAME`) is unset.
-- Direct full pytest:
-  `PACKAGE_PURGER_NO_NETWORK=1 .venv/bin/python -m pytest -q -p no:cacheprovider`
-  — `922 passed, 1 skipped, 143 subtests passed in 95.28s`, rc=0; same
-  `RELEASE_TAG` skip; no warnings summary.
-- Independent checks: `ruff check .`, `pyflakes package_purger`, and
-  `mypy package_purger` passed (mypy emitted only untyped-definition notes in
-  GUI tabs); `update-pot.sh --check` up to date; `compile-locales.sh` built 7
-  catalogs; `check_i18n_lint.py` ok; `check_locale_catalogs.py` ok;
-  `git diff --check` rc=0. `msgfmt --check --statistics` on all seven PO
-  files: `en.po` 597 translated; `de.po`, `fr.po`, `pt.po`, `pt_BR.po`,
-  `ru.po`, and `zh_CN.po` each 456 translated and 141 untranslated (CLI/logs
-  stay untranslated).
-- GUI Xvfb smoke for all seven locales using
-  `PACKAGE_PURGER_LANG=<lang> PACKAGE_PURGER_CONFIG=<temp>
-  PACKAGE_PURGER_NO_NETWORK=1 PYTHON="$PWD/.venv/bin/python"
-  PACKAGE_PURGER_GUI=module bash scripts/gui-smoke-xvfb.sh 5`: `en`, `de`,
-  `fr`, `pt`, `pt_BR`, `ru`, `zh_CN` all exited `GUI smoke OK (rc=124)`
-  (timeout after 5 s, no tracebacks). Automated tests cover the Language row
-  endonyms, restart notice, and persisted selection.
-- Stdio MCP smoke without GUI: piped `initialize`, `notifications/initialized`,
-  `ping`, `tools/list`, and dry-run `tools/call` (`list_tasks`) into
-  `PACKAGE_PURGER_NO_NETWORK=1 PACKAGE_PURGER_CONFIG=<temp>
-  PACKAGE_PURGER_LANG=de .venv/bin/python -m package_purger.mcp`. stdout had
-  exactly 4 valid JSON-RPC 2.0 responses (ids `[1, 2, 3, 4]`), initialize
-  protocolVersion `2024-11-05` server `package-purger`, 17 tools listed,
-  `list_tasks` `isError=False` with 1 content item; stderr carried only two
-  info log lines; stdout had no log text. `importlib.util.find_spec` and
-  import both confirm `package_purger.mtp` is absent.
-- Build: `ready-to-ship.sh` found host `dpkg-buildpackage` and `abuild`
-  unavailable and used its Podman container builds. Verification gate inside
-  build: pytest `922 passed, 1 skipped, 143 subtests passed`, compileall,
-  pyflakes, desktop-file validation, AppStream validation (`pedantic: 1`
-  informational), CLI-in-module, `--version`, and GUI smoke `OK (rc=124)`.
-  Output directory overwrite was confirmed interactively; signing used the
-  existing GPG key `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951` (no passphrase
-  required).
-- Offline artifact audit:
-  `python3 scripts/audit_artifacts.py dist/release/v1.0.3 --version 1.0.3` —
-  9 checks, 0 failed. Each of AppImage (2511 entries), .deb (256), Fedora RPM
-  (248), SUSE RPM (248), Arch pkg (263), Alpine APK (262), and source zip
-  (284) contains all seven compiled catalogs and `package_purger/mcp.py`;
-  native formats contain `package-purger-mcp`, AppImage has the `--mcp`
-  `AppRun.wrapped` forwarder, and source zip has
-  `package-purger-mcp = "package_purger.mcp:main"` in `pyproject.toml`.
-  Binary artifacts contain no tests, removed legacy protocol files, or build
-  junk; source zip retains repository tests by design and has no removed
-  legacy files or cleaned junk.
-- Checksums and signatures:
-  `(cd dist/release/v1.0.3 && sha256sum -c SHA256SUMS)` — all 10 files OK.
-  `gpg --verify SHA256SUMS.sig SHA256SUMS` — good signature from CutTheMike
-  key `D573AAFE35E8FB9F8C8A204AF205ECAFAF030951`. Detached `.sig` sidecars
-  for .deb, .buildinfo, .changes, and Arch pkg all verify as good signatures
-  from the same key. Both RPM headers verify with imported release key:
-  OpenPGP V4 RSA/SHA512 fingerprint
-  `d573aafe35e8fb9f8c8a204af205ecafaf030951: OK`, plus SHA256 payload/header
-  digests OK. Debian has detached `.sig` (not in-package dpkg-sig) because
-  `dpkg-sig` is unavailable. Alpine APK signature verified in a disposable
-  Alpine container using shipped `builder-6b3002cd.rsa.pub` (`apk add` without
-  `--allow-untrusted` rc=0).
+  `bash scripts/test-all.sh --fast --run-dir /tmp/opencode/package-purger-release-gate`
+  — 9 checks recorded, 0 failed:
+  - POT up to date; 7 locale catalogs compiled; locale catalog check ok;
+    i18n lint ok.
+  - pytest: `936 passed, 1 skipped, 143 subtests passed` in 172.98s. The
+    skip is `tests/test_version_consistency.py:44` because `RELEASE_TAG` is
+    unset in the general test run.
+  - ruff, pyflakes, mypy (51 source files), and compileall passed.
+- Release metadata, safety, and artifact-audit tests:
+  `RELEASE_TAG=v1.0.3 .venv/bin/python -m pytest -q -p no:cacheprovider
+  tests/test_version_consistency.py tests/test_packaging_metadata.py
+  tests/test_audit_safety.py tests/test_artifact_audit.py` — `28 passed`.
+- CLI: `python3 -m package_purger --version` prints `Package Purger 1.0.3`;
+  `--help` exits 0.
+- GUI Xvfb smoke: `GUI smoke OK (rc=124)` (timeout exit after launch, no
+  tracebacks).
+- `desktop-file-validate` passed; `appstreamcli validate` succeeded with
+  `pedantic: 1` informational output; `bash -n scripts/ready-to-ship.sh` and
+  `git diff --check` passed.
 
-### Container matrix
+## Pending before publication
 
-`bash scripts/distro-test.sh --run-dir dist/test-runs/phase9-distro --jobs 3 --artifacts --artifact-dir "$PWD/dist/release/v1.0.3"`
-— 13/13 rows PASS, rc=0 (`distro-summary.txt`).
-
-| Row | Tier | Artifact/result | Source suite |
-| --- | --- | --- | --- |
-| `arch` | T1 | Arch pkg install, CLI smoke, dummy purge, GUI smoke rc=124 | 922 passed, 1 skipped, 143 subtests passed |
-| `debian-stable` | T1 | .deb install, CLI smoke, dummy purge, GUI smoke rc=124 | 919 passed, 4 skipped |
-| `ubuntu-24.04` | T1 | .deb install, CLI smoke, dummy purge, GUI smoke rc=124 | 919 passed, 4 skipped |
-| `fedora-latest` | T1 | Fedora RPM install, CLI smoke, dummy purge, GUI smoke rc=124 | 919 passed, 4 skipped, 143 subtests passed |
-| `opensuse-tumbleweed` | T1 | SUSE RPM install, CLI smoke, dummy purge, GUI smoke rc=124 | 919 passed, 4 skipped, 143 subtests passed |
-| `alpine-latest` | T1 | Alpine APK install, CLI smoke, dummy purge, GUI smoke rc=143 | 919 passed, 4 skipped, 143 subtests passed |
-| `rocky-10` | T1e | Fedora RPM install, CLI smoke, dummy purge; GUI smoke skipped (no Xvfb) | 399 passed, 1 skipped, 34 warnings |
-| `rocky-9` | T1e | AppImage extract-and-run GUI smoke rc=124 | not run (AppImage row) |
-| `pop-24.04` | T1e | .deb install, CLI smoke, dummy purge, GUI smoke rc=124 | 919 passed, 4 skipped |
-| `debian-12` | T2 | AppImage extract-and-run GUI smoke rc=124 | not run (AppImage row) |
-| `ubuntu-22.04` | T2 | AppImage extract-and-run GUI smoke rc=124 | not run (AppImage row) |
-| `opensuse-leap-15.6` | T2 | AppImage extract-and-run GUI smoke rc=124 | not run (AppImage row) |
-| `pop-22.04` | T2 | AppImage extract-and-run GUI smoke rc=124 | not run (AppImage row) |
-
-Container skips: six source rows skipped `tests/test_i18n.py:800` and
-`:820` (`msgfmt` not installed) and `:810` (`xgettext` not installed);
-all eight source rows skipped `tests/test_version_consistency.py:44`
-(`RELEASE_TAG` unset). Rocky 10 GUI smoke is skipped because Xvfb/Xorg is not
-available in that image; the 34 warnings are Python 3.12 deprecation warnings
-from `gi`/`pkgutil` during `test_icons_ws3`. AppImages print expected GTK
-session-bus/no-machine-id, GtkImage baseline, Fontconfig, and MESA/DRI3
-warnings without tracebacks.
-
-## Warnings and skips
-
-- **Build warnings:** Arch package `WARNING: Package contains reference to
-  $srcdir`; Alpine `No maintainer` and `Found /usr/share/doc` name warnings;
-  AppImage linuxdeploy emitted 104 strip-skip warnings and 2 rpath-skip
-  warnings; `appimagetool` reported missing upstream AppStream metadata. None
-  failed the build.
-- **Fedora/Rocky install warning:** `dnf` reported
-  `Warning: skipped OpenPGP checks for 1 package from repository:
-  @commandline` for local RPM installs; RPM header signatures were verified
-  independently with `rpm -Kv` and the exported release key.
-- **arm64:** `SKIPPED`. Host is `x86_64`; no `qemu-aarch64`/`qemu-arm64` in
-  `/proc/sys/fs/binfmt_misc`, and `podman run --platform linux/arm64
-  alpine:latest uname -m` fails with `exec format error`. No arm64-tested
-  claim is made; native artifacts are `noarch`.
-- **SELinux enforcing / COSMIC Wayland:** documented skips requiring real
-  Rocky/RHEL and Pop!_OS VMs. Ubuntu-proxy rows and Xvfb smoke ran instead.
-- **Alpine history:** Alpine keeps no removed-package history by default;
-  leftover detection for removed packages returns empty unless `/var/log/apk.log`
-  is written.
-- **Host test skip:** `tests/test_version_consistency.py:44` (`RELEASE_TAG`
-  unset). No tag was created.
+- Rebuild the signed artifacts from this release commit, overwriting the stale
+  local `dist/release/v1.0.3` candidate.
+- Run `scripts/audit_artifacts.py dist/release/v1.0.3 --version 1.0.3`,
+  verify `SHA256SUMS` and `SHA256SUMS.sig`, and refresh the artifact evidence.
+- Re-run the distro artifact matrix against the rebuilt artifacts.
+- Tag `v1.0.3` and publish the GitHub release with the rebuilt artifacts,
+  checksums, signature, and these notes.
