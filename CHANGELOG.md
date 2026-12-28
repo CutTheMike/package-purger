@@ -18,7 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Prune heavy and hidden directories from default AppImage scans; explicit paths still work.
 - Release checklist now covers POT freshness, locale compilation, i18n lint, artifact audit, and `--version` smoke.
 - Update AppStream metainfo during version stamping: take the release date from the matching changelog heading, accept a release description via `RELEASE_DESCRIPTION` or keep existing text, and validate the XML.
-- Refresh README with supported distributions, AppImage portability clarification, and screenshot and theme galleries.
+- Refresh README with supported distributions, AppImage portability clarification, and feature and theme galleries.
 
 ### Fixed
 - Resolve user homes and XDG roots from the invoking user under `sudo` across AppImage scans, Flatpak data cleanup, dead-desktop scans, journal/log fallbacks, and trash fallbacks.
@@ -36,7 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Packaging
 - Harden release artifact audits to require all seven compiled gettext catalogs, `package_purger/mcp.py`, and the MCP entry point where expected; reject removed legacy protocol files, test payloads in binary artifacts, and build junk.
 - Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream metainfo, and distro packaging files.
-- Remaster `purge`, `installed`, `appimages`, `leftovers`, `recovery`, and `themes` screenshots; add five Settings screenshots, eight individual theme screenshots, and a 2×2 theme overview. Update README with feature/settings and theme galleries.
+- Remaster feature screenshots with the Gruvbox Hard theme and add a reproducible capture harness; add five Settings screenshot assets, eight individual theme screenshots, and a 2×2 theme overview. Show feature and theme galleries in README.
 
 ## [1.0.2] - 2026-12-19
 

@@ -67,7 +67,7 @@ publication.
   from the matching changelog heading, accept a release description via
   `RELEASE_DESCRIPTION` or keep existing text, and validate the XML.
 - Refresh README with supported distributions, AppImage portability
-  clarification, and screenshot and theme galleries.
+  clarification, and feature and theme galleries.
 
 ### Fixed
 
@@ -107,10 +107,10 @@ publication.
   build junk.
 - Stamp version 1.0.3 across `pyproject.toml`, package metadata, AppStream
   metainfo, and distro packaging files.
-- Remaster `purge`, `installed`, `appimages`, `leftovers`, `recovery`, and
-  `themes` screenshots; add five Settings screenshots, eight individual theme
-  screenshots, and a 2×2 theme overview. Update README with feature/settings
-  and theme galleries.
+- Remaster feature screenshots with the Gruvbox Hard theme and add a
+  reproducible capture harness; add five Settings screenshot assets, eight
+  individual theme screenshots, and a 2×2 theme overview. Show feature and
+  theme galleries in README.
 
 ## Artifacts
 

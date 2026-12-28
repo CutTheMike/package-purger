@@ -37,12 +37,6 @@ config and cache files, AppImages, Flatpak apps, and orphaned dependencies.
 | ![Installed packages tab](assets/screenshots/installed.png) | ![AppImages tab](assets/screenshots/appimages.png) |
 | **Leftovers** | **Recovery** |
 | ![Leftovers tab](assets/screenshots/leftovers.png) | ![Recovery tab](assets/screenshots/recovery.png) |
-| **Settings: Appearance** | **Settings: Behavior** |
-| ![Appearance settings](assets/screenshots/settings-appearance.png) | ![Behavior settings](assets/screenshots/settings-behavior.png) |
-| **Settings: Safety** | **Settings: Backup & Recovery** |
-| ![Safety settings](assets/screenshots/settings-safety.png) | ![Backup and recovery settings](assets/screenshots/settings-backup.png) |
-| **Settings: Agent Integration** | **Theme overview** |
-| ![Agent integration settings](assets/screenshots/settings-agent.png) | ![Theme overview](assets/screenshots/themes.png) |
 
 ## Themes
 

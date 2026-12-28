@@ -144,7 +144,7 @@ def _capture() -> None:
 
     cfg = {
         "gui": {
-            "theme": "Material Theme",
+            "theme": "Gruvbox Hard",
             "theme_mode": "dark",
             "language": "en",
             "preselect_packages": True,
@@ -601,7 +601,7 @@ def _capture() -> None:
         step(None, show_tab("purge"))
         for slug, theme, mode in theme_specs:
             step(f"theme-{slug}", lambda t=theme, m=mode: set_theme(window, t, m))
-        step(None, lambda: set_theme(window, "Material Theme", "dark"))
+        step(None, lambda: set_theme(window, "Gruvbox Hard", "dark"))
 
         GLib.timeout_add(900, next_step)
 
