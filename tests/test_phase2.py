@@ -1,7 +1,7 @@
 """Phase 2 regression tests: multi-distro runtime parity.
 
 No distro containers; package-manager output is mocked. Container verification
-is Phase-2/4 follow-up (recorded in docs/distribution/v1-release-audit.md).
+is covered by the local distro test matrix.
 """
 
 from __future__ import annotations

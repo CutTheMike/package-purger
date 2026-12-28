@@ -1236,8 +1236,7 @@ class LaunchTests(unittest.TestCase):
         ]
         skip = {
             Path("tests/test_mcp.py"),
-            Path("docs/NEXT-RELEASE-PLAN.md"),
-            Path("docs/RELEASE-1.0.3.md"),
+            Path("docs/Release notes/RELEASE-1.0.3.md"),
         }
         pattern = re.compile(r"\bmtp\w*\b", re.IGNORECASE)
         hits = []

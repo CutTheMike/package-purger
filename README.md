@@ -127,7 +127,7 @@ Older releases need the **AppImage** because they fall below the native
 GTK/libadwaita requirement. Native packages are `noarch` pure Python; arm64
 testing is not claimed for release 1.0.3. The AppImage smoke tests in the
 1.0.3 matrix ran on the older releases listed above. See the
-[1.0.3 release notes](docs/RELEASE-1.0.3.md) for the full test matrix.
+[1.0.3 release notes](docs/Release%20notes/RELEASE-1.0.3.md) for the full test matrix.
 
 ## Safety
 

@@ -9,7 +9,7 @@
 # libadwaita>=1.5, gobject-introspection. Install app via pipx/venv OR native
 # dnf/zypper/apt/pacman/apk.
 #
-# Reads docs/distribution/plan.md, stamps version in place (scripts/set-version.sh),
+# Stamps version in place (scripts/set-version.sh),
 # runs verification gates, snapshots the CURRENT working tree, builds GUI-only
 # self-contained native packages for: Arch, Debian, Fedora(RPM noarch + COPR +
 # AppStream metainfo + signed repo), openSUSE, Alpine; emits a reproducible
@@ -25,7 +25,6 @@ set -euo pipefail
 # ----------------------------------------------------------------------------
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
-PLAN_DOC="$ROOT/docs/distribution/plan.md"
 PKG_NAME="package-purger-gui"   # GUI-only native + source package name
 PY_NAME="package_purger"        # python module (CLI in module: python3 -m package_purger)
 APP_ID="com.packagepurger.Gui"
@@ -86,7 +85,7 @@ CLI in module (python3 -m package_purger).
 System GTK runtime (not bundled): python3>=3.10 python3-gobject gtk4>=4.10
 libadwaita>=1.5 gobject-introspection. pipx/venv OR dnf/zypper/apt/pacman/apk.
 
-Reads docs/distribution/plan.md. Stamps version IN PLACE (no commit/tag/push),
+Stamps version IN PLACE (no commit/tag/push),
 runs checks, builds every artifact from a snapshot of the CURRENT working tree
 (uncommitted included; no clean-tree requirement), emits a reproducible source
 .zip, then signs.
@@ -993,7 +992,7 @@ write_release_notes() {
     } > "$f"
     record_built "RELEASE-NOTES.md"
 
-    local doc="$ROOT/docs/RELEASE-$VERSION.md"
+    local doc="$ROOT/docs/Release notes/RELEASE-$VERSION.md"
     if [ ! -f "$doc" ]; then
         {
             echo "# Package Purger v$VERSION Release Notes"
@@ -1089,7 +1088,6 @@ do_checksums_and_sign() {
 # ----------------------------------------------------------------------------
 main() {
     [ -d "$ROOT/.git" ] || [ -f "$ROOT/.git" ] || die "not a git repo: $ROOT"
-    [ -f "$PLAN_DOC" ] || die "distribution plan doc not found: $PLAN_DOC"
     [ -x "$ROOT/scripts/set-version.sh" ] || die "scripts/set-version.sh missing"
 
     # --- version: arg or interactive prompt; validate; show parsed ---
@@ -1139,7 +1137,6 @@ main() {
 == ready-to-ship plan ==
 repo:            $ROOT
 version:         -> $VERSION   (stamp in place; NO commit/tag/push)
-plan doc:        $PLAN_DOC
 output:          $OUT
 kinds:           ${ONLY:-$ALL_KINDS}
 model:           GUI-only self-contained $PKG_NAME; pure-Python; NOT sandboxed; AppImage kind (Option B); NO Flatpak; CLI in module
@@ -1245,7 +1242,7 @@ summary() {
     printf 'verify sig       : gpg --verify %s/SHA256SUMS.sig %s/SHA256SUMS\n' "$OUT" "$OUT" >&2
     printf 'suggested tag    : git tag -a v%s   (NOT created; not pushed; no publish)\n' "$VERSION" >&2
     printf 'NOT auto-done    : git commit, git tag, git push, GitHub release, key gen, CI\n' >&2
-    printf 'see              : docs/distribution/plan.md\n' >&2
+    printf 'see              : docs/release-checklist.md\n' >&2
 }
 
 main "$@"

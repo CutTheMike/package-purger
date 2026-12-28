@@ -6,8 +6,8 @@ Use this checklist for each release. It references the scripts in `scripts/`.
    `set-version.sh` stamps `pyproject.toml`, `package_purger/__init__.py`,
    `packaging/`, and AppStream metadata; it does not update release prose,
    `CHANGELOG.md`, README, or tags. Strip a leading `v`; versions must match
-   semver-like `X.Y.Z`. Update `CHANGELOG.md` and `docs/RELEASE-X.Y.Z.md`
-   before running it. For AppStream, the script takes the release date from
+   semver-like `X.Y.Z`. Update `CHANGELOG.md` and
+   `docs/Release notes/RELEASE-X.Y.Z.md` before running it. For AppStream, the script takes the release date from
    the matching `## [X.Y.Z] - YYYY-MM-DD` heading in `CHANGELOG.md` (or
    `RELEASE_DATE=YYYY-MM-DD`), takes the short release description from
    `RELEASE_DESCRIPTION`, and validates the XML; verify the top

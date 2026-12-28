@@ -1,8 +1,7 @@
 # Safety
 
 Package Purger **can delete system and user files**. Use at your own risk.
-Read this page before purging anything. Also see
-[docs/distribution/v1-release-audit.md](distribution/v1-release-audit.md) §10.
+Read this page before purging anything.
 
 ## Dry run first
 
