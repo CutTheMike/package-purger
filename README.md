@@ -30,6 +30,32 @@ config and cache files, AppImages, Flatpak apps, and orphaned dependencies.
   Brazilian Portuguese, Russian, and Chinese.
 - **MCP server** for agent workflows, dry-run by default.
 
+## Screenshots
+
+| Installed | AppImages |
+| --- | --- |
+| ![Installed packages tab](assets/screenshots/installed.png) | ![AppImages tab](assets/screenshots/appimages.png) |
+| **Leftovers** | **Recovery** |
+| ![Leftovers tab](assets/screenshots/leftovers.png) | ![Recovery tab](assets/screenshots/recovery.png) |
+| **Settings: Appearance** | **Settings: Behavior** |
+| ![Appearance settings](assets/screenshots/settings-appearance.png) | ![Behavior settings](assets/screenshots/settings-behavior.png) |
+| **Settings: Safety** | **Settings: Backup & Recovery** |
+| ![Safety settings](assets/screenshots/settings-safety.png) | ![Backup and recovery settings](assets/screenshots/settings-backup.png) |
+| **Settings: Agent Integration** | **Theme overview** |
+| ![Agent integration settings](assets/screenshots/settings-agent.png) | ![Theme overview](assets/screenshots/themes.png) |
+
+## Themes
+
+Package Purger ships 28 built-in color schemes, each with dark and light
+variants, plus custom CSS themes. Pick one in **Settings → Appearance → Theme**;
+see [Themes](docs/themes.md).
+
+| Catppuccin Dark | Gruvbox Hard Dark | Nord Dark | Rosé Pine Dark |
+| --- | --- | --- | --- |
+| ![Catppuccin Dark theme](assets/screenshots/themes/catppuccin-dark.png) | ![Gruvbox Hard Dark theme](assets/screenshots/themes/gruvbox-hard-dark.png) | ![Nord Dark theme](assets/screenshots/themes/nord-dark.png) | ![Rosé Pine Dark theme](assets/screenshots/themes/rose-pine-dark.png) |
+| **Tokyonight Dark** | **Adwaita Light** | **Catppuccin Light** | **Everforest Light** |
+| ![Tokyonight Dark theme](assets/screenshots/themes/tokyonight-dark.png) | ![Adwaita Light theme](assets/screenshots/themes/adwaita-light.png) | ![Catppuccin Light theme](assets/screenshots/themes/catppuccin-light.png) | ![Everforest Light theme](assets/screenshots/themes/everforest-light.png) |
+
 ## Installation
 
 Package Purger supports **Arch Linux, Debian/Ubuntu, Fedora/RHEL, openSUSE, and
